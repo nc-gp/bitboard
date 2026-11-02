@@ -99,6 +99,9 @@ class AdminPage extends PageBase implements PageInterface
         if ($option === 'audit' && !SessionManager::HasPermission(Permissions::VIEWING_AUDIT_LOG))
             UrlManager::Redirect($this->AdminUrl());
 
+        if ($option === 'audit' && ($this->forumData->actionParameters[2] ?? '') === 'export')
+            $this->ExportAudit();
+
         if ($option === 'themes' && !SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
             UrlManager::Redirect($this->AdminUrl());
 
@@ -180,6 +183,9 @@ class AdminPage extends PageBase implements PageInterface
             }
             case 'audit':
             {
+                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+                    $this->HandleAuditSubmission();
+
                 $this->content = $this->BuildAudit();
                 break;
             }
@@ -2078,6 +2084,110 @@ class AdminPage extends PageBase implements PageInterface
         return $content->template;
     }
 
+    private function HandleAuditSubmission(): void
+    {
+        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        {
+            $this->AdminError('Invalid request. Please try again.');
+            return;
+        }
+
+        if ($this->PostedString('action') !== 'prune')
+        {
+            $this->AdminError('Invalid audit action.');
+            return;
+        }
+
+        $days = $this->PostedID('days');
+
+        if ($days < 1 || $days > 3650)
+        {
+            $this->AdminError('Retention must be between 1 and 3650 days.');
+            return;
+        }
+
+        try
+        {
+            $removed = AuditController::Prune($this->database, $days);
+
+            AuditController::Log(
+                $this->database,
+                'audit.prune',
+                sprintf(
+                    'Pruned %d audit %s older than %d days.',
+                    $removed,
+                    $removed === 1 ? 'entry' : 'entries',
+                    $days
+                ),
+                'audit',
+                0
+            );
+
+            SessionManager::AddInformation(
+                'settings',
+                sprintf('Removed %d audit %s older than %d days.', $removed, $removed === 1 ? 'entry' : 'entries', $days),
+                true,
+                '53, 255, 53'
+            );
+        }
+        catch (Throwable $e)
+        {
+            error_log('BitBoard audit prune failed: ' . $e->getMessage());
+            $this->AdminError('Unable to prune the audit log. Please try again.');
+            return;
+        }
+
+        UrlManager::Redirect($this->AdminUrl('audit'));
+    }
+
+    private function ExportAudit(): void
+    {
+        $event = isset($_GET['event']) && is_string($_GET['event']) ? trim($_GET['event']) : '';
+        $event = mb_substr($event, 0, 64);
+        $actor = isset($_GET['actor']) && is_string($_GET['actor']) ? trim($_GET['actor']) : '';
+        $actor = mb_substr($actor, 0, 64);
+
+        $entries = AuditController::GetForExport($this->database, $event, $actor);
+        $filename = 'audit-log-' . date('Y-m-d') . '.csv';
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+
+        $output = fopen('php://output', 'w');
+
+        if ($output === false)
+            return;
+
+        fwrite($output, "\xEF\xBB\xBF");
+        fputcsv($output, ['ID', 'Created', 'Actor', 'Action', 'Target type', 'Target ID', 'Details', 'IP']);
+
+        foreach ($entries as $entry)
+        {
+            $actorName = !empty($entry['actor_name']) ? (string) $entry['actor_name'] : 'System';
+
+            fputcsv($output, [
+                (int) $entry['id'],
+                (string) $entry['created_at'],
+                $this->CsvCell($actorName),
+                $this->CsvCell(AuditController::Label((string) $entry['action'])),
+                $this->CsvCell((string) $entry['target_type']),
+                (int) $entry['target_id'],
+                $this->CsvCell((string) $entry['details']),
+                $this->CsvCell((string) $entry['ip_address']),
+            ]);
+        }
+
+        fclose($output);
+        exit;
+    }
+
+    private function CsvCell(string $value): string
+    {
+        return preg_match('/^[=+\-@]/', $value) === 1 ? "'" . $value : $value;
+    }
+
     private function BuildAudit(): string
     {
         $event = isset($_GET['event']) && is_string($_GET['event']) ? trim($_GET['event']) : '';
@@ -2110,6 +2220,7 @@ class AdminPage extends PageBase implements PageInterface
             $filterParameters['actor'] = $actor;
 
         $queryString = count($filterParameters) > 0 ? '?' . http_build_query($filterParameters) : '';
+        $exportUrl = $this->AdminUrl('audit/export') . $queryString;
 
         if ($total > 0 && $page > $totalPages)
             UrlManager::Redirect($this->AdminUrl('audit/page/' . $totalPages) . $queryString);
@@ -2156,6 +2267,7 @@ class AdminPage extends PageBase implements PageInterface
         $content->AddEntry('{action_options}', $actionOptions);
         $content->AddEscapedEntry('{total_label}', $total . ' ' . ($total === 1 ? 'entry' : 'entries'));
         $content->AddEntry('{pagination}', $pagination);
+        $content->AddEscapedEntry('{export_url}', $exportUrl);
         $content->AddEntry('{rows}', $rows);
         $content->Replace();
 

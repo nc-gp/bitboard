@@ -413,7 +413,7 @@ work is finished.
 
 - [ ] Account settings for timezone and notification preferences.
 - [ ] Account deletion with explicit content reassignment or removal rules.
-- [ ] Audit log retention/pruning and CSV export.
+- [x] Audit log pruning with a configurable retention window and filtered CSV export.
 - [ ] Optional server-side draft sync across devices (drafts are currently browser-local).
 
 ---

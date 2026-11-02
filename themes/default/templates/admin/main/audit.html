@@ -31,6 +31,25 @@
 
     {pagination}
 
+    <div class="admin-audit-tools">
+        <a class="admin-audit-export" href="{export_url}">
+            <i class="ti ti-download" aria-hidden="true"></i>
+            Export CSV
+        </a>
+
+        <form class="admin-audit-prune" method="post" action="{admin_url}/audit"
+            data-confirm="Delete audit entries older than this retention period? This cannot be undone.">
+            <input type="hidden" name="csrf_token" value="{csrf_token}">
+            <input type="hidden" name="action" value="prune">
+            <label>
+                Delete entries older than
+                <input type="number" name="days" min="1" max="3650" step="1" value="90" aria-label="Retention days">
+                days
+            </label>
+            <button type="submit">Prune</button>
+        </form>
+    </div>
+
     <div class="admin-audit-table-wrap">
         <table class="admin-audit-table">
             <thead>

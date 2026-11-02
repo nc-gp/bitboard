@@ -54,8 +54,8 @@ npm, or build step. Tabler Icons is the only external front-end asset and is pin
   minimum submit delay, plus configurable email-domain allow/block lists seeded with common
   providers.
 - Admin panel: dashboard charts, tabbed settings, categories, forums, prefixes, ranks with a
-  permission matrix, user management, ban/suspension records with reasons and expiry, and an
-  audit log.
+  permission matrix, user management, ban/suspension records with reasons and expiry, and a
+  filterable audit log with CSV export and pruning.
 - Numbered database migrations with automatic, locked upgrades for existing installs.
 - Foreign keys for accounts, forums, threads, posts, reactions, subscriptions, reports, bans, and
   notifications, with safe `ON DELETE` rules and orphan cleanup through migrations.

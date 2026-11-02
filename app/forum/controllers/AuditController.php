@@ -17,6 +17,7 @@ class AuditController
         'settings.registration' => 'Registration settings updated',
         'settings.attachments' => 'Attachment settings updated',
         'settings.mail' => 'Mail settings updated',
+        'audit.prune' => 'Audit log pruned',
         'avatars.update' => 'Avatar settings updated',
         'category.create' => 'Category created',
         'category.update' => 'Category updated',
@@ -163,6 +164,35 @@ class AuditController
             WHERE ' . $where . '
             ORDER BY l.id DESC
             LIMIT ?, ?', $parameters)->FetchAll();
+    }
+
+    public static function GetForExport(Database $db, string $action, string $actorSearch): array
+    {
+        $parameters = [];
+        $where = self::BuildWhere($action, $actorSearch, $parameters);
+        $sql = 'SELECT l.*, a.username AS actor_name
+            FROM bit_audit_log AS l
+            LEFT JOIN bit_accounts AS a ON a.id = l.actor_id
+            WHERE ' . $where . '
+            ORDER BY l.id DESC';
+
+        return count($parameters) > 0
+            ? $db->Query($sql, $parameters)->FetchAll()
+            : $db->Query($sql)->FetchAll();
+    }
+
+    public static function Prune(Database $db, int $days): int
+    {
+        $days = max(1, min(3650, $days));
+        $cutoff = date('Y-m-d H:i:s', time() - ($days * 86400));
+
+        $row = $db->Query('SELECT COUNT(*) AS total FROM bit_audit_log WHERE created_at < ?', $cutoff)->FetchArray();
+        $total = (int) ($row['total'] ?? 0);
+
+        if ($total > 0)
+            $db->Query('DELETE FROM bit_audit_log WHERE created_at < ?', $cutoff);
+
+        return $total;
     }
 
     public static function GetActions(Database $db): array
