@@ -12,3 +12,4 @@
 # Custom themes are installed locally; only the bundled default theme ships with BitBoard.
 /themes/*
 !/themes/default/
+!/themes/_admin/

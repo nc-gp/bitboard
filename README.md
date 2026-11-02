@@ -203,8 +203,14 @@ screenshot.webp           Admin preview image (optional)
 Templates that a theme does not override fall back to the default theme. Use `{theme_url}` in
 templates and stylesheets for theme-relative assets.
 
-Only the bundled `themes/default` is tracked by Git. Installed and newly created themes are ignored
-so each deployment can keep its own theme library out of version control.
+The admin panel uses its own reserved theme at `themes/_admin/`. It has a separate shell,
+sidebar, top bar, templates, and styles, and is never listed or activatable as a front-end
+theme. Admin templates and styles live only under `themes/_admin/`; front-end themes no longer
+ship admin templates.
+
+Only the bundled `themes/default` and `themes/_admin` directories are tracked by Git. Installed
+and newly created themes are ignored so each deployment can keep its own theme library out of
+version control.
 
 Admins with settings access can open **Admin → Themes** to preview, activate, install, and delete
 themes, or create a new theme by copying the default theme. Installation accepts a ZIP containing
@@ -228,6 +234,7 @@ app/
 Api/                      API bootstrap and POST endpoints
 assets/                   Global CSS/JS and installer assets
 themes/default/           Templates, styles, and images for the default theme
+themes/_admin/            Reserved admin-panel shell, templates, and styles
 ```
 
 ## Roadmap
@@ -236,7 +243,7 @@ The full backlog lives in [TODO.md](TODO.md). Next up:
 
 - Thread merge/split and optional two-factor authentication.
 - Public API v1 and an event/hook system.
-- Dedicated admin theme, i18n, and expanded test coverage.
+- i18n and expanded test coverage.
 
 ## Contributing
 

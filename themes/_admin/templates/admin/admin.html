@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+{head}
+<body class="admin-page">
+	<a class="skip-link" href="#admin-main">Skip to admin content</a>
+
+	<div id="admin-shell">
+		<header class="admin-topbar">
+			<a class="admin-brand" href="{admin_url}" aria-label="BitBoard admin dashboard">
+				<span class="admin-brand-mark"><i class="ti ti-shield-half-filled" aria-hidden="true"></i></span>
+				<span class="admin-brand-copy">
+					<strong>BitBoard</strong>
+					<small>Admin</small>
+				</span>
+			</a>
+
+			<nav class="admin-topbar-actions" aria-label="Admin account">
+				<span class="admin-signed-in">Signed in as <strong>{admin_username}</strong></span>
+				<a class="admin-topbar-link" href="{server_url}">
+					<i class="ti ti-external-link" aria-hidden="true"></i>
+					<span>View forum</span>
+				</a>
+				<a class="admin-topbar-link" href="{server_url}logout">
+					<i class="ti ti-logout" aria-hidden="true"></i>
+					<span>Log out</span>
+				</a>
+			</nav>
+		</header>
+
+		<div class="admin-body">
+			<aside class="admin-sidebar">
+				{admin_nav}
+			</aside>
+
+			<main id="admin-main">
+				{content}
+			</main>
+		</div>
+
+		<footer class="admin-footer">
+			<span>BitBoard administration</span>
+		</footer>
+	</div>
+
+	<script src="{server_url}assets/javascripts/admin.js"></script>
+	{scripts}
+	{error}
+</body>
+</html>

@@ -382,9 +382,10 @@ Items marked **good first issue** are small and self-contained.
 - [x] Redesign the installation wizard to match the default theme layout and styling. The installer
   now uses a two-column rail, numbered step progress, card-based requirements, labelled fields with
   hints, accessible focus/validation states, a finish checklist, and responsive layouts.
-- [x] Pin the admin panel to the default theme so custom forum themes cannot break its
-  templates, header, footer, or assets.
-- [ ] Build a dedicated admin theme/layout independent of the default theme.
+- [x] Keep the admin panel on a reserved admin theme so custom forum themes cannot break its
+  templates, shell, or assets.
+- [x] Build a dedicated admin shell, sidebar, top bar, templates, and styles in `themes/_admin`.
+  Admin templates and styles were removed from front-end themes.
 - [x] Keep admin dashboard and shared admin controls in templates (stat cards, charts, badges,
   options, buttons, rank/user controls) so admin themes can override them.
 - [x] Theme manager: upload a theme ZIP, create a new theme by copying the default theme, preview

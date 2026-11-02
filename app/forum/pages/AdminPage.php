@@ -45,9 +45,9 @@ class AdminPage extends PageBase implements PageInterface
         $this->adminPath = AdminPath::FromSettings($this->forumData);
         Template::SetAdminUrl($this->serverPath . $this->adminPath);
 
-        // The admin panel is pinned to the default theme so custom forum themes
-        // cannot break its templates, header, footer, or assets.
-        Template::SetTheme('default');
+        // The admin panel has its own required interface theme. It is separate
+        // from front-end themes and is not listed by the theme manager.
+        Template::SetTheme('_admin');
 
         $this->UrlHandler();
         $this->forumDesc = 'Admin panel';
@@ -2653,6 +2653,7 @@ class AdminPage extends PageBase implements PageInterface
     {
         $this->CheckError();
         $this->template = new Template('admin', 'admin');
+        $this->template->AddEscapedEntry('{admin_username}', $_SESSION['bitboard_user']->username);
         $this->template->AddEntry('{admin_nav}', $this->BuildAdminNav());
         $this->template->AddEntry('{content}', $this->content);
         $this->template->AddEntry('{error}', $this->error);

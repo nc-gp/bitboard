@@ -1,0 +1,231 @@
+/* Dedicated admin shell */
+body.admin-page {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--background-color);
+}
+
+#admin-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--opposite-x2);
+    background: var(--background-color);
+    backdrop-filter: blur(10px);
+}
+
+.admin-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.admin-brand-mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--primary);
+    color: var(--primary-inverse);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.admin-brand-mark i {
+    font-size: 1.2rem;
+}
+
+.admin-brand-copy {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.admin-brand-copy strong {
+    font-size: 0.98rem;
+    letter-spacing: 0.01em;
+}
+
+.admin-brand-copy small {
+    margin-top: 2px;
+    color: var(--muted-text);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.admin-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-signed-in {
+    margin-right: 6px;
+    color: var(--muted-text);
+    font-size: 0.78rem;
+}
+
+.admin-signed-in strong {
+    color: var(--link-color);
+}
+
+.admin-topbar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-radius: var(--border-radius);
+    color: var(--muted-text);
+    font-size: 0.8rem;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-topbar-link:hover,
+.admin-topbar-link:focus-visible {
+    background: var(--opposite-x2);
+    color: var(--link-color);
+}
+
+.admin-body {
+    display: grid;
+    grid-template-columns: minmax(190px, 220px) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 24px 22px 44px;
+    flex: 1 1 auto;
+}
+
+.admin-sidebar {
+    position: sticky;
+    top: 88px;
+    align-self: start;
+    min-width: 0;
+}
+
+#admin-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: var(--border-radius);
+    background: var(--opposite);
+    box-shadow: none;
+}
+
+.admin-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+    width: 100%;
+    margin: 0;
+    padding: 9px 11px;
+    border-radius: var(--border-radius);
+    color: var(--muted-text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-nav-link:hover,
+.admin-nav-link:focus-visible {
+    background: var(--opposite-x2);
+    color: var(--link-color);
+}
+
+.admin-nav-link.is-active {
+    background: var(--primary);
+    color: var(--primary-inverse);
+}
+
+.admin-nav-link i {
+    width: 1.1rem;
+    font-size: 1rem;
+    text-align: center;
+}
+
+#admin-main {
+    min-width: 0;
+}
+
+.admin-footer {
+    padding: 0 22px 22px;
+    color: var(--muted-text);
+    font-size: 0.72rem;
+    text-align: center;
+}
+
+@media (max-width: 1000px) {
+    .admin-body {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding-top: 16px;
+    }
+
+    .admin-sidebar {
+        position: static;
+    }
+
+    #admin-nav {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+    }
+
+    .admin-nav-link {
+        width: auto;
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 760px) {
+    .admin-topbar {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        padding: 10px 14px;
+    }
+
+    .admin-topbar-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .admin-signed-in {
+        display: none;
+    }
+
+    .admin-body {
+        padding: 14px 14px 32px;
+    }
+
+    .admin-footer {
+        padding: 0 14px 16px;
+    }
+}
