@@ -5,6 +5,7 @@ namespace App\Forum\Controllers;
 use App\Classes\Database;
 use App\Classes\DatabaseException;
 use App\Classes\Permissions;
+use RuntimeException;
 
 class AccountController
 {
@@ -95,6 +96,91 @@ class AccountController
 			$excludeUserID, Permissions::ADMIN_PANEL_ACCESS)->FetchArray();
 
 		return (int) ($row['admin_count'] ?? 0);
+	}
+
+	/**
+	 * Delete an account while keeping authored content under a hidden system account.
+	 *
+	 * @return string The old avatar filename, for file cleanup by the caller.
+	 */
+	static public function DeleteAndAnonymize(Database $db, int $userID): string
+	{
+		$user = $db->Query('SELECT * FROM bit_accounts WHERE id = ? LIMIT 1', $userID)->FetchArray();
+
+		if (empty($user))
+			throw new RuntimeException('The account could not be found.');
+
+		if ((int) $user['is_system'] === 1)
+			throw new RuntimeException('System accounts cannot be deleted.');
+
+		$deleted = $db->Query("SELECT id FROM bit_accounts
+			WHERE is_system = 1 AND username LIKE 'Deleted user%'
+			LIMIT 1")->FetchArray();
+
+		$db->BeginTransaction();
+
+		try
+		{
+			if (empty($deleted))
+			{
+				$rank = $db->Query('SELECT id FROM bit_ranks WHERE rank_name = ? LIMIT 1', 'User')->FetchArray();
+
+				if (empty($rank))
+					throw new RuntimeException('The User rank could not be found.');
+
+				$username = 'Deleted user';
+				$suffix = 1;
+
+				while (!empty($db->Query('SELECT id FROM bit_accounts WHERE username = ? LIMIT 1', $username)->FetchArray()))
+				{
+					$suffix++;
+					$username = 'Deleted user ' . $suffix;
+				}
+
+				$email = 'deleted-' . bin2hex(random_bytes(4)) . '@example.invalid';
+
+				self::Create($db, $username, '-', $email, (int) $rank['id'], true);
+				$deletedID = (int) $db->LastInsertID();
+				$db->Query('UPDATE bit_accounts SET email_verified_at = NOW() WHERE id = ?', $deletedID);
+			}
+			else
+				$deletedID = (int) $deleted['id'];
+
+			// Preserve edit timestamps when only the author changes.
+			$db->Query('UPDATE bit_threads
+				SET user_id = ?, thread_edited_timestamp = thread_edited_timestamp
+				WHERE user_id = ?', $deletedID, $userID);
+			$db->Query('UPDATE bit_posts
+				SET user_id = ?, post_edited_timestamp = post_edited_timestamp
+				WHERE user_id = ?', $deletedID, $userID);
+			$db->Query('UPDATE bit_thread_edits SET user_id = ? WHERE user_id = ?', $deletedID, $userID);
+			$db->Query('UPDATE bit_post_edits SET user_id = ? WHERE user_id = ?', $deletedID, $userID);
+			$db->Query('UPDATE bit_attachments SET user_id = ? WHERE user_id = ?', $deletedID, $userID);
+			$db->Query('UPDATE bit_reports SET reporter_id = ? WHERE reporter_id = ?', $deletedID, $userID);
+			$db->Query('UPDATE bit_audit_log SET actor_id = ? WHERE actor_id = ?', $deletedID, $userID);
+
+			$db->Query('DELETE FROM bit_login_attempts WHERE account_id = ? OR identifier = ? OR identifier = ?',
+				$userID, (string) $user['username'], (string) $user['email']);
+			$db->Query('DELETE FROM bit_accounts WHERE id = ?', $userID);
+
+			$db->Query('UPDATE bit_threads AS t
+				LEFT JOIN (SELECT thread_id, COUNT(*) AS reaction_count FROM bit_threads_likes GROUP BY thread_id) AS l
+					ON l.thread_id = t.id
+				SET t.thread_likes = COALESCE(l.reaction_count, 0)');
+			$db->Query('UPDATE bit_posts AS p
+				LEFT JOIN (SELECT post_id, COUNT(*) AS reaction_count FROM bit_posts_likes GROUP BY post_id) AS l
+					ON l.post_id = p.id
+				SET p.post_likes = COALESCE(l.reaction_count, 0)');
+
+			$db->Commit();
+		}
+		catch (\Throwable $e)
+		{
+			$db->RollBack();
+			throw $e;
+		}
+
+		return (string) ($user['avatar'] ?? 'default.webp');
 	}
 
 	/**

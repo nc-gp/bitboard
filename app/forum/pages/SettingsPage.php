@@ -15,6 +15,7 @@ use App\Classes\UrlManager;
 
 use App\Forum\Controllers\SettingsController;
 use App\Forum\Controllers\MailController;
+use App\Forum\Controllers\AccountController;
 use App\Forum\Widgets\NotifyWidget;
 
 use App\Interfaces\PageInterface;
@@ -37,6 +38,14 @@ class SettingsPage extends PageBase implements PageInterface
 
         if (!empty($this->forumData->actionParameters[1]))
             UrlManager::Redirect($this->serverPath . 'settings');
+
+        $action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
+
+        if ($action === 'delete_account')
+        {
+            $this->HandleDeleteAccount();
+            return;
+        }
 
         if (!isset($_POST['email']))
             return;
@@ -194,6 +203,55 @@ class SettingsPage extends PageBase implements PageInterface
 
         SessionManager::AddInformation('account', 'Your account has been updated.', true, '53, 255, 53');
         UrlManager::Redirect($this->serverPath . 'settings');
+    }
+
+    private function HandleDeleteAccount(): void
+    {
+        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+            $this->Fail('Invalid request. Please try again.');
+
+        $password = isset($_POST['delete_password']) && is_string($_POST['delete_password'])
+            ? $_POST['delete_password']
+            : '';
+
+        if (!PasswordUtils::Verify($password, (string) ($_SESSION['bitboard_user']->pass ?? '')))
+            $this->Fail('The password is incorrect.');
+
+        if (!isset($_POST['confirm_delete']))
+            $this->Fail('Confirm that you want to delete your account.');
+
+        $userId = (int) $_SESSION['bitboard_user']->id;
+
+        if (AccountController::CountWithAdminAccessExcept($this->database, $userId) === 0)
+            $this->Fail('At least one admin account must remain. Promote another account first.');
+
+        try
+        {
+            $avatar = AccountController::DeleteAndAnonymize($this->database, $userId);
+
+            if ($avatar !== '' && $avatar !== 'default.webp')
+            {
+                $path = __DIR__ . '/../../../assets/images/avatars/' . basename($avatar);
+
+                if (is_file($path))
+                    @unlink($path);
+            }
+
+            SessionManager::Delete();
+            SessionManager::Start();
+            SessionManager::AddInformation(
+                'login',
+                'Your account has been deleted. Your posts and threads remain under "Deleted user".',
+                true,
+                '53, 255, 53'
+            );
+            UrlManager::Redirect($this->serverPath . 'login');
+        }
+        catch (\Throwable $e)
+        {
+            error_log('BitBoard account deletion failed: ' . $e->getMessage());
+            $this->Fail('Unable to delete your account. Please try again.');
+        }
     }
 
     private function Fail(string $message): void

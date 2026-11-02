@@ -50,6 +50,9 @@ npm, or build step. Tabler Icons is the only external front-end asset and is pin
 - Account settings for email, password, bio, signature, and avatar uploads with admin limits.
 - Email activation and password reset with expiring, single-use tokens, automatic activation
   resend on unverified login, email-change re-verification, and log-file or PHP mail() delivery.
+- Account deletion with password confirmation; authored threads/posts, edits, attachments, and
+  reports are reassigned to a hidden “Deleted user” account while private account data and
+  reactions are removed.
 - Registration hardening: required configurable terms, per-IP throttling, a hidden honeypot and
   minimum submit delay, plus configurable email-domain allow/block lists seeded with common
   providers.

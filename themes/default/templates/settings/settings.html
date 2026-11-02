@@ -52,6 +52,29 @@
 
 					<button type="submit">Save changes</button>
 				</form>
+
+				<section class="settings-danger" aria-labelledby="settings-delete-heading">
+					<h2 id="settings-delete-heading">Delete account</h2>
+					<p>Your threads and posts stay visible under the hidden “Deleted user” account. Your profile,
+						email, avatar, subscriptions, reactions, and account settings are removed.</p>
+
+					<form action="{server_url}settings" method="post"
+						data-confirm="Delete your account? This cannot be undone.">
+						<input type="hidden" name="csrf_token" value="{csrf_token}">
+						<input type="hidden" name="action" value="delete_account">
+
+						<label for="settings-delete-password">Confirm your password</label>
+						<input id="settings-delete-password" type="password" name="delete_password"
+							autocomplete="current-password" required="">
+
+						<label class="settings-delete-confirm">
+							<input type="checkbox" name="confirm_delete" required="">
+							I understand that this account cannot be recovered
+						</label>
+
+						<button type="submit" class="danger-button">Delete my account</button>
+					</form>
+				</section>
 			</section>
 		</div>
 
@@ -66,6 +89,13 @@
 
 			if (label)
 				label.textContent = file ? file.name : 'No file selected';
+		});
+
+		document.querySelectorAll('form[data-confirm]').forEach(form => {
+			form.addEventListener('submit', event => {
+				if (!window.confirm(form.dataset.confirm || 'Continue?'))
+					event.preventDefault();
+			});
 		});
 	</script>
 	{error}

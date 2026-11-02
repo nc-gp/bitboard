@@ -412,7 +412,9 @@ Not needed for the first public release. Revisit these after the core moderation
 work is finished.
 
 - [ ] Account settings for timezone and notification preferences.
-- [ ] Account deletion with explicit content reassignment or removal rules.
+- [x] Account deletion with password confirmation and explicit content policy: authored
+  threads/posts, edits, attachments, reports, and audit references move to a hidden system
+  "Deleted user" account; likes, subscriptions, reads, and notifications are removed.
 - [x] Audit log pruning with a configurable retention window and filtered CSV export.
 - [ ] Optional server-side draft sync across devices (drafts are currently browser-local).
 
