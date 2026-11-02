@@ -53,9 +53,9 @@ npm, or build step. Tabler Icons is the only external front-end asset and is pin
 - Account deletion with password confirmation; authored threads/posts, edits, attachments, and
   reports are reassigned to a hidden “Deleted user” account while private account data and
   reactions are removed.
-- Registration hardening: required configurable terms, per-IP throttling, a hidden honeypot and
-  minimum submit delay, plus configurable email-domain allow/block lists seeded with common
-  providers.
+- Registration hardening: an open/closed switch with a custom closed message, required
+  configurable terms, per-IP throttling, a hidden honeypot and minimum submit delay, plus
+  configurable email-domain allow/block lists seeded with common providers.
 - Admin panel: dashboard charts, tabbed settings, categories, forums, prefixes, ranks with a
   permission matrix, user management, ban/suspension records with reasons and expiry, and a
   filterable audit log with CSV export and pruning.

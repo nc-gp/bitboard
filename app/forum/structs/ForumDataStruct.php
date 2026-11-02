@@ -80,6 +80,16 @@ class ForumDataStruct
     public string $registration_terms = 'By registering, you agree to follow the forum rules and keep your account secure.';
 
     /**
+     * @var bool Whether new registrations are accepted.
+     */
+    public bool $registration_enabled = true;
+
+    /**
+     * @var string Message shown when registration is closed.
+     */
+    public string $registration_closed_message = 'Registration is currently closed. Please check back later.';
+
+    /**
      * @var int Minimum seconds between opening and submitting the registration form.
      */
     public int $registration_min_delay = 3;

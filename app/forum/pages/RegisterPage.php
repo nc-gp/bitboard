@@ -23,10 +23,21 @@ use App\Interfaces\PageInterface;
 class RegisterPage extends PageBase implements PageInterface
 {
     private string $error = '';
+    private bool $closed = false;
+    private string $closedMessage = '';
 
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
+
+        if (!($this->forumData->registration_enabled ?? true))
+        {
+            $this->closed = true;
+            $this->forumDesc = 'Registration closed';
+            $this->closedMessage = trim((string) ($this->forumData->registration_closed_message ?? ''));
+            return;
+        }
+
         $this->forumDesc = 'Register';
         $this->UrlHandler();
     }
@@ -167,6 +178,18 @@ class RegisterPage extends PageBase implements PageInterface
 
     public function Do(): void
     {
+        if ($this->closed)
+        {
+            $this->template = new Template('register', 'closed');
+            $this->template->AddEscapedEntry('{forum_name}', $this->forumName);
+            $this->template->AddEscapedEntry('{message}', $this->closedMessage !== ''
+                ? $this->closedMessage
+                : 'Registration is currently closed. Please check back later.');
+            $this->template->AddEscapedEntry('{login_url}', $this->serverPath . 'login');
+            parent::RenderPage('register');
+            return;
+        }
+
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST')
         {
             $_SESSION['bb_register_nonce'] = bin2hex(random_bytes(16));

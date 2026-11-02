@@ -115,7 +115,19 @@ class LoginPage extends PageBase implements PageInterface
         $this->CheckError();
 
         $this->template = new Template('login', 'login');
+
+        $registerPrompt = '';
+
+        if ($this->forumData->registration_enabled ?? true)
+        {
+            $prompt = new Template('login', 'register_prompt');
+            $prompt->AddEntry('{register_url}', $this->serverPath . 'register');
+            $prompt->Replace();
+            $registerPrompt = $prompt->template;
+        }
+
         $this->template->AddEscapedEntry('{forum_name}', $this->forumName);
+        $this->template->AddEntry('{register_prompt}', $registerPrompt);
         $this->template->AddEntry('{register_url}', $this->serverPath . 'register');
         $this->template->AddEntry('{forgot_url}', $this->serverPath . 'forgot');
         $this->template->AddEntry('{error}', $this->error);

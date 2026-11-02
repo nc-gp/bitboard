@@ -238,6 +238,8 @@ Items marked **good first issue** are small and self-contained.
 - [x] Registration page with unique username/email validation and password policy.
 - [x] Registration terms acceptance and per-IP rate limiting. Terms are configurable in
   Forum Settings; every valid form submission counts toward an hourly IP limit.
+- [x] Registration open/closed switch with a custom closed message; the header register link and
+  login prompt are hidden while sign-ups are disabled.
 - [x] Email activation before login/posting, with automatic resend on unverified login and
   expiring, single-use tokens.
 - [x] Anti-bot registration protection: per-IP throttling, a hidden honeypot field, and a

@@ -18,6 +18,8 @@ class Registration
     public function __construct(Database $db, array $data)
     {
         $terms = $this->ReadString($data, 'registration_terms', 10, 2000, 'Registration terms');
+        $enabled = $this->ReadBoolean($data, 'registration_enabled', 'Registration flag');
+        $closedMessage = $this->ReadString($data, 'registration_closed_message', 0, 255, 'Closed message');
         $minimumDelay = $this->ReadInteger($data, 'registration_min_delay', 0, 60, 'Minimum form delay');
         $ipLimit = $this->ReadInteger($data, 'registration_ip_limit', 1, 100, 'Registration attempt limit');
         $emailMode = $this->ReadMode($data);
@@ -36,10 +38,13 @@ class Registration
 
         $db->Query(
             'UPDATE bit_settings
-                SET registration_terms = ?, registration_min_delay = ?, registration_ip_limit = ?,
+                SET registration_terms = ?, registration_enabled = ?, registration_closed_message = ?,
+                    registration_min_delay = ?, registration_ip_limit = ?,
                     registration_email_mode = ?, registration_email_domains = ?
                 WHERE settings_key = ?',
             $terms,
+            $enabled,
+            $closedMessage,
             $minimumDelay,
             $ipLimit,
             $emailMode,
@@ -51,7 +56,8 @@ class Registration
             $db,
             'settings.registration',
             sprintf(
-                'Updated registration settings: %s policy, %d attempts/hour, %ds minimum delay.',
+                'Updated registration settings: %s, %s policy, %d attempts/hour, %ds minimum delay.',
+                $enabled ? 'open' : 'closed',
                 RegistrationController::ModeLabel((string) $emailMode),
                 (int) $ipLimit,
                 (int) $minimumDelay
@@ -104,6 +110,34 @@ class Registration
         }
 
         return $value;
+    }
+
+    private function ReadBoolean(array $data, string $key, string $label): ?int
+    {
+        if (!array_key_exists($key, $data))
+            return 0;
+
+        $value = $data[$key];
+
+        if (is_bool($value))
+            return $value ? 1 : 0;
+
+        if (is_int($value))
+            return $value === 1 ? 1 : 0;
+
+        if (is_string($value))
+        {
+            $value = strtolower(trim($value));
+
+            if (in_array($value, ['1', 'true', 'on', 'yes'], true))
+                return 1;
+
+            if (in_array($value, ['0', 'false', 'off', 'no', ''], true))
+                return 0;
+        }
+
+        $this->errors[$key] = $label . ' must be a boolean value.';
+        return null;
     }
 
     private function ReadMode(array $data): ?string

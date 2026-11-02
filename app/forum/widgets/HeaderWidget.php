@@ -33,6 +33,7 @@ class HeaderWidget
     private string $previewNotice = '';
 
     private Database $database;
+    private bool $registrationEnabled = true;
 
     /**
      * Constructs a new HeaderWidget instance.
@@ -47,6 +48,19 @@ class HeaderWidget
         $this->offlineNotice = $offlineNotice;
         $this->previewNotice = $previewNotice;
         $this->template = new Template('header', 'header');
+
+        try
+        {
+            $settings = $this->database->Query("SELECT registration_enabled FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+
+            if (!empty($settings))
+                $this->registrationEnabled = (int) $settings['registration_enabled'] === 1;
+        }
+        catch (Throwable $e)
+        {
+            // Keep registration links visible when the setting cannot be read.
+        }
+
         $this->Do();
     }
 
@@ -161,7 +175,18 @@ class HeaderWidget
     private function RenderGuest()
     {
         $loginRegisterTemplate = new Template('header/nav', 'login_register');
-            
+        $registerLink = '';
+
+        if ($this->registrationEnabled)
+        {
+            $link = new Template('header/nav', 'register_link');
+            $link->Replace();
+            $registerLink = $link->template;
+        }
+
+        $loginRegisterTemplate->AddEntry('{register_link}', $registerLink);
+        $loginRegisterTemplate->Replace();
+
         $this->template->AddEntry('{user}', '');
         $this->template->AddEntry('{notification_bell}', '');
         $this->template->AddEntry('{login_register}', $loginRegisterTemplate->template);

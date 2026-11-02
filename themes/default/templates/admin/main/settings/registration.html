@@ -1,6 +1,24 @@
 <form id="settingsForm" method="post" action="{admin_url}/settings/registration">
     <input type="hidden" name="csrf_token" value="{csrf_token}">
 
+    <fieldset>
+        <label for="registration_enabled">
+            <input type="checkbox" role="switch" id="registration_enabled" name="registration_enabled"
+                aria-describedby="settings-registration-enabled-hint" {registration_enabled}>
+            Accept new registrations
+        </label>
+        <p id="settings-registration-enabled-hint" class="admin-field-hint">
+            When disabled, the register page shows the closed message and the header registration link is hidden.
+        </p>
+    </fieldset>
+
+    <label for="settings-registration-closed">Closed message</label>
+    <input type="text" id="settings-registration-closed" name="registration_closed_message" maxlength="255"
+        value="{registration_closed_message}" aria-describedby="settings-registration-closed-hint">
+    <p id="settings-registration-closed-hint" class="admin-field-hint">
+        Shown instead of the registration form while sign-ups are disabled.
+    </p>
+
     <label for="settings-registration-terms">Registration terms</label>
     <textarea id="settings-registration-terms" name="registration_terms" rows="4" maxlength="2000" required
         aria-describedby="settings-registration-terms-hint">{registration_terms}</textarea>

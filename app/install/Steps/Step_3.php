@@ -129,6 +129,8 @@ class Step_3 extends StepBase implements StepInterface
 				avatar_max_height INT(6) NOT NULL DEFAULT 0,
 				admin_path VARCHAR(64) NOT NULL DEFAULT \'admin\',
 				registration_terms VARCHAR(2000) NOT NULL DEFAULT \'By registering, you agree to follow the forum rules and keep your account secure.\',
+				registration_enabled TINYINT(1) NOT NULL DEFAULT 1,
+				registration_closed_message VARCHAR(255) NOT NULL DEFAULT \'Registration is currently closed. Please check back later.\',
 				registration_min_delay INT(6) NOT NULL DEFAULT 3,
 				registration_ip_limit INT(6) NOT NULL DEFAULT 5,
 				registration_email_mode VARCHAR(16) NOT NULL DEFAULT \'off\',
