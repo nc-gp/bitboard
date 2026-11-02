@@ -10,6 +10,7 @@ use App\Classes\PasswordUtils;
 use App\Classes\LoginThrottle;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\MailController;
 use App\Interfaces\PageInterface;
 
 class LoginPage extends PageBase implements PageInterface
@@ -76,6 +77,17 @@ class LoginPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
+        if (empty($account['email_verified_at']))
+        {
+            MailController::SendActivation($this->database, $this->forumData, $account);
+            SessionManager::AddInformation(
+                'login',
+                'Your account is not activated. Check your email for an activation link. If none arrives, wait a minute and try again.',
+                true
+            );
+            UrlManager::Redirect($this->serverPath . 'login');
+        }
+
         $permissions = $this->database->Query('SELECT rank_flags FROM bit_ranks WHERE id = ?', $account['rank_id'])->FetchArray();
         $account['permissions'] = $permissions['rank_flags'];
 
@@ -105,6 +117,7 @@ class LoginPage extends PageBase implements PageInterface
         $this->template = new Template('login', 'login');
         $this->template->AddEscapedEntry('{forum_name}', $this->forumName);
         $this->template->AddEntry('{register_url}', $this->serverPath . 'register');
+        $this->template->AddEntry('{forgot_url}', $this->serverPath . 'forgot');
         $this->template->AddEntry('{error}', $this->error);
         
         parent::RenderPage('login');

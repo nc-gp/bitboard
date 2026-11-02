@@ -238,12 +238,14 @@ Items marked **good first issue** are small and self-contained.
 - [x] Registration page with unique username/email validation and password policy.
 - [x] Registration terms acceptance and per-IP rate limiting. Terms are configurable in
   Forum Settings; every valid form submission counts toward an hourly IP limit.
-- [ ] Email activation before login/posting, with resend and expiration.
+- [x] Email activation before login/posting, with automatic resend on unverified login and
+  expiring, single-use tokens.
 - [x] Anti-bot registration protection: per-IP throttling, a hidden honeypot field, and a
   configurable minimum submit delay.
 - [x] Configurable email-domain allowlist/blocklist for registration, seeded with common provider
   domains and editable from the Registration settings tab.
-- [ ] Password reset via signed, expiring tokens.
+- [x] Password reset via signed, expiring, single-use tokens with a configurable mail
+  transport (log file for development, PHP mail() for production).
 - [x] Account settings for email and password.
 - [x] Account settings for bio and post signature, with profile/post display, plain-text escaping,
   and length limits.

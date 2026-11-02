@@ -20,6 +20,7 @@ use App\Classes\LoginThrottle;
 use App\Forum\Controllers\PostController;
 use App\Forum\Controllers\AttachmentController;
 use App\Forum\Controllers\RegistrationController;
+use App\Forum\Controllers\MailController;
 use App\Forum\Controllers\SubForumController;
 use App\Forum\Controllers\PrefixController;
 use App\Forum\Controllers\NotificationController;
@@ -135,7 +136,10 @@ class Step_3 extends StepBase implements StepInterface
 				attachment_uploads TINYINT(1) NOT NULL DEFAULT 1,
 				attachment_max_size INT(6) NOT NULL DEFAULT 5120,
 				attachment_max_files INT(6) NOT NULL DEFAULT 5,
-				attachment_formats VARCHAR(255) NOT NULL DEFAULT \'jpg,png,gif,webp,pdf,txt,zip\'
+				attachment_formats VARCHAR(255) NOT NULL DEFAULT \'jpg,png,gif,webp,pdf,txt,zip\',
+				mail_transport VARCHAR(16) NOT NULL DEFAULT \'log\',
+				mail_from_name VARCHAR(64) NOT NULL DEFAULT \'BitBoard\',
+				mail_from_email VARCHAR(128) NOT NULL DEFAULT \'\'
 			)');
 
 			$InstallDatabase->Query('INSERT INTO bit_settings 
@@ -164,7 +168,9 @@ class Step_3 extends StepBase implements StepInterface
 
 			AccountController::CreateTable($InstallDatabase);
 			AccountController::Create($InstallDatabase, 'BitBot', '-', '-', $adminRankID, true);
+			$InstallDatabase->Query('UPDATE bit_accounts SET email_verified_at = NOW() WHERE is_system = 1');
 
+			MailController::CreateTable($InstallDatabase);
 			BanController::CreateTable($InstallDatabase);
 
 			LoginThrottle::CreateTable($InstallDatabase);

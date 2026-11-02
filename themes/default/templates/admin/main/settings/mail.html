@@ -1,0 +1,58 @@
+<form id="settingsForm" method="post" action="{admin_url}/settings/mail">
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+
+    <label for="settings-mail-transport">Transport</label>
+    <select id="settings-mail-transport" name="mail_transport" aria-describedby="settings-mail-transport-hint">
+        {mail_transport_options}
+    </select>
+    <p id="settings-mail-transport-hint" class="admin-field-hint">
+        The log transport writes messages to <code>app/storage/mail/</code> and is useful during development.
+        PHP mail() requires a valid From address and a configured mail server.
+    </p>
+
+    <label for="settings-mail-name">From name</label>
+    <input type="text" id="settings-mail-name" name="mail_from_name" maxlength="64" value="{mail_from_name}"
+        aria-describedby="settings-mail-name-hint">
+    <p id="settings-mail-name-hint" class="admin-field-hint">Display name used in the From header.</p>
+
+    <label for="settings-mail-email">From address</label>
+    <input type="email" id="settings-mail-email" name="mail_from_email" maxlength="128" value="{mail_from_email}"
+        aria-describedby="settings-mail-email-hint">
+    <p id="settings-mail-email-hint" class="admin-field-hint">
+        Required for the PHP mail() transport. Leave empty while using the log transport.
+    </p>
+</form>
+<button id="settings">Update mail settings</button>
+
+<script>
+    window.onload = () => {
+        const btn = document.querySelector('#settings');
+        btn.addEventListener('click', () => {
+            const formData = new FormData(document.getElementById('settingsForm'));
+
+            const formObject = {};
+            formData.forEach((value, key) => {
+                formObject[key] = value;
+            });
+
+            toast('Trying to update..', 2, '180, 180, 53');
+            req('POST', '{server_url}api/mail', JSON.stringify(formObject), (msg, data) => {
+                if(msg !== null) {
+                    toast(msg);
+                    return;
+                }
+
+                try {
+                    if (data !== null) {
+                        let d = JSON.parse(data);
+                        toast(d.data.message, 5, '53, 255, 53');
+                    } else {
+                        toast('Data is null');
+                    }
+                } catch (error) {
+                    toast('Error parsing JSON data: ' + error.message);
+                }
+            });
+        });
+    }
+</script>

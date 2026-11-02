@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Forum\Pages;
+
+use App\Classes\Database;
+use App\Classes\PageBase;
+use App\Classes\SessionManager;
+use App\Classes\UrlManager;
+use App\Forum\Controllers\MailController;
+use App\Interfaces\PageInterface;
+
+/**
+ * Activates an account from an emailed token and signs the member in.
+ */
+class ActivatePage extends PageBase implements PageInterface
+{
+    public function __construct(Database $db, object $data)
+    {
+        parent::__construct($db, $data);
+        $this->forumDesc = 'Activate account';
+        $this->UrlHandler();
+    }
+
+    private function UrlHandler(): void
+    {
+        $parameters = $this->forumData->actionParameters;
+        $token = isset($parameters[1]) && is_string($parameters[1]) ? $parameters[1] : '';
+        $reset = MailController::FindToken($this->database, $token, MailController::PURPOSE_ACTIVATION);
+
+        if (empty($reset))
+        {
+            SessionManager::AddInformation('login', 'This activation link is invalid or has expired.', true);
+            UrlManager::Redirect($this->serverPath . 'login');
+        }
+
+        $userID = (int) $reset['user_id'];
+
+        try
+        {
+            $this->database->BeginTransaction();
+            $this->database->Query('UPDATE bit_accounts SET email_verified_at = NOW() WHERE id = ?', $userID);
+            MailController::UseToken($this->database, (int) $reset['id']);
+            $this->database->Commit();
+        }
+        catch (\Throwable $e)
+        {
+            $this->database->RollBack();
+            error_log('BitBoard account activation failed: ' . $e->getMessage());
+            SessionManager::AddInformation('login', 'Unable to activate the account. Please try again.', true);
+            UrlManager::Redirect($this->serverPath . 'login');
+        }
+
+        $account = $this->database->Query('SELECT * FROM bit_accounts WHERE id = ? LIMIT 1', $userID)->FetchArray();
+
+        if (empty($account))
+        {
+            SessionManager::AddInformation('login', 'That account could not be found.', true);
+            UrlManager::Redirect($this->serverPath . 'login');
+        }
+
+        $rank = $this->database->Query('SELECT rank_flags FROM bit_ranks WHERE id = ?', (int) $account['rank_id'])->FetchArray();
+        $account['permissions'] = $rank['rank_flags'] ?? 0;
+        SessionManager::Login($account);
+        SessionManager::AddInformation('account', 'Your email address has been verified.', true, '53, 255, 53');
+        UrlManager::Redirect($this->serverPath);
+    }
+
+    public function Do(): void
+    {
+        // Activation responds during construction.
+    }
+}

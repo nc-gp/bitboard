@@ -48,6 +48,8 @@ npm, or build step. Tabler Icons is the only external front-end asset and is pin
 - Search with forum, prefix, author, and date filters.
 - Member directory, online list, and public profiles with avatar, bio, and signature.
 - Account settings for email, password, bio, signature, and avatar uploads with admin limits.
+- Email activation and password reset with expiring, single-use tokens, automatic activation
+  resend on unverified login, email-change re-verification, and log-file or PHP mail() delivery.
 - Registration hardening: required configurable terms, per-IP throttling, a hidden honeypot and
   minimum submit delay, plus configurable email-domain allow/block lists seeded with common
   providers.
@@ -62,8 +64,8 @@ npm, or build step. Tabler Icons is the only external front-end asset and is pin
 - SEO slugs and canonical URLs, OpenGraph/Twitter metadata, `/sitemap.xml`, and `/feed.xml`.
 - Responsive layouts for desktop, tablet, and phone.
 
-Email verification, password reset, thread merges/splits, and the public API are not implemented
-yet. See [TODO.md](TODO.md) for details.
+Thread merges/splits, two-factor authentication, and the public API are not implemented yet.
+See [TODO.md](TODO.md) for details.
 
 ### Content format
 
@@ -78,7 +80,7 @@ it is stored. Drafts stay in the browser’s local storage.
 | PHP | 8.0+ (8.1+ recommended), with the `mysqli` extension |
 | Database | MySQL 5.7+ or MariaDB 10.2+ |
 | Web server | Apache 2.4+ with `mod_rewrite`, or Nginx with an equivalent rewrite rule |
-| Filesystem | Temporary write access to `app/` during installation; persistent write access to `app/storage/attachments/` for uploads |
+| Filesystem | Temporary write access to `app/` during installation; persistent write access to `app/storage/attachments/` and `app/storage/mail/` |
 
 BitBoard runs on Windows and Linux. Root and subdirectory installs are both supported.
 
@@ -101,6 +103,7 @@ BitBoard runs on Windows and Linux. Root and subdirectory installs are both supp
    Nginx rules below or move `app/` outside the document root if your server ignores it.
 7. Keep `app/storage/attachments/` writable by the web server. Attachment files are served
    through `/attachment/{id}` after forum permission checks and are never linked directly.
+8. Keep `app/storage/mail/` writable if you use the log mail transport during development.
 
 The admin panel route is chosen in installer step 5 (default `/admin`). Pick a non-obvious path
 before exposing the forum publicly.
@@ -228,11 +231,9 @@ themes/default/           Templates, styles, and images for the default theme
 
 The full backlog lives in [TODO.md](TODO.md). Next up:
 
-- Configurable admin panel path.
-- Email verification, password reset, and anti-bot registration.
-- Rich editor, attachments, and thread merge/split.
+- Thread merge/split and optional two-factor authentication.
 - Public API v1 and an event/hook system.
-- Accessibility and i18n passes.
+- Dedicated admin theme, i18n, and expanded test coverage.
 
 ## Contributing
 

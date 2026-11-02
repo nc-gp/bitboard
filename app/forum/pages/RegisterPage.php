@@ -14,6 +14,7 @@ use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\MailController;
 use App\Forum\Controllers\RegistrationController;
 use App\Forum\Widgets\NotifyWidget;
 
@@ -126,8 +127,16 @@ class RegisterPage extends PageBase implements PageInterface
             if (empty($account))
                 throw new Exception('The new account could not be loaded.');
 
-            $account['permissions'] = $rank['rank_flags'];
-            SessionManager::Login($account);
+            $sent = MailController::SendActivation($this->database, $this->forumData, $account);
+
+            SessionManager::AddInformation(
+                'login',
+                $sent
+                    ? 'Account created. Check your email for the activation link.'
+                    : 'Account created, but the activation email could not be sent. Please contact the staff.',
+                true,
+                $sent ? '53, 255, 53' : null
+            );
         }
         catch (Exception $e)
         {
@@ -135,7 +144,7 @@ class RegisterPage extends PageBase implements PageInterface
             $this->Fail('Unable to create the account. Please try again.');
         }
 
-        UrlManager::Redirect($this->serverPath);
+        UrlManager::Redirect($this->serverPath . 'login');
     }
 
     private function Fail(string $message): void

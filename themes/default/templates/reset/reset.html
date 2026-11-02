@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+{head}
+<body>
+    <div class="bit-container">
+        <main id="login">
+            <header>
+                <h1>Choose a new password</h1>
+                <p>Set a new password for your {forum_name} account.</p>
+            </header>
+
+            {error}
+
+            <form action="{action_url}" method="post">
+                <input type="hidden" name="csrf_token" value="{csrf_token}">
+                <input type="hidden" name="token" value="{token}">
+                <input type="password" name="password" placeholder="New password" aria-label="New password"
+                    minlength="8" autocomplete="new-password" required="">
+                <input type="password" name="password_confirm" placeholder="Confirm new password"
+                    aria-label="Confirm new password" minlength="8" autocomplete="new-password" required="">
+                <p class="settings-hint">Use at least 8 characters with a number, uppercase and lowercase letter.</p>
+                <button type="submit">Update password</button>
+            </form>
+        </main>
+    </div>
+
+    {scripts}
+</body>
+</html>

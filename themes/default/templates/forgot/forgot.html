@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+{head}
+<body>
+    <div class="bit-container">
+        <main id="login">
+            <header>
+                <h1>Reset your password</h1>
+                <p>Enter your account email and we will send a recovery link.</p>
+            </header>
+
+            {error}
+
+            <form action="{server_url}forgot" method="post">
+                <input type="hidden" name="csrf_token" value="{csrf_token}">
+                <input type="email" name="email" placeholder="Email" aria-label="Email"
+                    maxlength="64" autocomplete="email" required="">
+                <button type="submit">Send recovery email</button>
+            </form>
+
+            <p class="center"><a href="{login_url}">Back to login</a></p>
+        </main>
+    </div>
+
+    {scripts}
+</body>
+</html>

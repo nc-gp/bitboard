@@ -3,6 +3,8 @@
 /app/install/step
 /app/storage/attachments/*
 !/app/storage/attachments/.gitkeep
+/app/storage/mail/*
+!/app/storage/mail/.gitkeep
 /dumps/*
 /assets/images/avatars/*
 !/assets/images/avatars/.gitkeep

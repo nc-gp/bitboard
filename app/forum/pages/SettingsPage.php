@@ -14,6 +14,7 @@ use App\Classes\Template;
 use App\Classes\UrlManager;
 
 use App\Forum\Controllers\SettingsController;
+use App\Forum\Controllers\MailController;
 use App\Forum\Widgets\NotifyWidget;
 
 use App\Interfaces\PageInterface;
@@ -127,6 +128,9 @@ class SettingsPage extends PageBase implements PageInterface
         if (!empty($existing))
             $this->Fail('That email address is already in use.');
 
+        $oldEmail = (string) ($_SESSION['bitboard_user']->email ?? '');
+        $emailChanged = strcasecmp($oldEmail, $email) !== 0;
+
         if ($password !== '' || $passwordConfirm !== '')
         {
             if ($password !== $passwordConfirm)
@@ -138,14 +142,16 @@ class SettingsPage extends PageBase implements PageInterface
 
         try
         {
+            $verificationSql = $emailChanged ? ', email_verified_at = NULL' : '';
+
             if ($password === '')
             {
-                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ? WHERE id = ?',
+                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?' . $verificationSql . ' WHERE id = ?',
                     $email, $bio, $signature, $userId);
             }
             else
             {
-                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, pass = ? WHERE id = ?',
+                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, pass = ?' . $verificationSql . ' WHERE id = ?',
                     $email, $bio, $signature, PasswordUtils::GetHash($password), $userId);
             }
 
@@ -163,6 +169,22 @@ class SettingsPage extends PageBase implements PageInterface
             }
 
             $_SESSION['bitboard_user']->Update($this->database);
+
+            if ($emailChanged)
+            {
+                $account = $this->database->Query('SELECT * FROM bit_accounts WHERE id = ? LIMIT 1', $userId)->FetchArray();
+                MailController::InvalidateTokens($this->database, $userId);
+                MailController::SendActivation($this->database, $this->forumData, $account);
+                SessionManager::Delete();
+                SessionManager::Start();
+                SessionManager::AddInformation(
+                    'login',
+                    'Your email address has been updated. Check the new inbox for an activation link before logging in again.',
+                    true,
+                    '53, 255, 53'
+                );
+                UrlManager::Redirect($this->serverPath . 'login');
+            }
         }
         catch (Exception $e)
         {

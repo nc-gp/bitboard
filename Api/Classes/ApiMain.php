@@ -32,6 +32,10 @@ class ApiMain
                 'class' => 'Attachments',
                 'permission' => Permissions::MANAGING_SETTINGS,
             ],
+            'api/mail' => [
+                'class' => 'Mail',
+                'permission' => Permissions::MANAGING_SETTINGS,
+            ],
             // Prefix create/edit/delete requests use the base route. Edit and delete
             // arrive as api/prefixes/{edit|delete}/{id}; HandleURL() maps those paths
             // to this entry and injects the route parameters.

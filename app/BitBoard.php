@@ -66,8 +66,9 @@ class BitBoard
 		{
 			$canBypassOffline = SessionManager::IsStaff()
 				|| SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED);
+			$publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset'], true);
 
-			if((count($SplitedURL) > 1 || empty($SplitedURL)) && !$canBypassOffline && $firstParameter !== 'login')
+			if((count($SplitedURL) > 1 || empty($SplitedURL)) && !$canBypassOffline && !$publicAuthRoute)
 				UrlManager::Redirect(UrlManager::GetPath() . 'offline');
 		}
 
@@ -107,7 +108,7 @@ class BitBoard
 
 		if($this->data->forum_force_login && !SessionManager::IsLogged())
 		{
-			if($firstParameter !== 'login')
+			if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset'], true))
 				UrlManager::Redirect(UrlManager::GetPath() . 'login');
 		}
 

@@ -110,6 +110,21 @@ class ForumDataStruct
     public string $attachment_formats = 'jpg,png,gif,webp,pdf,txt,zip';
 
     /**
+     * @var string Mail transport: log or mail.
+     */
+    public string $mail_transport = 'log';
+
+    /**
+     * @var string From name used for outgoing mail.
+     */
+    public string $mail_from_name = 'BitBoard';
+
+    /**
+     * @var string From address used for PHP mail().
+     */
+    public string $mail_from_email = '';
+
+    /**
      * @var string Email-domain policy: off, allow, or block.
      */
     public string $registration_email_mode = 'off';
