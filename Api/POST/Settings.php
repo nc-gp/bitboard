@@ -17,13 +17,13 @@ class Settings
 
     public function __construct(Database $db, array $data)
     {
-        $forumName = $this->ReadString($data, 'forumname', 2, 64, 'Forum name');
-        $forumDesc = $this->ReadString($data, 'forumdesc', 2, 256, 'Forum description');
-        $forumOnlineMsg = $this->ReadString($data, 'forumonline', 0, 1024, 'Offline message');
+        $forumName = $this->ReadString($data, 'forumname', 2, 64, Translator::Get('admin.api.labels.forum_name'));
+        $forumDesc = $this->ReadString($data, 'forumdesc', 2, 256, Translator::Get('admin.api.labels.forum_description'));
+        $forumOnlineMsg = $this->ReadString($data, 'forumonline', 0, 1024, Translator::Get('admin.api.labels.offline_message'));
 
-        $forumOnline = $this->ReadBoolean($data, 'online', 'Online flag');
-        $forumForceLogin = $this->ReadBoolean($data, 'forum_force_login', 'Force-login flag');
-        $forumCredits = $this->ReadBoolean($data, 'forum_credits', 'Credits flag');
+        $forumOnline = $this->ReadBoolean($data, 'online', Translator::Get('admin.api.labels.online_flag'));
+        $forumForceLogin = $this->ReadBoolean($data, 'forum_force_login', Translator::Get('admin.api.labels.force_login_flag'));
+        $forumCredits = $this->ReadBoolean($data, 'forum_credits', Translator::Get('admin.api.labels.credits_flag'));
 
         $existing = $db->Query("SELECT forum_locale FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
         $defaultLocale = (string) ($existing['forum_locale'] ?? 'en');
@@ -32,12 +32,12 @@ class Settings
             : $defaultLocale;
 
         if (!Translator::Exists($forumLocale))
-            $this->errors['forum_locale'] = 'Unsupported language.';
+            $this->errors['forum_locale'] = Translator::Get('admin.api.unsupported_language');
 
         if(!empty($this->errors))
         {
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid settings data.';
+            $this->message = Translator::Get('admin.api.invalid_settings');
             return;
         }
 
@@ -59,13 +59,15 @@ class Settings
             'settings',
             0
         );
+
+        $this->message = Translator::Get('admin.api.settings_updated');
     }
 
     private function ReadString(array $data, string $key, int $minimum, int $maximum, string $label): ?string
     {
         if(!array_key_exists($key, $data) || !is_string($data[$key]))
         {
-            $this->errors[$key] = $label . ' must be a string.';
+            $this->errors[$key] = Translator::Get('admin.api.must_be_string', ['label' => $label]);
             return null;
         }
 
@@ -74,13 +76,13 @@ class Settings
 
         if($minimum > 0 && $length < $minimum)
         {
-            $this->errors[$key] = $label . ' must be at least ' . $minimum . ' characters long.';
+            $this->errors[$key] = Translator::Get('admin.api.at_least', ['label' => $label, 'min' => $minimum]);
             return null;
         }
 
         if($length > $maximum)
         {
-            $this->errors[$key] = $label . ' cannot be longer than ' . $maximum . ' characters.';
+            $this->errors[$key] = Translator::Get('admin.api.max_length', ['label' => $label, 'max' => $maximum]);
             return null;
         }
 
@@ -117,7 +119,7 @@ class Settings
                 return 0;
         }
 
-        $this->errors[$key] = $label . ' must be a boolean value.';
+        $this->errors[$key] = Translator::Get('admin.api.must_be_boolean', ['label' => $label]);
         return null;
     }
 

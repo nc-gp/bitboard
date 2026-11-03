@@ -18,16 +18,16 @@ class Avatars
 
     public function __construct(Database $db, array $data)
     {
-        $uploads = $this->ReadBoolean($data, 'avatar_uploads', 'Avatar uploads flag');
-        $maxSize = $this->ReadInt($data, 'avatar_max_size', 1, 10240, 'Avatar maximum size', 2048);
+        $uploads = $this->ReadBoolean($data, 'avatar_uploads', Translator::Get('admin.api.labels.avatar_uploads'));
+        $maxSize = $this->ReadInt($data, 'avatar_max_size', 1, 10240, Translator::Get('admin.api.labels.avatar_max_size'), 2048);
         $formats = $this->ReadAvatarFormats($data);
-        $maxWidth = $this->ReadInt($data, 'avatar_max_width', 0, 10000, 'Avatar maximum width', 0);
-        $maxHeight = $this->ReadInt($data, 'avatar_max_height', 0, 10000, 'Avatar maximum height', 0);
+        $maxWidth = $this->ReadInt($data, 'avatar_max_width', 0, 10000, Translator::Get('admin.api.labels.avatar_max_width'), 0);
+        $maxHeight = $this->ReadInt($data, 'avatar_max_height', 0, 10000, Translator::Get('admin.api.labels.avatar_max_height'), 0);
 
         if (!empty($this->errors))
         {
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid avatar settings.';
+            $this->message = Translator::Get('admin.api.invalid_avatars');
             return;
         }
 
@@ -49,6 +49,8 @@ class Avatars
             'settings',
             0
         );
+
+        $this->message = Translator::Get('admin.api.avatar_updated');
     }
 
     private function ReadBoolean(array $data, string $key, string $label): ?int
@@ -81,7 +83,7 @@ class Avatars
                 return 0;
         }
 
-        $this->errors[$key] = $label . ' must be a boolean value.';
+        $this->errors[$key] = Translator::Get('admin.api.must_be_boolean', ['label' => $label]);
         return null;
     }
 
@@ -105,13 +107,13 @@ class Avatars
             $integer = (int) trim($value);
         else
         {
-            $this->errors[$key] = $label . ' must be a whole number.';
+            $this->errors[$key] = Translator::Get('admin.api.must_be_whole_number', ['label' => $label]);
             return $default;
         }
 
         if ($integer < $minimum || $integer > $maximum)
         {
-            $this->errors[$key] = $label . ' must be between ' . $minimum . ' and ' . $maximum . '.';
+            $this->errors[$key] = Translator::Get('admin.api.between', ['label' => $label, 'min' => $minimum, 'max' => $maximum]);
             return $default;
         }
 
@@ -125,7 +127,7 @@ class Avatars
 
         if (!is_string($data['avatar_formats']))
         {
-            $this->errors['avatar_formats'] = 'Allowed avatar formats must be a string.';
+            $this->errors['avatar_formats'] = Translator::Get('admin.api.avatar_formats_string');
             return null;
         }
 
@@ -139,7 +141,7 @@ class Avatars
 
             if (!isset(SettingsController::AVATAR_FORMAT_MIME[$part]))
             {
-                $this->errors['avatar_formats'] = 'Allowed avatar formats must use jpg, png, webp, or gif.';
+                $this->errors['avatar_formats'] = Translator::Get('admin.api.avatar_formats_invalid');
                 return null;
             }
 
@@ -150,7 +152,7 @@ class Avatars
 
         if (count($allowed) === 0)
         {
-            $this->errors['avatar_formats'] = 'At least one avatar format must be allowed.';
+            $this->errors['avatar_formats'] = Translator::Get('admin.api.avatar_formats_none');
             return null;
         }
 

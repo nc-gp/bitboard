@@ -254,8 +254,8 @@ and direction in `app/Classes/Translator.php`.
 English and Polish currently cover the public forum, authentication, account settings, search,
 posting/editing, reports, notifications, emails, relative dates, JavaScript messages, and the admin
 shell, dashboard, settings, categories, forums, prefixes, users, bans, themes, and audit controls.
-Remaining untranslated strings are mostly API validation responses and historical audit-log entries
-written before localization was added. Custom/test themes are intentionally left to theme authors.
+Remaining untranslated strings are historical audit-log entries written before localization was
+added. Custom/test themes are intentionally left to theme authors.
 
 JavaScript reads a generated `window.BB_I18N` object emitted with the footer scripts. Add keys to
 `Translator::Js()` when a script needs a new translated string.

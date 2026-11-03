@@ -9,6 +9,7 @@ use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
 use App\Classes\Migrator;
+use App\Classes\Translator;
 
 class ApiMain
 {
@@ -89,6 +90,20 @@ class ApiMain
             $db = new Database($config['host'], $config['user'], $config['pass']);
             $db->SelectDatabase($config['name']);
             Migrator::Run($db);
+
+            $locale = '';
+
+            if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']->locale))
+                $locale = (string) $_SESSION['bitboard_user']->locale;
+
+            if ($locale === '')
+            {
+                $settings = $db->Query("SELECT forum_locale FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+                $locale = (string) ($settings['forum_locale'] ?? 'en');
+            }
+
+            Translator::Init($locale, 'en');
+
             $api = new $className($db, $this->data);
             $api->Response();
             $db->Close();

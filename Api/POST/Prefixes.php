@@ -45,7 +45,7 @@ class Prefixes
         if((int) $prefix['id'] <= 2)
         {
             $this->code = ApiCodes::FORBIDDEN;
-            $this->message = 'Built-in prefixes cannot be changed.';
+            $this->message = Translator::Get('admin.api.prefix_builtin');
             return;
         }
 
@@ -62,7 +62,7 @@ class Prefixes
     {
         if(!array_key_exists('type', $data) || !is_string($data['type']))
         {
-            $this->errors['type'] = 'Action must be a string.';
+            $this->errors['type'] = Translator::Get('admin.api.prefix_action_string');
             $this->code = ApiCodes::BAD_REQUEST;
             $this->message = Translator::Get('admin.errors.invalid_prefix_data');
             return null;
@@ -72,7 +72,7 @@ class Prefixes
 
         if(!in_array($type, array('create', 'edit', 'delete'), true))
         {
-            $this->errors['type'] = 'Action must be "create", "edit", or "delete".';
+            $this->errors['type'] = Translator::Get('admin.api.prefix_action_invalid');
             $this->code = ApiCodes::BAD_REQUEST;
             $this->message = Translator::Get('admin.errors.invalid_prefix_data');
             return null;
@@ -90,7 +90,7 @@ class Prefixes
 
         if(!is_int($prefixId) || $prefixId < 1)
         {
-            $this->errors['prefixid'] = 'Prefix ID must be a positive integer.';
+            $this->errors['prefixid'] = Translator::Get('admin.api.prefix_id_invalid');
             $this->code = ApiCodes::BAD_REQUEST;
             $this->message = Translator::Get('admin.errors.invalid_prefix_data');
             return null;
@@ -101,7 +101,7 @@ class Prefixes
 
     private function Create(Database $db, array $data): void
     {
-        $prefixName = $this->ReadString($data, 'prefixname', 'Prefix name');
+        $prefixName = $this->ReadString($data, 'prefixname', Translator::Get('admin.api.labels.prefix_name'));
         $prefixClass = $this->ReadClass($data);
 
         if(!empty($this->errors))
@@ -116,7 +116,7 @@ class Prefixes
         if(!empty($duplicate))
         {
             $this->code = ApiCodes::CONFLICT;
-            $this->message = 'A prefix with that name already exists.';
+            $this->message = Translator::Get('admin.api.prefix_exists');
             return;
         }
 
@@ -138,7 +138,7 @@ class Prefixes
 
     private function Edit(Database $db, array $prefix, array $data): void
     {
-        $prefixName = $this->ReadString($data, 'prefixname', 'Prefix name');
+        $prefixName = $this->ReadString($data, 'prefixname', Translator::Get('admin.api.labels.prefix_name'));
         $prefixClass = $this->ReadClass($data);
 
         if(!empty($this->errors))
@@ -168,7 +168,7 @@ class Prefixes
 
     private function ReadClass(array $data): ?string
     {
-        $prefixClass = $this->ReadString($data, 'prefixclass', 'Prefix class');
+        $prefixClass = $this->ReadString($data, 'prefixclass', Translator::Get('admin.api.labels.prefix_class'));
 
         if($prefixClass !== null && !preg_match('/^[A-Za-z0-9_-]+$/', $prefixClass))
         {
@@ -214,7 +214,7 @@ class Prefixes
     {
         if(!array_key_exists($key, $data) || !is_string($data[$key]))
         {
-            $this->errors[$key] = $label . ' must be a string.';
+            $this->errors[$key] = Translator::Get('admin.api.must_be_string', ['label' => $label]);
             return null;
         }
 
@@ -222,13 +222,13 @@ class Prefixes
 
         if($value === '')
         {
-            $this->errors[$key] = $label . ' cannot be empty.';
+            $this->errors[$key] = Translator::Get('admin.api.cannot_be_empty', ['label' => $label]);
             return null;
         }
 
         if(mb_strlen($value) > 64)
         {
-            $this->errors[$key] = $label . ' cannot be longer than 64 characters.';
+            $this->errors[$key] = Translator::Get('admin.api.max_length', ['label' => $label, 'max' => 64]);
             return null;
         }
 

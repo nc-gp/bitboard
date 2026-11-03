@@ -421,7 +421,8 @@ Items marked **good first issue** are small and self-contained.
   modals, and configuration option labels.
 - [x] Localize newly written audit-log descriptions, including category, forum, subforum, rank,
   user, ban, prefix, thread, post, report, and settings actions.
-- [ ] Localize API validation error responses, which are still English JSON messages.
+- [x] Localize API validation and success responses for settings, avatars, attachments,
+  registration, mail, and prefixes.
 - [ ] Add RTL layout support.
 
 ---

@@ -20,19 +20,19 @@ class Mail
     public function __construct(Database $db, array $data)
     {
         $transport = $this->ReadTransport($data);
-        $fromName = $this->ReadString($data, 'mail_from_name', 0, 64, 'From name');
-        $fromEmail = $this->ReadString($data, 'mail_from_email', 0, 128, 'From address');
+        $fromName = $this->ReadString($data, 'mail_from_name', 0, 64, Translator::Get('admin.api.labels.mail_from_name'));
+        $fromEmail = $this->ReadString($data, 'mail_from_email', 0, 128, Translator::Get('admin.api.labels.mail_from_email'));
 
         if ($fromEmail !== null && $fromEmail !== '' && !EmailUtils::Validate($fromEmail))
-            $this->errors['mail_from_email'] = 'Enter a valid From address.';
+            $this->errors['mail_from_email'] = Translator::Get('admin.api.mail_from_invalid');
 
         if ($transport === 'mail' && ($fromEmail === null || $fromEmail === ''))
-            $this->errors['mail_from_email'] = 'The PHP mail() transport requires a From address.';
+            $this->errors['mail_from_email'] = Translator::Get('admin.api.mail_from_required');
 
         if (!empty($this->errors))
         {
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid mail settings.';
+            $this->message = Translator::Get('admin.api.invalid_mail');
             return;
         }
 
@@ -51,13 +51,15 @@ class Mail
             'settings',
             0
         );
+
+        $this->message = Translator::Get('admin.api.mail_updated');
     }
 
     private function ReadString(array $data, string $key, int $minimum, int $maximum, string $label): ?string
     {
         if (!array_key_exists($key, $data) || !is_string($data[$key]))
         {
-            $this->errors[$key] = $label . ' must be a string.';
+            $this->errors[$key] = Translator::Get('admin.api.must_be_string', ['label' => $label]);
             return null;
         }
 
@@ -66,13 +68,13 @@ class Mail
 
         if ($length < $minimum)
         {
-            $this->errors[$key] = $label . ' is too short.';
+            $this->errors[$key] = Translator::Get('admin.api.too_short', ['label' => $label]);
             return null;
         }
 
         if ($length > $maximum)
         {
-            $this->errors[$key] = $label . ' cannot be longer than ' . $maximum . ' characters.';
+            $this->errors[$key] = Translator::Get('admin.api.max_length', ['label' => $label, 'max' => $maximum]);
             return null;
         }
 
@@ -85,7 +87,7 @@ class Mail
 
         if (!is_string($transport) || !array_key_exists($transport, MailController::TRANSPORTS))
         {
-            $this->errors['mail_transport'] = 'Choose a valid mail transport.';
+            $this->errors['mail_transport'] = Translator::Get('admin.api.mail_transport_invalid');
             return null;
         }
 

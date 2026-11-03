@@ -18,15 +18,15 @@ class Attachments
 
     public function __construct(Database $db, array $data)
     {
-        $enabled = $this->ReadBoolean($data, 'attachment_uploads', 'Attachment uploads flag');
-        $maxSize = $this->ReadInteger($data, 'attachment_max_size', 1, AttachmentController::MAX_SIZE_LIMIT_KB, 'Maximum file size');
-        $maxFiles = $this->ReadInteger($data, 'attachment_max_files', 1, AttachmentController::MAX_FILES_LIMIT, 'Maximum files per post');
+        $enabled = $this->ReadBoolean($data, 'attachment_uploads', Translator::Get('admin.api.labels.attachment_uploads'));
+        $maxSize = $this->ReadInteger($data, 'attachment_max_size', 1, AttachmentController::MAX_SIZE_LIMIT_KB, Translator::Get('admin.api.labels.attachment_max_size'));
+        $maxFiles = $this->ReadInteger($data, 'attachment_max_files', 1, AttachmentController::MAX_FILES_LIMIT, Translator::Get('admin.api.labels.attachment_max_files'));
         $formats = $this->ReadFormats($data);
 
         if (!empty($this->errors))
         {
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid attachment settings.';
+            $this->message = Translator::Get('admin.api.invalid_attachments');
             return;
         }
 
@@ -48,13 +48,15 @@ class Attachments
             'settings',
             0
         );
+
+        $this->message = Translator::Get('admin.api.attachment_updated');
     }
 
     private function ReadInteger(array $data, string $key, int $minimum, int $maximum, string $label): ?int
     {
         if (!array_key_exists($key, $data) || !is_numeric($data[$key]))
         {
-            $this->errors[$key] = $label . ' must be a number.';
+            $this->errors[$key] = Translator::Get('admin.api.must_be_number', ['label' => $label]);
             return null;
         }
 
@@ -62,7 +64,7 @@ class Attachments
 
         if ($value < $minimum || $value > $maximum)
         {
-            $this->errors[$key] = $label . ' must be between ' . $minimum . ' and ' . $maximum . '.';
+            $this->errors[$key] = Translator::Get('admin.api.between', ['label' => $label, 'min' => $minimum, 'max' => $maximum]);
             return null;
         }
 
@@ -93,7 +95,7 @@ class Attachments
                 return 0;
         }
 
-        $this->errors[$key] = $label . ' must be a boolean value.';
+        $this->errors[$key] = Translator::Get('admin.api.must_be_boolean', ['label' => $label]);
         return null;
     }
 
@@ -124,7 +126,7 @@ class Attachments
 
         if (count($selected) === 0)
         {
-            $this->errors['attachment_formats'] = 'Choose at least one attachment format.';
+            $this->errors['attachment_formats'] = Translator::Get('admin.api.attachment_formats_none');
             return null;
         }
 

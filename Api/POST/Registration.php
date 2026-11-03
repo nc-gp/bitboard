@@ -18,22 +18,22 @@ class Registration
 
     public function __construct(Database $db, array $data)
     {
-        $terms = $this->ReadString($data, 'registration_terms', 10, 2000, 'Registration terms');
-        $enabled = $this->ReadBoolean($data, 'registration_enabled', 'Registration flag');
-        $closedMessage = $this->ReadString($data, 'registration_closed_message', 0, 255, 'Closed message');
-        $minimumDelay = $this->ReadInteger($data, 'registration_min_delay', 0, 60, 'Minimum form delay');
-        $ipLimit = $this->ReadInteger($data, 'registration_ip_limit', 1, 100, 'Registration attempt limit');
+        $terms = $this->ReadString($data, 'registration_terms', 10, 2000, Translator::Get('admin.api.labels.registration_terms'));
+        $enabled = $this->ReadBoolean($data, 'registration_enabled', Translator::Get('admin.api.labels.registration_enabled'));
+        $closedMessage = $this->ReadString($data, 'registration_closed_message', 0, 255, Translator::Get('admin.api.labels.registration_closed'));
+        $minimumDelay = $this->ReadInteger($data, 'registration_min_delay', 0, 60, Translator::Get('admin.api.labels.registration_min_delay'));
+        $ipLimit = $this->ReadInteger($data, 'registration_ip_limit', 1, 100, Translator::Get('admin.api.labels.registration_ip_limit'));
         $emailMode = $this->ReadMode($data);
-        $rawDomains = $this->ReadString($data, 'registration_email_domains', 0, 1000, 'Email domains');
+        $rawDomains = $this->ReadString($data, 'registration_email_domains', 0, 1000, Translator::Get('admin.api.labels.registration_email_domains'));
         $domains = RegistrationController::NormalizeDomains($rawDomains ?? '');
 
         if ($emailMode !== null && $emailMode !== 'off' && $domains === '')
-            $this->errors['registration_email_domains'] = 'Add at least one valid domain for this policy.';
+            $this->errors['registration_email_domains'] = Translator::Get('admin.api.registration_domains_none');
 
         if (!empty($this->errors))
         {
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid registration settings.';
+            $this->message = Translator::Get('admin.api.invalid_registration');
             return;
         }
 
@@ -60,13 +60,15 @@ class Registration
             'settings',
             0
         );
+
+        $this->message = Translator::Get('admin.api.registration_updated');
     }
 
     private function ReadString(array $data, string $key, int $minimum, int $maximum, string $label): ?string
     {
         if (!array_key_exists($key, $data) || !is_string($data[$key]))
         {
-            $this->errors[$key] = $label . ' must be a string.';
+            $this->errors[$key] = Translator::Get('admin.api.must_be_string', ['label' => $label]);
             return null;
         }
 
@@ -75,13 +77,13 @@ class Registration
 
         if ($minimum > 0 && $length < $minimum)
         {
-            $this->errors[$key] = $label . ' must be at least ' . $minimum . ' characters long.';
+            $this->errors[$key] = Translator::Get('admin.api.at_least', ['label' => $label, 'min' => $minimum]);
             return null;
         }
 
         if ($length > $maximum)
         {
-            $this->errors[$key] = $label . ' cannot be longer than ' . $maximum . ' characters.';
+            $this->errors[$key] = Translator::Get('admin.api.max_length', ['label' => $label, 'max' => $maximum]);
             return null;
         }
 
@@ -92,7 +94,7 @@ class Registration
     {
         if (!array_key_exists($key, $data) || !is_numeric($data[$key]))
         {
-            $this->errors[$key] = $label . ' must be a number.';
+            $this->errors[$key] = Translator::Get('admin.api.must_be_number', ['label' => $label]);
             return null;
         }
 
@@ -100,7 +102,7 @@ class Registration
 
         if ($value < $minimum || $value > $maximum)
         {
-            $this->errors[$key] = $label . ' must be between ' . $minimum . ' and ' . $maximum . '.';
+            $this->errors[$key] = Translator::Get('admin.api.between', ['label' => $label, 'min' => $minimum, 'max' => $maximum]);
             return null;
         }
 
@@ -131,7 +133,7 @@ class Registration
                 return 0;
         }
 
-        $this->errors[$key] = $label . ' must be a boolean value.';
+        $this->errors[$key] = Translator::Get('admin.api.must_be_boolean', ['label' => $label]);
         return null;
     }
 
@@ -141,7 +143,7 @@ class Registration
 
         if (!is_string($mode) || !array_key_exists($mode, RegistrationController::EMAIL_MODES))
         {
-            $this->errors['registration_email_mode'] = 'Choose a valid email-domain policy.';
+            $this->errors['registration_email_mode'] = Translator::Get('admin.api.registration_mode_invalid');
             return null;
         }
 
