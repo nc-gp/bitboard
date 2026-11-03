@@ -7,6 +7,7 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 use App\Forum\Controllers\AttachmentController;
 use App\Interfaces\PageInterface;
 
@@ -18,7 +19,7 @@ class AttachmentPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Attachment';
+        $this->forumDesc = Translator::Get('attachments.aria');
     }
 
     public function Do(): void

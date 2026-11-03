@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
 	<div class="bit-container">
@@ -8,13 +8,13 @@
 		<div id="content" role="main">
 			<div id="members_toolbar">
 				<form action="{server_url}members/page/1" method="get">
-					<input type="search" name="q" value="{search}" placeholder="Search by username"
-						aria-label="Search by username" maxlength="64">
-					<select name="sort" aria-label="Sort members">
+					<input type="search" name="q" value="{search}" placeholder="{t:members.search_placeholder}"
+						aria-label="{t:members.search_label}" maxlength="64">
+					<select name="sort" aria-label="{t:members.sort_label}">
 						{sort_options}
 					</select>
-					<button type="submit">Apply</button>
-					<a href="{server_url}members/page/1" class="members-reset">Reset</a>
+					<button type="submit">{t:members.apply}</button>
+					<a href="{server_url}members/page/1" class="members-reset">{t:members.reset}</a>
 				</form>
 			</div>
 

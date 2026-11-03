@@ -6,6 +6,7 @@ use App\Classes\Database;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\Avatar;
 use App\Classes\AvatarUtils;
 use App\Classes\UsernameUtils;
@@ -263,7 +264,7 @@ class ForumPage extends PageBase implements PageInterface
     private function SetupForumDesc()
     {
         $forum = $this->database->Query('SELECT forum_name, forum_desc FROM bit_forums WHERE id = ?', $this->forumID)->FetchArray();
-        $this->forumDesc = 'Forum ' . $forum['forum_name'];
+        $this->forumDesc = Translator::Get('forum.page_title', ['forum' => $forum['forum_name']]);
         $this->canonicalUrl = $this->serverPath . 'forum/' . $this->forumID . '/page/' . $this->forumPage;
         $this->ogTitle = $forum['forum_name'] . ' - ' . $this->forumName;
         $this->ogDescription = $forum['forum_desc'];

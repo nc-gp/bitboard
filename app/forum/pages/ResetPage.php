@@ -7,6 +7,7 @@ use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\MailController;
 use App\Forum\Widgets\NotifyWidget;
@@ -21,7 +22,7 @@ class ResetPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Choose a new password';
+        $this->forumDesc = Translator::Get('auth.reset_title');
         $this->UrlHandler();
     }
 
@@ -36,7 +37,7 @@ class ResetPage extends PageBase implements PageInterface
 
         if (empty($this->reset))
         {
-            SessionManager::AddInformation('forgot', 'This password reset link is invalid or has expired.', true);
+            SessionManager::AddInformation('forgot', Translator::Get('auth.reset_invalid_link'), true);
             UrlManager::Redirect($this->serverPath . 'forgot');
         }
 
@@ -45,7 +46,7 @@ class ResetPage extends PageBase implements PageInterface
 
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->error = 'Invalid request. Please try again.';
+            $this->error = Translator::Get('auth.invalid_request');
             return;
         }
 
@@ -54,13 +55,13 @@ class ResetPage extends PageBase implements PageInterface
 
         if (!PasswordUtils::IsValid($password))
         {
-            $this->error = 'Password must be at least 8 characters and contain a number, uppercase and lowercase letter.';
+            $this->error = Translator::Get('auth.password_policy');
             return;
         }
 
         if ($password !== $confirm)
         {
-            $this->error = 'Passwords do not match.';
+            $this->error = Translator::Get('auth.password_mismatch');
             return;
         }
 
@@ -78,11 +79,11 @@ class ResetPage extends PageBase implements PageInterface
         {
             $this->database->RollBack();
             error_log('BitBoard password reset failed: ' . $e->getMessage());
-            $this->error = 'Unable to update the password. Please try again.';
+            $this->error = Translator::Get('auth.reset_failed');
             return;
         }
 
-        SessionManager::AddInformation('login', 'Your password has been updated. You can log in now.', true, '53, 255, 53');
+        SessionManager::AddInformation('login', Translator::Get('auth.reset_success'), true, '53, 255, 53');
         UrlManager::Redirect($this->serverPath . 'login');
     }
 
@@ -97,6 +98,7 @@ class ResetPage extends PageBase implements PageInterface
 
         $this->template = new Template('reset', 'reset');
         $this->template->AddEscapedEntry('{forum_name}', $this->forumName);
+        $this->template->AddEscapedEntry('{reset_intro}', Translator::Get('auth.reset_intro', ['forum' => $this->forumName]));
         $this->template->AddEscapedEntry('{token}', $this->token);
         $this->template->AddEscapedEntry('{action_url}', $this->serverPath . 'reset/' . $this->token);
         $this->template->AddEntry('{error}', $error);

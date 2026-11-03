@@ -8,6 +8,7 @@ use App\Classes\Template;
 use App\Classes\UrlManager;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 use App\Forum\Controllers\BanController;
 use App\Interfaces\PageInterface;
 
@@ -18,7 +19,7 @@ class BannedPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'You are banned!';
+        $this->forumDesc = Translator::Get('banned.page_title');
         $this->UrlHandler();
     }
 
@@ -42,13 +43,13 @@ class BannedPage extends PageBase implements PageInterface
         $this->template = new Template('banned', 'banned');
         $this->template->AddEscapedEntry('{reason}', $hasRecord
             ? $this->ban['reason']
-            : 'Your account does not have access to this forum.');
+            : Translator::Get('banned.no_access'));
         $this->template->AddEscapedEntry('{expiry}', $hasRecord
             ? BanController::ExpiryLabel(is_string($expiresAt) ? $expiresAt : null)
-            : 'Contact a staff member for details.');
+            : Translator::Get('banned.contact_staff'));
         $this->template->AddEscapedEntry('{issuer}', $hasRecord
-            ? ($this->ban['issuer_name'] ?: 'Staff')
-            : 'Staff');
+            ? ($this->ban['issuer_name'] ?: Translator::Get('banned.staff'))
+            : Translator::Get('banned.staff'));
         $this->template->AddEscapedEntry('{logout_url}', $this->serverPath . 'logout');
         parent::RenderPage('banned');
     }

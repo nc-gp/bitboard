@@ -1,27 +1,30 @@
 <footer>
     <div class="footer-brand">
         <img src="{theme_url}images/bb.webp" alt="BitBoard">
-        <p>A lightweight, pure-PHP forum built for small communities.</p>
+        <p>{t:footer.description}</p>
     </div>
 
     <div class="footer-columns">
         <div class="footer-column">
-            <h2>Explore</h2>
+            <h2>{t:footer.explore}</h2>
             <ul>
-                <li><a href="{server_url}">Home</a></li>
-                <li><a href="{server_url}search">Search</a></li>
-                <li><a href="{server_url}members">Members</a></li>
-                <li><a href="{server_url}online/page/1">Online</a></li>
-                <li><a href="{server_url}feed.xml">Feed</a></li>
+                <li><a href="{server_url}">{t:footer.home}</a></li>
+                <li><a href="{server_url}search">{t:common.search}</a></li>
+                <li><a href="{server_url}members">{t:footer.members}</a></li>
+                <li><a href="{server_url}online/page/1">{t:footer.online}</a></li>
+                <li><a href="{server_url}feed.xml">{t:footer.feed}</a></li>
             </ul>
         </div>
         <div class="footer-column">
-            <h2>Project</h2>
+            <h2>{t:footer.project}</h2>
             <ul>
                 <li>
-                    <a href="https://github.com/bit-paper/bitboard" target="_blank" rel="noopener noreferrer">GitHub</a>
+                    <a href="https://github.com/bit-paper/bitboard" target="_blank" rel="noopener noreferrer">{t:footer.github}</a>
                 </li>
             </ul>
+        </div>
+        <div class="footer-column">
+            {language}
         </div>
     </div>
 </footer>

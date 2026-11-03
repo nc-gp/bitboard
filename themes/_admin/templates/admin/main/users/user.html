@@ -5,14 +5,14 @@
             <span class="admin-user-email">{email}</span>
         </div>
         <span class="admin-category-count">{rank_name}</span>
-        <span class="admin-category-count">{reputation} rep</span>
+        <span class="admin-category-count">{reputation} {t:admin.users.rep}</span>
         <span class="admin-category-count">{post_label}</span>
         <span class="admin-category-count">{thread_label}</span>
     </div>
 
     {ban_status}
 
-    <div class="admin-user-meta">Joined {joined} · Last active {last_active}</div>
+    <div class="admin-user-meta">{t:admin.users.joined} {joined} · {t:admin.users.last_active} {last_active}</div>
 
     <form id="edit-user-{user_id}" class="admin-category-form" method="post" action="{admin_url}/users">
         <input type="hidden" name="csrf_token" value="{csrf_token}">
@@ -21,11 +21,11 @@
 
         <div class="admin-category-fields admin-user-fields">
             <label>
-                <span>Rank</span>
+                <span>{t:admin.pages.rank}</span>
                 {rank_control}
             </label>
             <label>
-                <span>Reputation</span>
+                <span>{t:admin.users.rep}</span>
                 <input type="number" name="reputation" min="-999999" max="999999" step="1" required value="{reputation}"{reputation_disabled}>
             </label>
         </div>

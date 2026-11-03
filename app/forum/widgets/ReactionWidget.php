@@ -4,6 +4,7 @@ namespace App\Forum\Widgets;
 
 use App\Classes\Reactions;
 use App\Classes\Template;
+use App\Classes\Translator;
 
 /**
  * Renders a combined reaction count with a hover/click picker.
@@ -49,7 +50,7 @@ class ReactionWidget
             $option = new Template('reaction', 'option');
             $option->AddEscapedEntry('{reaction}', $reaction);
             $option->AddEscapedEntry('{icon}', $meta['icon']);
-            $option->AddEscapedEntry('{label}', $meta['label']);
+            $option->AddEscapedEntry('{label}', Translator::Get('reactions.' . $reaction));
             $option->AddEscapedEntry('{count}', $reactionCount > 0 ? $reactionCount : '');
             $option->AddEscapedEntry('{active_class}', $active ? 'is-active' : '');
             $option->AddEscapedEntry('{pressed}', $active ? 'true' : 'false');
@@ -91,10 +92,10 @@ class ReactionWidget
         {
             $reactionCount = (int) ($counts[$reaction] ?? 0);
             if ($reactionCount > 0)
-                $parts[] = $meta['label'] . ' ' . $reactionCount;
+                $parts[] = Translator::Get('reactions.' . $reaction) . ' ' . $reactionCount;
         }
 
-        return count($parts) > 0 ? implode(', ', $parts) : 'No reactions';
+        return count($parts) > 0 ? implode(', ', $parts) : Translator::Get('reactions.no_reactions');
     }
 }
 

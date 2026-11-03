@@ -237,13 +237,36 @@ themes/default/           Templates, styles, and images for the default theme
 themes/_admin/            Reserved admin-panel shell, templates, and styles
 ```
 
+## Localization
+
+Interface strings live in `app/locales/en.php` and `app/locales/pl.php`. English is the fallback.
+The runtime loads the signed-in member's locale, then the guest `bb_locale` cookie, then the site
+default from Admin → Settings, then English.
+
+Templates use `{t:key}` placeholders, `{locale}` and `{direction}` on the document element. Pages
+and widgets use `Translator::Get()` or `Translator::Choice()` for dynamic strings and plurals.
+Emails use the recipient's locale when set, otherwise the site default.
+
+Members choose a language in account settings; guests use the footer language switcher at
+`locale/<code>`. Adding a locale means adding a file to `app/locales/` and registering its label
+and direction in `app/Classes/Translator.php`.
+
+English and Polish currently cover the public forum, authentication, account settings, search,
+posting/editing, reports, notifications, emails, relative dates, JavaScript messages, and the admin
+shell, dashboard, settings, categories, forums, prefixes, users, bans, themes, and audit controls.
+Remaining untranslated strings are mostly admin row/form details, stored audit messages, and custom
+theme copy.
+
+JavaScript reads a generated `window.BB_I18N` object emitted with the footer scripts. Add keys to
+`Translator::Js()` when a script needs a new translated string.
+
 ## Roadmap
 
 The full backlog lives in [TODO.md](TODO.md). Next up:
 
 - Thread merge/split and optional two-factor authentication.
 - Public API v1 and an event/hook system.
-- i18n and expanded test coverage.
+- Remaining translation coverage, timezone-aware dates, RTL support, and an expanded test suite.
 
 ## Contributing
 

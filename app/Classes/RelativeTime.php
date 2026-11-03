@@ -27,24 +27,27 @@ class RelativeTime
         $diff->d -= $diff->w * 7;
     
         $string = array(
-            'y' => 'year',
-            'm' => 'month',
-            'w' => 'week',
-            'd' => 'day',
-            'h' => 'hour',
-            'i' => 'minute',
-            's' => 'second',
+            'y' => 'time.year',
+            'm' => 'time.month',
+            'w' => 'time.week',
+            'd' => 'time.day',
+            'h' => 'time.hour',
+            'i' => 'time.minute',
+            's' => 'time.second',
         );
         foreach ($string as $k => &$v) {
             if ($diff->$k) {
-                $v = $diff->$k . ' ' . $v . ($diff->$k > 1 ? 's' : '');
+                $count = (int) $diff->$k;
+                $v = $count . ' ' . Translator::Choice($v, $count);
             } else {
                 unset($string[$k]);
             }
         }
-    
+
         if (!$full) $string = array_slice($string, 0, 1);
-        return $string ? implode(', ', $string) . ' ago' : 'just now';
+        return $string
+            ? Translator::Get('time.ago', ['value' => implode(', ', $string)])
+            : Translator::Get('time.just_now');
     }
 
     /**
@@ -57,13 +60,37 @@ class RelativeTime
     public static function Format($timestamp, $full = true): string
     {
         $datetime = new DateTime($timestamp);
+        $month = (int) $datetime->format('n');
+        $months = Translator::GetArray($full ? 'time.months_full' : 'time.months_short');
+        $monthName = $months[$month - 1] ?? $datetime->format($full ? 'F' : 'M');
 
-        $dateFormat = $full ? 'F d, Y' : 'M d, Y';
-        
-        $formattedDate = $datetime->format($dateFormat);
-        $formattedTime = $datetime->format('g:i A');
-        
-        return $formattedDate . ', at ' . $formattedTime;
+        $date = Translator::Get($full ? 'time.date_full' : 'time.date_short', [
+            'month' => $monthName,
+            'day' => $datetime->format('j'),
+            'year' => $datetime->format('Y'),
+        ]);
+
+        $time = $datetime->format(Translator::Get('time.clock_format'));
+
+        return Translator::Get('time.date_label', [
+            'date' => $date,
+            'time' => $time,
+        ]);
+    }
+
+    /**
+     * Format a timestamp as a short month/day label for charts.
+     */
+    public static function MonthDay(string $timestamp): string
+    {
+        $datetime = new DateTime($timestamp);
+        $months = Translator::GetArray('time.months_short');
+        $monthName = $months[(int) $datetime->format('n') - 1] ?? $datetime->format('M');
+
+        return Translator::Get('time.month_day', [
+            'month' => $monthName,
+            'day' => $datetime->format('j'),
+        ]);
     }
 
     /**

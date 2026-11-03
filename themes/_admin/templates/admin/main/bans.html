@@ -2,15 +2,15 @@
     <header class="admin-section-header">
         <span class="admin-section-icon"><i class="ti ti-gavel" aria-hidden="true"></i></span>
         <div>
-            <h2>Bans</h2>
-            <p>Active suspensions and the full ban history, newest first.</p>
+            <h2>{t:admin.nav.bans}</h2>
+            <p>{t:admin.pages.bans_desc}</p>
         </div>
     </header>
 
     <form class="admin-ban-filter" method="get" action="{admin_url}/bans/page/1">
         <div class="admin-category-fields">
             <label>
-                <span>Show</span>
+                <span>{t:admin.pages.show}</span>
                 <select name="status">
                     {status_options}
                 </select>
@@ -18,8 +18,8 @@
         </div>
 
         <div class="admin-category-actions">
-            <a class="admin-user-reset" href="{admin_url}/bans/page/1">Reset</a>
-            <button type="submit">Apply filter</button>
+            <a class="admin-user-reset" href="{admin_url}/bans/page/1">{t:admin.common.reset}</a>
+            <button type="submit">{t:admin.pages.apply_filter}</button>
         </div>
     </form>
 
@@ -31,12 +31,12 @@
         <table class="admin-audit-table admin-ban-table">
             <thead>
                 <tr>
-                    <th>User</th>
-                    <th>Reason</th>
-                    <th>Issued</th>
-                    <th>Expires</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th>{t:admin.pages.user}</th>
+                    <th>{t:admin.pages.reason}</th>
+                    <th>{t:admin.pages.issued}</th>
+                    <th>{t:admin.pages.expires}</th>
+                    <th>{t:admin.pages.status}</th>
+                    <th>{t:admin.pages.action_col}</th>
                 </tr>
             </thead>
             <tbody>

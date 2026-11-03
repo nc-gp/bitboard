@@ -4,18 +4,18 @@
     <input type="hidden" name="id" value="{id}">
     <input type="hidden" name="page" value="{page}">
 
-    <label for="report-reason">Reason</label>
+    <label for="report-reason">{t:report.reason}</label>
     <select id="report-reason" name="reason" required>
         {reason_options}
     </select>
 
-    <label for="report-details">Details <span class="report-optional">(optional)</span></label>
+    <label for="report-details">{t:report.details} <span class="report-optional">{t:report.optional}</span></label>
     <textarea id="report-details" name="details" maxlength="1000"
-        placeholder="Add any context that will help the staff review this report.">{details}</textarea>
-    <p class="post-hint">Reports are visible to forum staff only.</p>
+        placeholder="{t:report.details_placeholder}">{details}</textarea>
+    <p class="post-hint">{t:report.staff_only}</p>
 
     <div class="post-actions">
-        <button type="submit">Submit report</button>
-        <a href="{cancel_url}" class="post-cancel">Cancel</a>
+        <button type="submit">{t:report.submit}</button>
+        <a href="{cancel_url}" class="post-cancel">{t:common.cancel}</a>
     </div>
 </form>

@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 
 <body>
     <div class="bit-container">
         <main id="login">
             <header>
-                <h1>Join {forum_name}</h1>
+                <h1>{register_title}</h1>
                 <p>
-                    <a href="{server_url}login">Already a member? Login</a>
+                    <a href="{server_url}login">{t:auth.already_member_login}</a>
                 </p>
             </header>
             <form action="{server_url}register" method="post">
@@ -20,25 +20,25 @@
                     <input type="text" id="register-bb-website" name="bb_website" tabindex="-1" autocomplete="off">
                 </div>
 
-                <input type="text" name="username" placeholder="Username" aria-label="Username"
+                <input type="text" name="username" placeholder="{t:auth.username}" aria-label="{t:auth.username}"
                     maxlength="32" required="">
-                <input type="email" name="email" placeholder="Email" aria-label="Email"
+                <input type="email" name="email" placeholder="{t:auth.email}" aria-label="{t:auth.email}"
                     maxlength="64" required="">
-                <input type="password" name="password" placeholder="Password" aria-label="Password"
+                <input type="password" name="password" placeholder="{t:auth.password}" aria-label="{t:auth.password}"
                     minlength="8" autocomplete="new-password" required="">
-                <input type="password" name="password_confirm" placeholder="Confirm password"
-                    aria-label="Confirm password" minlength="8" autocomplete="new-password" required="">
-                <p class="settings-hint">Use at least 8 characters with a number, uppercase and lowercase letter.</p>
+                <input type="password" name="password_confirm" placeholder="{t:auth.confirm_password}"
+                    aria-label="{t:auth.confirm_password}" minlength="8" autocomplete="new-password" required="">
+                <p class="settings-hint">{t:auth.password_hint}</p>
 
                 <div class="register-terms">
                     <p class="register-terms-text">{terms_text}</p>
                     <label class="register-terms-check">
                         <input type="checkbox" name="terms" required="">
-                        I accept the registration terms
+                        {t:auth.terms_accept}
                     </label>
                 </div>
 
-                <button type="submit">Register</button>
+                <button type="submit">{t:auth.register_submit}</button>
             </form>
         </main>
     </div>

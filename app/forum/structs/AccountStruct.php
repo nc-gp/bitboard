@@ -70,6 +70,11 @@ class AccountStruct
     public $permissions;
 
     /**
+     * @var string The member's preferred locale, or empty to follow the site default.
+     */
+    public $locale;
+
+    /**
      * AccountStruct constructor.
      *
      * @param array $accountData An associative array containing category data.

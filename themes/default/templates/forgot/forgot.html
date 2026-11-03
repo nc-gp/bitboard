@@ -1,24 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
     <div class="bit-container">
         <main id="login">
             <header>
-                <h1>Reset your password</h1>
-                <p>Enter your account email and we will send a recovery link.</p>
+                <h1>{t:auth.forgot_title}</h1>
+                <p>{t:auth.forgot_intro}</p>
             </header>
 
             {error}
 
             <form action="{server_url}forgot" method="post">
                 <input type="hidden" name="csrf_token" value="{csrf_token}">
-                <input type="email" name="email" placeholder="Email" aria-label="Email"
+                <input type="email" name="email" placeholder="{t:auth.email}" aria-label="{t:auth.email}"
                     maxlength="64" autocomplete="email" required="">
-                <button type="submit">Send recovery email</button>
+                <button type="submit">{t:auth.forgot_submit}</button>
             </form>
 
-            <p class="center"><a href="{login_url}">Back to login</a></p>
+            <p class="center"><a href="{login_url}">{t:common.back_to_login}</a></p>
         </main>
     </div>
 

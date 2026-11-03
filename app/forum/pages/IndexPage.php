@@ -8,6 +8,7 @@ use App\Classes\RelativeTime;
 use App\Classes\AvatarUtils;
 use App\Classes\Slug;
 use App\Classes\State;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Classes\Database;
@@ -227,7 +228,7 @@ class IndexPage extends PageBase implements PageInterface
         $this->FetchCategories();
 
         if ($this->cats === '')
-            $this->cats = State::Empty('No categories yet', 'An administrator can create the first category from the admin panel.', 'category');
+            $this->cats = State::Empty(Translator::Get('index.no_categories'), Translator::Get('index.no_categories_desc'), 'category');
 
         $this->FetchLastAccount();
         $this->FetchStats();

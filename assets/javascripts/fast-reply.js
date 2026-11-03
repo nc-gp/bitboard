@@ -3,6 +3,9 @@
     if (!form)
         return;
 
+    const i18n = window.BB_I18N || {};
+    const t = (key, fallback) => i18n[key] || fallback;
+
     const button = form.querySelector('button[type="submit"]');
     const textarea = form.querySelector('#fast-reply-content');
     const pageInput = form.querySelector('input[name="page"]');
@@ -21,7 +24,7 @@
         event.preventDefault();
 
         if (textarea.value.trim() === '') {
-            notify('Please enter a message.');
+            notify(t('messageRequired', 'Please enter a message.'));
             textarea.focus();
             return;
         }
@@ -30,7 +33,7 @@
 
         if (button) {
             button.disabled = true;
-            button.textContent = 'Posting…';
+            button.textContent = t('posting', 'Posting…');
         }
 
         try {
@@ -61,7 +64,7 @@
             const data = await response.json();
 
             if (!response.ok || !data || data.error) {
-                notify(data && data.error ? data.error : 'Unable to post your reply.');
+                notify(data && data.error ? data.error : t('postFailed', 'Unable to post your reply.'));
                 return;
             }
 
@@ -119,9 +122,9 @@
             window.setTimeout(() => post.classList.remove('is-new-post'), 1700);
             post.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-            notify('Reply posted.', '53, 255, 53');
+            notify(t('replyPosted', 'Reply posted.'), '53, 255, 53');
         } catch (error) {
-            notify('Unable to post your reply. Please try again.');
+            notify(t('postFailedRetry', 'Unable to post your reply. Please try again.'));
         } finally {
             if (button) {
                 button.disabled = false;

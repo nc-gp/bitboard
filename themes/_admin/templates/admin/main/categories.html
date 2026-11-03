@@ -2,8 +2,8 @@
     <header class="admin-section-header">
         <span class="admin-section-icon"><i class="ti ti-category" aria-hidden="true"></i></span>
         <div>
-            <h2>Categories</h2>
-            <p>Categories group forums on the index page. Ordering is controlled by the position value.</p>
+            <h2>{t:admin.nav.categories}</h2>
+            <p>{t:admin.categories.description}</p>
         </div>
     </header>
 
@@ -13,25 +13,25 @@
 
         <div class="admin-category-fields">
             <label>
-                <span>Name</span>
+                <span>{t:admin.common.name}</span>
                 <input type="text" name="category_name" maxlength="128" required>
             </label>
             <label>
-                <span>Description</span>
+                <span>{t:admin.common.description}</span>
                 <input type="text" name="category_desc" maxlength="256">
             </label>
             <label>
-                <span>Icon</span>
+                <span>{t:admin.common.icon}</span>
                 <input type="text" name="category_icon" maxlength="64" placeholder="world">
             </label>
             <label>
-                <span>Position</span>
+                <span>{t:admin.common.position}</span>
                 <input type="number" name="category_position" min="0" step="1" value="{next_position}">
             </label>
         </div>
 
         <div class="admin-category-actions">
-            <button type="submit">Create category</button>
+            <button type="submit">{t:admin.categories.create}</button>
         </div>
     </form>
 

@@ -2,11 +2,8 @@
     <header class="admin-section-header">
         <span class="admin-section-icon"><i class="ti ti-home" aria-hidden="true"></i></span>
         <div>
-            <h2>Dashboard</h2>
-            <p>
-                Welcome back, {username}. You are signed in as {rankname}. Use the admin tabs above
-                or the shortcuts below to manage the forum.
-            </p>
+            <h2>{t:admin.home.heading}</h2>
+            <p>{t:admin.home.welcome}</p>
         </div>
     </header>
 
@@ -16,28 +13,28 @@
 
     <div class="admin-quick-links">
         <a class="admin-quick-link" href="{admin_url}/settings">
-            <i class="ti ti-settings" aria-hidden="true"></i> Forum settings
+            <i class="ti ti-settings" aria-hidden="true"></i> {t:admin.home.forum_settings}
         </a>
         <a class="admin-quick-link" href="{admin_url}/categories">
-            <i class="ti ti-category" aria-hidden="true"></i> Categories
+            <i class="ti ti-category" aria-hidden="true"></i> {t:admin.nav.categories}
         </a>
         <a class="admin-quick-link" href="{admin_url}/forums">
-            <i class="ti ti-messages" aria-hidden="true"></i> Forums
+            <i class="ti ti-messages" aria-hidden="true"></i> {t:admin.nav.forums}
         </a>
         <a class="admin-quick-link" href="{admin_url}/prefixes">
-            <i class="ti ti-tag" aria-hidden="true"></i> Prefixes
+            <i class="ti ti-tag" aria-hidden="true"></i> {t:admin.nav.prefixes}
         </a>
         {users_link}
         {bans_link}
         {ranks_link}
         <a class="admin-quick-link" href="{server_url}">
-            <i class="ti ti-home" aria-hidden="true"></i> View forum
+            <i class="ti ti-home" aria-hidden="true"></i> {t:admin.home.view_forum}
         </a>
     </div>
 
     <section class="admin-dashboard-section">
         <div class="admin-dashboard-section-head">
-            <h3>Activity — last {days} days</h3>
+            <h3>{t:admin.home.activity}</h3>
             <div class="admin-period-links">
                 {period_links}
             </div>
@@ -49,14 +46,14 @@
 
     <div class="admin-dashboard-columns">
         <section class="admin-panel">
-            <h3>Recent threads</h3>
+            <h3>{t:admin.home.recent_threads}</h3>
             <div class="admin-recent">
                 {recent_threads}
             </div>
         </section>
 
         <section class="admin-panel">
-            <h3>Newest members</h3>
+            <h3>{t:admin.home.newest_members}</h3>
             <div class="admin-recent">
                 {recent_members}
             </div>

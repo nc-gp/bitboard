@@ -4,6 +4,7 @@ namespace App\Forum\Pages;
 
 use App\Classes\Database;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\PageBase;
 use App\Classes\SessionManager;
 use App\Classes\PasswordUtils;
@@ -15,14 +16,12 @@ use App\Interfaces\PageInterface;
 
 class LoginPage extends PageBase implements PageInterface
 {
-    private const THROTTLE_MESSAGE = 'Too many failed login attempts. Please try again later.';
-
     private string $error = '';
 
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Login';
+        $this->forumDesc = Translator::Get('auth.login_page');
         $this->UrlHandler();
     }
 
@@ -39,7 +38,7 @@ class LoginPage extends PageBase implements PageInterface
 
         if(!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            SessionManager::AddInformation('login', 'Invalid request. Please try again.', true);
+            SessionManager::AddInformation('login', Translator::Get('auth.invalid_request'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
@@ -50,14 +49,14 @@ class LoginPage extends PageBase implements PageInterface
 
         if($throttle->IsIpBlocked())
         {
-            SessionManager::AddInformation('login', self::THROTTLE_MESSAGE, true);
+            SessionManager::AddInformation('login', Translator::Get('auth.throttle'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
         if($login === '' || $password === '' || mb_strlen($login) > 64)
         {
             $throttle->RecordFailure();
-            SessionManager::AddInformation('login', 'Invalid username/email or password.', true);
+            SessionManager::AddInformation('login', Translator::Get('auth.login_invalid'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
@@ -66,14 +65,14 @@ class LoginPage extends PageBase implements PageInterface
 
         if($throttle->IsAccountBlocked($accountId))
         {
-            SessionManager::AddInformation('login', self::THROTTLE_MESSAGE, true);
+            SessionManager::AddInformation('login', Translator::Get('auth.throttle'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
         if(empty($account) || !PasswordUtils::Verify($password, $account['pass']))
         {
             $throttle->RecordFailure($accountId);
-            SessionManager::AddInformation('login', 'Invalid username/email or password.', true);
+            SessionManager::AddInformation('login', Translator::Get('auth.login_invalid'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
@@ -82,7 +81,7 @@ class LoginPage extends PageBase implements PageInterface
             MailController::SendActivation($this->database, $this->forumData, $account);
             SessionManager::AddInformation(
                 'login',
-                'Your account is not activated. Check your email for an activation link. If none arrives, wait a minute and try again.',
+                Translator::Get('auth.activation_required'),
                 true
             );
             UrlManager::Redirect($this->serverPath . 'login');
@@ -127,6 +126,7 @@ class LoginPage extends PageBase implements PageInterface
         }
 
         $this->template->AddEscapedEntry('{forum_name}', $this->forumName);
+        $this->template->AddEscapedEntry('{login_title}', Translator::Get('auth.login_title', ['forum' => $this->forumName]));
         $this->template->AddEntry('{register_prompt}', $registerPrompt);
         $this->template->AddEntry('{register_url}', $this->serverPath . 'register');
         $this->template->AddEntry('{forgot_url}', $this->serverPath . 'forgot');

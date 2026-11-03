@@ -2,8 +2,8 @@
     <header class="admin-section-header">
         <span class="admin-section-icon"><i class="ti ti-tag" aria-hidden="true"></i></span>
         <div>
-            <h2>Prefixes</h2>
-            <p>Custom thread tags shown in listings and on thread pages.</p>
+            <h2>{t:admin.nav.prefixes}</h2>
+            <p>{t:admin.pages.prefixes_desc}</p>
         </div>
     </header>
 
@@ -12,19 +12,19 @@
 
         <div class="admin-category-fields">
             <label>
-                <span>Name</span>
+                <span>{t:admin.common.name}</span>
                 <input type="text" name="prefixname" maxlength="64" placeholder="Question" required>
             </label>
             <label>
-                <span>CSS class</span>
+                <span>{t:admin.pages.css_class}</span>
                 <input type="text" name="prefixclass" maxlength="64" placeholder="prquestion" pattern="[A-Za-z0-9_-]+" required>
             </label>
         </div>
 
-        <p class="admin-field-hint">The CSS class is applied to the prefix badge. Define matching styles in the active theme.</p>
+        <p class="admin-field-hint">{t:admin.pages.prefix_hint}</p>
 
         <div class="admin-category-actions">
-            <button type="submit">Create prefix</button>
+            <button type="submit">{t:admin.pages.create_prefix}</button>
         </div>
     </form>
 
@@ -92,7 +92,7 @@
             const question = deleteModal.querySelector('p');
 
             if (question !== null)
-                question.textContent = 'Do you want to delete prefix "' + prefixName + '"?';
+                question.textContent = ((window.BB_I18N && window.BB_I18N.deletePrefixPrompt) || 'Do you want to delete prefix "{name}"?').replace('{name}', prefixName);
         }
     };
 
@@ -112,7 +112,7 @@
             };
 
             if (payload.prefixname === '' || payload.prefixclass === '') {
-                toast('Name and CSS class are required.');
+                toast((window.BB_I18N && window.BB_I18N.nameClassRequired) || 'Name and CSS class are required.');
                 return;
             }
 
@@ -132,7 +132,7 @@
                 }
 
                 if (data === null) {
-                    toast('Data is null');
+                    toast((window.BB_I18N && window.BB_I18N.dataNull) || 'Data is null');
                     reset();
                     return;
                 }
@@ -141,7 +141,7 @@
                     const response = JSON.parse(data);
 
                     if (response === null || response.data === null || !response.data.message) {
-                        toast('Invalid API response');
+                        toast((window.BB_I18N && window.BB_I18N.invalidApiResponse) || 'Invalid API response');
                         reset();
                         return;
                     }
@@ -149,7 +149,7 @@
                     toast(response.data.message, 5, '53, 255, 53');
                     setTimeout(() => window.location.reload(), 700);
                 } catch (error) {
-                    toast('Error parsing JSON data: ' + error.message);
+                    toast(((window.BB_I18N && window.BB_I18N.parseError) || 'Error parsing JSON data: ') + error.message);
                     reset();
                 }
             });
@@ -183,7 +183,7 @@
         const prefixId = formObject.prefixid;
 
         if ((type !== 'edit' && type !== 'delete') || !/^\d+$/.test(prefixId)) {
-            toast('Invalid prefix data.');
+            toast((window.BB_I18N && window.BB_I18N.invalidPrefixData) || 'Invalid prefix data.');
             return;
         }
 
@@ -196,7 +196,7 @@
             }
 
             if (data === null) {
-                toast('Data is null');
+                toast((window.BB_I18N && window.BB_I18N.dataNull) || 'Data is null');
                 return;
             }
 
@@ -204,7 +204,7 @@
                 const response = JSON.parse(data);
 
                 if (response === null || response.data === null || !response.data.message) {
-                    toast('Invalid API response');
+                    toast((window.BB_I18N && window.BB_I18N.invalidApiResponse) || 'Invalid API response');
                     return;
                 }
 
@@ -212,7 +212,7 @@
                 updatePrefixRow(type, prefixId, formObject);
                 closeEmbed();
             } catch (error) {
-                toast('Error parsing JSON data: ' + error.message);
+                toast(((window.BB_I18N && window.BB_I18N.parseError) || 'Error parsing JSON data: ') + error.message);
             }
         });
     });

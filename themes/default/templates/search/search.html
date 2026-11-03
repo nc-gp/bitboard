@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
 	<div class="bit-container">
@@ -10,32 +10,32 @@
 				<form id="search_form" action="{server_url}search/page/1" method="get" role="search">
 					<div class="search-main">
 						<input type="search" name="q" value="{query}" maxlength="128"
-							placeholder="Search threads and posts..." aria-label="Search threads and posts">
-						<button type="submit"><i class="ti ti-search"></i> Search</button>
+							placeholder="{t:search.placeholder}" aria-label="{t:search.label}">
+						<button type="submit"><i class="ti ti-search"></i> {t:search.button}</button>
 					</div>
 
 					<div class="search-filters">
 						<label class="search-field">
-							<span>Forum</span>
+							<span>{t:search.forum}</span>
 							<select name="forum">{forum_options}</select>
 						</label>
 						<label class="search-field">
-							<span>Prefix</span>
+							<span>{t:search.prefix}</span>
 							<select name="prefix">{prefix_options}</select>
 						</label>
 						<label class="search-field">
-							<span>Author</span>
-							<input type="text" name="author" value="{author}" maxlength="32" placeholder="Username">
+							<span>{t:search.author}</span>
+							<input type="text" name="author" value="{author}" maxlength="32" placeholder="{t:auth.username}">
 						</label>
 						<label class="search-field">
-							<span>Date</span>
+							<span>{t:search.date}</span>
 							<select name="date">{date_options}</select>
 						</label>
 						<label class="search-field">
-							<span>Sort</span>
+							<span>{t:search.sort}</span>
 							<select name="sort">{sort_options}</select>
 						</label>
-						<a class="search-reset" href="{server_url}search/page/1">Reset</a>
+						<a class="search-reset" href="{server_url}search/page/1">{t:search.reset}</a>
 					</div>
 				</form>
 

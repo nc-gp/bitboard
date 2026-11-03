@@ -1,4 +1,5 @@
 (() => {
+    const i18n = window.BB_I18N || {};
     const thread = document.querySelector('#thread[data-thread-id]');
     const threadId = thread ? thread.dataset.threadId : '';
     const storageKey = threadId ? 'bitboard-multiquote-' + threadId : '';
@@ -79,9 +80,8 @@
 
         const count = bar.querySelector('.fast-reply-quote-count');
         if (count) {
-            count.textContent = selection.length === 1
-                ? '1 post selected'
-                : selection.length + ' posts selected';
+            count.textContent = (i18n.postsSelected || '{count} posts selected')
+                .replace('{count}', String(selection.length));
         }
     };
 

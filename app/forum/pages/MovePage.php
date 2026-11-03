@@ -9,6 +9,7 @@ use App\Classes\Permissions;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 use App\Forum\Controllers\ThreadController;
@@ -29,7 +30,7 @@ class MovePage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Move thread';
+        $this->forumDesc = Translator::Get('move.page_title');
         $this->UrlHandler();
     }
 
@@ -37,7 +38,7 @@ class MovePage extends PageBase implements PageInterface
     {
         http_response_code(403);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Forbidden';
+        echo Translator::Get('errors.forbidden');
         exit;
     }
 
@@ -140,7 +141,7 @@ class MovePage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->error = 'Invalid request. Please try again.';
+            $this->error = Translator::Get('move.invalid_request');
             return;
         }
 
@@ -152,7 +153,7 @@ class MovePage extends PageBase implements PageInterface
 
         if ($forumID <= 0)
         {
-            $this->error = 'Please choose a valid destination.';
+            $this->error = Translator::Get('move.invalid_destination');
             return;
         }
 
@@ -193,7 +194,7 @@ class MovePage extends PageBase implements PageInterface
         catch (\Throwable $e)
         {
             error_log('BitBoard thread move failed: ' . $e->getMessage());
-            $this->error = 'Unable to move this thread. Please try again.';
+            $this->error = Translator::Get('move.failed');
         }
     }
 
@@ -220,7 +221,7 @@ class MovePage extends PageBase implements PageInterface
 
             $value = 'f:' . (int) $forum['id'];
             $options .= '<option value="' . $value . '"' . ($current === $value ? ' selected' : '') . '>'
-                . Template::Escape($forum['forum_name']) . ' (top level)</option>';
+                . Template::Escape($forum['forum_name']) . ' (' . Template::Escape(Translator::Get('move.top_level')) . ')</option>';
 
             foreach ($subforums as $subforum)
             {
@@ -257,8 +258,8 @@ class MovePage extends PageBase implements PageInterface
     public function Do(): void
     {
         $this->template = new Template('move', 'move');
-        $this->template->AddEscapedEntry('{heading}', 'Move thread');
-        $this->template->AddEscapedEntry('{subheading}', 'Moving “' . $this->thread['thread_title'] . '”');
+        $this->template->AddEscapedEntry('{heading}', Translator::Get('move.heading'));
+        $this->template->AddEscapedEntry('{subheading}', Translator::Get('move.subheading', ['title' => $this->thread['thread_title']]));
         $this->template->AddEscapedEntry('{thread_id}', $this->threadID);
         $this->template->AddEscapedEntry('{cancel_url}', $this->cancelUrl);
         $this->template->AddEntry('{error}', $this->BuildError());

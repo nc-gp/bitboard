@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
 	<div class="bit-container">
 		<main>
             <header>
                 <h1>404</h1>
-                <p>Bit has not been found!</p>
+                <p>{t:errors.not_found}</p>
             </header>
             <form action="{server_url}">
-                <button type="submit">Go back</button>
+                <button type="submit">{t:errors.go_back}</button>
             </form>
 		</main>
 	</div>

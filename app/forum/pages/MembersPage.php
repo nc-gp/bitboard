@@ -8,6 +8,7 @@ use App\Classes\Template;
 use App\Classes\AvatarUtils;
 use App\Classes\RelativeTime;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Interfaces\PageInterface;
@@ -17,12 +18,12 @@ use App\Forum\Widgets\PaginationWidget;
 class MembersPage extends PageBase implements PageInterface
 {
     private const SORT_OPTIONS = [
-        'newest' => 'Newest members',
-        'oldest' => 'Oldest members',
-        'username' => 'Username',
-        'reputation' => 'Reputation',
-        'posts' => 'Most posts',
-        'threads' => 'Most threads',
+        'newest' => 'members.sort_newest',
+        'oldest' => 'members.sort_oldest',
+        'username' => 'members.sort_username',
+        'reputation' => 'members.sort_reputation',
+        'posts' => 'members.sort_posts',
+        'threads' => 'members.sort_threads',
     ];
 
     private int $page = 1;
@@ -37,9 +38,9 @@ class MembersPage extends PageBase implements PageInterface
     {
         parent::__construct($db, $data);
         $this->UrlHandler();
-        $this->forumDesc = 'Members list';
-        $this->ogTitle = 'Members - ' . $this->forumName;
-        $this->ogDescription = 'Browse the member directory.';
+        $this->forumDesc = Translator::Get('members.page_title');
+        $this->ogTitle = Translator::Get('members.og_title', ['forum' => $this->forumName]);
+        $this->ogDescription = Translator::Get('members.og_description');
     }
 
     private function UrlHandler(): void
@@ -177,11 +178,11 @@ class MembersPage extends PageBase implements PageInterface
         $this->FetchMembers();
 
         $sortOptions = '';
-        foreach (self::SORT_OPTIONS as $value => $label)
+        foreach (self::SORT_OPTIONS as $value => $labelKey)
         {
             $sortOptions .= '<option value="' . Template::Escape($value) . '"'
                 . ($this->sort === $value ? ' selected' : '') . '>'
-                . Template::Escape($label) . '</option>';
+                . Template::Escape(Translator::Get($labelKey)) . '</option>';
         }
 
         $paginationTemplate = new PaginationWidget(

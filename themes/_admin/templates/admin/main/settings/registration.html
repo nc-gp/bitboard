@@ -5,58 +5,58 @@
         <label for="registration_enabled">
             <input type="checkbox" role="switch" id="registration_enabled" name="registration_enabled"
                 aria-describedby="settings-registration-enabled-hint" {registration_enabled}>
-            Accept new registrations
+            {t:admin.settings.registration_enable}
         </label>
         <p id="settings-registration-enabled-hint" class="admin-field-hint">
-            When disabled, the register page shows the closed message and the header registration link is hidden.
+            {t:admin.settings.registration_enable_hint}
         </p>
     </fieldset>
 
-    <label for="settings-registration-closed">Closed message</label>
+    <label for="settings-registration-closed">{t:admin.settings.registration_closed}</label>
     <input type="text" id="settings-registration-closed" name="registration_closed_message" maxlength="255"
         value="{registration_closed_message}" aria-describedby="settings-registration-closed-hint">
     <p id="settings-registration-closed-hint" class="admin-field-hint">
-        Shown instead of the registration form while sign-ups are disabled.
+        {t:admin.settings.registration_closed_hint}
     </p>
 
-    <label for="settings-registration-terms">Registration terms</label>
+    <label for="settings-registration-terms">{t:admin.settings.registration_terms}</label>
     <textarea id="settings-registration-terms" name="registration_terms" rows="4" maxlength="2000" required
         aria-describedby="settings-registration-terms-hint">{registration_terms}</textarea>
     <p id="settings-registration-terms-hint" class="admin-field-hint">
-        Plain text shown above the required acceptance checkbox. Line breaks are preserved.
+        {t:admin.settings.registration_terms_hint}
     </p>
 
-    <label for="settings-registration-delay">Minimum form delay (seconds)</label>
+    <label for="settings-registration-delay">{t:admin.settings.registration_delay}</label>
     <input type="number" id="settings-registration-delay" name="registration_min_delay" min="0" max="60" step="1"
         value="{registration_min_delay}" aria-describedby="settings-registration-delay-hint">
     <p id="settings-registration-delay-hint" class="admin-field-hint">
-        How long a visitor must wait between opening and submitting the form. Use 0 to disable.
+        {t:admin.settings.registration_delay_hint}
     </p>
 
-    <label for="settings-registration-limit">Registration attempts per IP per hour</label>
+    <label for="settings-registration-limit">{t:admin.settings.registration_limit}</label>
     <input type="number" id="settings-registration-limit" name="registration_ip_limit" min="1" max="100" step="1"
         value="{registration_ip_limit}" aria-describedby="settings-registration-limit-hint">
     <p id="settings-registration-limit-hint" class="admin-field-hint">
-        Every valid form submission counts, including failed validation. The window slides hourly.
+        {t:admin.settings.registration_limit_hint}
     </p>
 
-    <label for="settings-registration-mode">Email-domain policy</label>
+    <label for="settings-registration-mode">{t:admin.settings.registration_mode}</label>
     <select id="settings-registration-mode" name="registration_email_mode"
         aria-describedby="settings-registration-mode-hint">
         {registration_mode_options}
     </select>
     <p id="settings-registration-mode-hint" class="admin-field-hint">
-        Allowlist only permits listed domains. Blocklist rejects listed domains. Disabled allows every valid address.
+        {t:admin.settings.registration_mode_hint}
     </p>
 
-    <label for="settings-registration-domains">Email domains</label>
+    <label for="settings-registration-domains">{t:admin.settings.registration_domains}</label>
     <textarea id="settings-registration-domains" name="registration_email_domains" rows="6" maxlength="1000"
         aria-describedby="settings-registration-domains-hint">{registration_email_domains}</textarea>
     <p id="settings-registration-domains-hint" class="admin-field-hint">
-        One domain per line, or comma-separated. Subdomains match their listed parent domain.
+        {t:admin.settings.registration_domains_hint}
     </p>
 </form>
-<button id="settings">Update registration settings</button>
+<button id="settings">{t:admin.settings.update_registration}</button>
 
 <script>
     window.onload = () => {
@@ -69,7 +69,7 @@
                 formObject[key] = value;
             });
 
-            toast('Trying to update..', 2, '180, 180, 53');
+            toast((window.BB_I18N && window.BB_I18N.tryingUpdate) || 'Trying to update..', 2, '180, 180, 53');
             req('POST', '{server_url}api/registration', JSON.stringify(formObject), (msg, data) => {
                 if(msg !== null) {
                     toast(msg);
@@ -81,10 +81,10 @@
                         let d = JSON.parse(data);
                         toast(d.data.message, 5, '53, 255, 53');
                     } else {
-                        toast('Data is null');
+                        toast((window.BB_I18N && window.BB_I18N.dataNull) || 'Data is null');
                     }
                 } catch (error) {
-                    toast('Error parsing JSON data: ' + error.message);
+                    toast(((window.BB_I18N && window.BB_I18N.parseError) || 'Error parsing JSON data: ') + error.message);
                 }
             });
         });

@@ -13,6 +13,7 @@ use App\Classes\Slug;
 use App\Classes\State;
 use App\Classes\Template;
 use App\Classes\Text;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 
@@ -56,11 +57,14 @@ class ProfilePage extends PageBase implements PageInterface
 
         $this->profile['thread_count'] = (int) ($counts['thread_count'] ?? 0);
         $this->profile['post_count'] = (int) ($counts['post_count'] ?? 0);
-        $this->forumDesc = 'Profile of ' . $this->profile['username'];
+        $this->forumDesc = Translator::Get('profile.page_title', ['user' => $this->profile['username']]);
         $this->canonicalUrl = $this->serverPath . 'profile/' . $this->profileID;
         $this->ogType = 'profile';
         $this->ogTitle = $this->profile['username'] . ' - ' . $this->forumName;
-        $this->ogDescription = 'Profile of ' . $this->profile['username'] . ' on ' . $this->forumName . '.';
+        $this->ogDescription = Translator::Get('profile.og_description', [
+            'user' => $this->profile['username'],
+            'forum' => $this->forumName,
+        ]);
         $this->ogImage = AvatarUtils::GetPath($this->profile['avatar']);
     }
 
@@ -80,7 +84,7 @@ class ProfilePage extends PageBase implements PageInterface
             LIMIT 5', $this->profileID)->FetchAll();
 
         if (count($threads) <= 0)
-            return State::Empty('No threads yet', 'This member has not started a thread.', 'book');
+            return State::Empty(Translator::Get('profile.no_threads'), Translator::Get('profile.no_threads_desc'), 'book');
 
         $html = '';
         foreach ($threads as $thread)
@@ -119,7 +123,7 @@ class ProfilePage extends PageBase implements PageInterface
             LIMIT 5', $this->profileID)->FetchAll();
 
         if (count($posts) <= 0)
-            return State::Empty('No posts yet', 'This member has not posted a reply yet.', 'message-2');
+            return State::Empty(Translator::Get('profile.no_posts'), Translator::Get('profile.no_posts_desc'), 'message-2');
 
         $html = '';
         foreach ($posts as $post)

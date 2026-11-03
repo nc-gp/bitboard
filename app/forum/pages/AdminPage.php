@@ -15,6 +15,7 @@ use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Interfaces\PageInterface;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\AttachmentController;
 use App\Forum\Controllers\AuditController;
@@ -214,7 +215,7 @@ class AdminPage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->AdminError('Invalid request. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
         }
 
@@ -254,7 +255,7 @@ class AdminPage extends PageBase implements PageInterface
 
             if ($action !== 'create' && $action !== 'edit')
             {
-                $this->AdminError('Invalid category action.');
+                $this->AdminError(Translator::Get('admin.errors.invalid_category_action'));
                 return;
             }
 
@@ -384,7 +385,7 @@ class AdminPage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->AdminError('Invalid request. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
         }
 
@@ -393,7 +394,7 @@ class AdminPage extends PageBase implements PageInterface
 
         if (!in_array($entity, ['forum', 'subforum'], true) || !in_array($action, ['create', 'edit', 'delete'], true))
         {
-            $this->AdminError('Invalid forum action.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_forum_action'));
             return;
         }
 
@@ -618,6 +619,21 @@ class AdminPage extends PageBase implements PageInterface
 
     private function CountLabel(int $count, string $singular): string
     {
+        $key = match ($singular) {
+            'thread' => 'admin.counts.threads',
+            'subforum' => 'admin.counts.subforums',
+            'user' => 'admin.counts.users',
+            'permission' => 'admin.counts.permissions',
+            'post' => 'admin.counts.posts',
+            'member' => 'admin.counts.members',
+            'ban record' => 'admin.counts.ban_records',
+            'entry' => 'admin.counts.entries',
+            default => '',
+        };
+
+        if ($key !== '')
+            return Translator::Choice($key, $count);
+
         return $count . ' ' . $singular . ($count === 1 ? '' : 's');
     }
 
@@ -653,10 +669,10 @@ class AdminPage extends PageBase implements PageInterface
         $row->AddEscapedEntry('{forum_desc}', $forum['forum_desc']);
         $row->AddEscapedEntry('{forum_icon}', $forum['forum_icon']);
         $row->AddEscapedEntry('{forum_position}', $forum['forum_position']);
-        $row->AddEscapedEntry('{thread_label}', $this->CountLabel((int) $forum['thread_count'], 'thread'));
-        $row->AddEscapedEntry('{subforum_label}', $this->CountLabel((int) $forum['subforum_count'], 'subforum'));
+        $row->AddEscapedEntry('{thread_label}', (int) $forum['thread_count'] . ' ' . Translator::Choice('admin.forums.threads', (int) $forum['thread_count']));
+        $row->AddEscapedEntry('{subforum_label}', (int) $forum['subforum_count'] . ' ' . Translator::Choice('admin.forums.subforum_count', (int) $forum['subforum_count']));
         $row->AddEntry('{icon_preview}', $this->BuildIcon($iconName));
-        $row->AddEntry('{locked_badge}', $isLocked ? $this->BuildBadge('admin-forum-locked', 'Locked') : '');
+        $row->AddEntry('{locked_badge}', $isLocked ? $this->BuildBadge('admin-forum-locked', Translator::Get('admin.common.locked')) : '');
         $row->AddEntry('{locked_checked}', $isLocked ? 'checked' : '');
         $row->AddEntry('{category_options}', $this->BuildCategoryOptions($categories, (int) $forum['category_id']));
         $row->AddEntry('{subforums}', $subforumRows);
@@ -806,7 +822,7 @@ class AdminPage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->AdminError('Invalid request. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
         }
 
@@ -815,7 +831,7 @@ class AdminPage extends PageBase implements PageInterface
 
         if (!in_array($action, ['create', 'edit', 'delete'], true))
         {
-            $this->AdminError('Invalid rank action.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_rank_action'));
             return;
         }
 
@@ -1089,7 +1105,7 @@ class AdminPage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->AdminError('Invalid request. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
         }
 
@@ -1098,7 +1114,7 @@ class AdminPage extends PageBase implements PageInterface
 
         if (!in_array($action, ['edit', 'ban', 'unban'], true))
         {
-            $this->AdminError('Invalid user action.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_user_action'));
             return;
         }
 
@@ -1285,7 +1301,7 @@ class AdminPage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->AdminError('Invalid request. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
         }
 
@@ -1293,7 +1309,7 @@ class AdminPage extends PageBase implements PageInterface
 
         if ($action !== 'lift')
         {
-            $this->AdminError('Invalid ban action.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_ban_action'));
             return;
         }
 
@@ -1355,7 +1371,7 @@ class AdminPage extends PageBase implements PageInterface
     private function BuildRankOptions(array $ranks, int $selectedID, bool $includeAll = false, ?int $maxPosition = null): string
     {
         $options = $includeAll
-            ? $this->BuildOption('0', 'All ranks', $selectedID === 0)
+            ? $this->BuildOption('0', Translator::Get('admin.users.all_ranks'), $selectedID === 0)
             : '';
 
         foreach ($ranks as $rank)
@@ -1368,7 +1384,10 @@ class AdminPage extends PageBase implements PageInterface
 
             $options .= $this->BuildOption(
                 (string) $rankID,
-                $rank['rank_name'] . ' (position ' . $rankPosition . ')',
+                Translator::Get('admin.users.rank_option', [
+                    'name' => $rank['rank_name'],
+                    'position' => $rankPosition,
+                ]),
                 $rankID === $selectedID
             );
         }
@@ -1381,7 +1400,7 @@ class AdminPage extends PageBase implements PageInterface
         $options = '';
 
         foreach (BanController::DURATIONS as $days => $label)
-            $options .= $this->BuildOption((string) $days, $label, $days === 7);
+            $options .= $this->BuildOption((string) $days, BanController::DurationLabel((int) $days), $days === 7);
 
         return $options;
     }
@@ -1392,6 +1411,16 @@ class AdminPage extends PageBase implements PageInterface
 
         foreach (RegistrationController::EMAIL_MODES as $mode => $label)
             $options .= $this->BuildOption($mode, $label, $mode === $selected);
+
+        return $options;
+    }
+
+    private function BuildLocaleOptions(string $selected): string
+    {
+        $options = '';
+
+        foreach (Translator::AvailableLocales() as $code => $label)
+            $options .= $this->BuildOption($code, $label, $code === $selected);
 
         return $options;
     }
@@ -1464,8 +1493,8 @@ class AdminPage extends PageBase implements PageInterface
             $static->AddEscapedEntry('{rank_name}', $user['rank_name']);
             $static->Replace();
             $rankControl = $static->template;
-            $actions = $this->BuildButton('edit-user-' . $userID, 'Save');
-            $badge = $this->BuildBadge('admin-user-self', 'You');
+            $actions .= $this->BuildButton('edit-user-' . $userID, Translator::Get('admin.common.save'));
+            $badge = $this->BuildBadge('admin-user-self', Translator::Get('admin.users.you'));
         }
         else
         {
@@ -1473,11 +1502,11 @@ class AdminPage extends PageBase implements PageInterface
             $select->AddEntry('{options}', $this->BuildRankOptions($ranks, (int) $user['rank_id'], false, $actorPosition));
             $select->Replace();
             $rankControl = $select->template;
-            $actions = $this->BuildButton('edit-user-' . $userID, 'Save');
+            $actions = $this->BuildButton('edit-user-' . $userID, Translator::Get('admin.common.save'));
 
             if ($isBanned)
             {
-                $actions .= $this->BuildButton('moderate-user-' . $userID, 'Unban');
+                $actions .= $this->BuildButton('moderate-user-' . $userID, Translator::Get('admin.users.unban'));
             }
             else
             {
@@ -1500,11 +1529,11 @@ class AdminPage extends PageBase implements PageInterface
             $status = new Template('admin/main/users', 'ban_status');
             $status->AddEntry('{status_class}', 'active');
             $status->AddEscapedEntry('{status_label}', empty($activeBan['expires_at'])
-                ? 'Permanently banned'
-                : 'Banned until ' . BanController::ExpiryLabel((string) $activeBan['expires_at']));
+                ? Translator::Get('admin.users.permanently_banned')
+                : Translator::Get('admin.status.banned_until', ['date' => BanController::ExpiryLabel((string) $activeBan['expires_at'])]));
             $status->AddEscapedEntry('{reason}', $activeBan['reason']);
             $status->AddEscapedEntry('{issued_at}', RelativeTime::Format($activeBan['issued_at'], false));
-            $status->AddEscapedEntry('{issuer}', $activeBan['issuer_name'] ?: 'Deleted user');
+            $status->AddEscapedEntry('{issuer}', $activeBan['issuer_name'] ?: Translator::Get('admin.status.deleted_user'));
             $status->Replace();
             $banStatus = $status->template;
 
@@ -1700,7 +1729,7 @@ class AdminPage extends PageBase implements PageInterface
         {
             $template = new Template('admin/main/home', 'period_link');
             $template->AddEscapedEntry('{url}', $this->AdminUrl('?days=' . $days));
-            $template->AddEscapedEntry('{label}', $days . ' days');
+            $template->AddEscapedEntry('{label}', Translator::Get('admin.home.period_' . $days));
             $template->AddEntry('{active_class}', $days === $activeDays ? ' is-active' : '');
             $template->Replace();
             $links .= $template->template;
@@ -1714,19 +1743,19 @@ class AdminPage extends PageBase implements PageInterface
         if ($previous === 0)
         {
             return $current > 0
-                ? ['class' => 'is-up', 'label' => 'New activity']
-                : ['class' => 'is-flat', 'label' => 'No change'];
+                ? ['class' => 'is-up', 'label' => Translator::Get('admin.home.trend_new')]
+                : ['class' => 'is-flat', 'label' => Translator::Get('admin.home.trend_none')];
         }
 
         $change = (int) round((($current - $previous) / $previous) * 100);
 
         if ($change > 0)
-            return ['class' => 'is-up', 'label' => '+' . $change . '% vs previous'];
+            return ['class' => 'is-up', 'label' => Translator::Get('admin.home.trend_up', ['percent' => $change])];
 
         if ($change < 0)
-            return ['class' => 'is-down', 'label' => $change . '% vs previous'];
+            return ['class' => 'is-down', 'label' => Translator::Get('admin.home.trend_down', ['percent' => $change])];
 
-        return ['class' => 'is-flat', 'label' => 'No change vs previous'];
+        return ['class' => 'is-flat', 'label' => Translator::Get('admin.home.trend_flat')];
     }
 
     private function GetDailyCounts(string $table, string $column, int $days = 14, bool $excludeSystem = false): array
@@ -1817,7 +1846,7 @@ class AdminPage extends PageBase implements PageInterface
         $template->AddEscapedEntry('{icon}', $icon);
         $template->AddEscapedEntry('{title}', $title);
         $template->AddEscapedEntry('{total}', number_format($total));
-        $template->AddEscapedEntry('{aria_label}', $title . ' over the selected period');
+        $template->AddEscapedEntry('{aria_label}', Translator::Get('admin.home.chart_aria', ['title' => $title]));
         $template->AddEscapedEntry('{trend_class}', $trend['class'] ?? 'is-flat');
         $template->AddEscapedEntry('{trend_label}', $trend['label'] ?? '');
         $template->AddEntry('{bars}', $bars);
@@ -1908,15 +1937,15 @@ class AdminPage extends PageBase implements PageInterface
         $canViewReports = SessionManager::HasPermission(Permissions::VIEWING_REPORTS);
 
         $cards = '';
-        $cards .= $this->BuildStatCard('Members', number_format((int) ($stats['members'] ?? 0)), 'users', $this->serverPath . 'members/page/1');
-        $cards .= $this->BuildStatCard('Threads', number_format((int) ($stats['threads'] ?? 0)), 'messages', $this->serverPath);
-        $cards .= $this->BuildStatCard('Posts', number_format((int) ($stats['posts'] ?? 0)), 'message-2', $this->serverPath);
-        $cards .= $this->BuildStatCard('Forums', number_format((int) ($stats['forums'] ?? 0)), 'layout-grid', $this->AdminUrl('forums'));
+        $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_members'), number_format((int) ($stats['members'] ?? 0)), 'users', $this->serverPath . 'members/page/1');
+        $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_threads'), number_format((int) ($stats['threads'] ?? 0)), 'messages', $this->serverPath);
+        $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_posts'), number_format((int) ($stats['posts'] ?? 0)), 'message-2', $this->serverPath);
+        $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_forums'), number_format((int) ($stats['forums'] ?? 0)), 'layout-grid', $this->AdminUrl('forums'));
 
         if ($canViewReports)
-            $cards .= $this->BuildStatCard('Open reports', number_format((int) ($stats['open_reports'] ?? 0)), 'flag', $this->serverPath . 'reports/page/1');
+            $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_open_reports'), number_format((int) ($stats['open_reports'] ?? 0)), 'flag', $this->serverPath . 'reports/page/1');
 
-        $cards .= $this->BuildStatCard('Online now', number_format($online), 'user-check', $this->serverPath . 'online');
+        $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_online'), number_format($online), 'user-check', $this->serverPath . 'online');
 
         $days = 14;
 
@@ -1929,7 +1958,7 @@ class AdminPage extends PageBase implements PageInterface
 
         $labels = [];
         foreach (array_keys($threadCounts) as $date)
-            $labels[] = date('M j', strtotime($date));
+            $labels[] = RelativeTime::MonthDay($date);
 
         $currentStart = strtotime('today -' . ($days - 1) . ' days');
         $previousStart = strtotime('-' . $days . ' days', $currentStart);
@@ -1938,18 +1967,18 @@ class AdminPage extends PageBase implements PageInterface
         $postPrevious = $this->GetPeriodTotal('bit_posts', 'post_timestamp', $previousStart, $currentStart);
         $memberPrevious = $this->GetPeriodTotal('bit_accounts', 'reg_date', $previousStart, $currentStart, true);
 
-        $charts = $this->BuildActivityChart('New threads', 'messages', 'is-threads', $threadCounts, $labels, $this->BuildTrend(array_sum($threadCounts), $threadPrevious))
-            . $this->BuildActivityChart('New posts', 'message-2', 'is-posts', $postCounts, $labels, $this->BuildTrend(array_sum($postCounts), $postPrevious))
-            . $this->BuildActivityChart('New members', 'user-plus', 'is-members', $memberCounts, $labels, $this->BuildTrend(array_sum($memberCounts), $memberPrevious));
+        $charts = $this->BuildActivityChart(Translator::Get('admin.home.chart_threads'), 'messages', 'is-threads', $threadCounts, $labels, $this->BuildTrend(array_sum($threadCounts), $threadPrevious))
+            . $this->BuildActivityChart(Translator::Get('admin.home.chart_posts'), 'message-2', 'is-posts', $postCounts, $labels, $this->BuildTrend(array_sum($postCounts), $postPrevious))
+            . $this->BuildActivityChart(Translator::Get('admin.home.chart_members'), 'user-plus', 'is-members', $memberCounts, $labels, $this->BuildTrend(array_sum($memberCounts), $memberPrevious));
 
         $usersLink = $canManageUsers
-            ? $this->BuildQuickLink($this->AdminUrl('users'), 'users', 'Users')
+            ? $this->BuildQuickLink($this->AdminUrl('users'), 'users', Translator::Get('admin.nav.users'))
             : '';
         $bansLink = $canManageUsers
-            ? $this->BuildQuickLink($this->AdminUrl('bans'), 'gavel', 'Bans')
+            ? $this->BuildQuickLink($this->AdminUrl('bans'), 'gavel', Translator::Get('admin.nav.bans'))
             : '';
         $ranksLink = $canManageRanks
-            ? $this->BuildQuickLink($this->AdminUrl('ranks'), 'shield', 'Ranks')
+            ? $this->BuildQuickLink($this->AdminUrl('ranks'), 'shield', Translator::Get('admin.nav.ranks'))
             : '';
 
         $content = new Template('admin/main', 'home');
@@ -2011,16 +2040,16 @@ class AdminPage extends PageBase implements PageInterface
             $banStatus = BanController::Status($ban);
             $statusLabel = match ($banStatus)
             {
-                'lifted' => 'Lifted',
-                'expired' => 'Expired',
-                default => empty($ban['expires_at']) ? 'Permanent' : 'Active',
+                'lifted' => Translator::Get('admin.status.lifted'),
+                'expired' => Translator::Get('admin.status.expired'),
+                default => empty($ban['expires_at']) ? Translator::Get('admin.status.permanent') : Translator::Get('admin.status.active'),
             };
             $statusMeta = '';
 
             if ($banStatus === 'lifted')
             {
                 $meta = new Template('admin/main/bans', 'status_meta');
-                $meta->AddEscapedEntry('{lifter}', $ban['lifter_name'] ?: 'Deleted user');
+                $meta->AddEscapedEntry('{lifter}', $ban['lifter_name'] ?: Translator::Get('admin.status.deleted_user'));
                 $meta->AddEscapedEntry('{lifted_at}', RelativeTime::Convert($ban['lifted_at']));
                 $meta->Replace();
                 $statusMeta = $meta->template;
@@ -2048,7 +2077,7 @@ class AdminPage extends PageBase implements PageInterface
             $row->AddEscapedEntry('{user_name}', $ban['user_name']);
             $row->AddEscapedEntry('{reason}', $ban['reason']);
             $row->AddEscapedEntry('{issued_at}', RelativeTime::Format($ban['issued_at'], false));
-            $row->AddEscapedEntry('{issuer}', $ban['issuer_name'] ?: 'Deleted user');
+            $row->AddEscapedEntry('{issuer}', $ban['issuer_name'] ?: Translator::Get('admin.status.deleted_user'));
             $row->AddEscapedEntry('{expires_at}', BanController::ExpiryLabel(is_string($ban['expires_at']) ? $ban['expires_at'] : null));
             $row->AddEntry('{status_class}', $banStatus);
             $row->AddEscapedEntry('{status_label}', $statusLabel);
@@ -2061,10 +2090,10 @@ class AdminPage extends PageBase implements PageInterface
         if ($rows === '')
             $rows = (new Template('admin/main/bans', 'empty'))->template;
 
-        $statusOptions = $this->BuildOption('all', 'All records', $status === 'all')
-            . $this->BuildOption('active', 'Active', $status === 'active')
-            . $this->BuildOption('expired', 'Expired', $status === 'expired')
-            . $this->BuildOption('lifted', 'Lifted', $status === 'lifted');
+        $statusOptions = $this->BuildOption('all', Translator::Get('admin.status.all_records'), $status === 'all')
+            . $this->BuildOption('active', Translator::Get('admin.status.active'), $status === 'active')
+            . $this->BuildOption('expired', Translator::Get('admin.status.expired'), $status === 'expired')
+            . $this->BuildOption('lifted', Translator::Get('admin.status.lifted'), $status === 'lifted');
 
         $pagination = '';
 
@@ -2088,13 +2117,13 @@ class AdminPage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->AdminError('Invalid request. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
         }
 
         if ($this->PostedString('action') !== 'prune')
         {
-            $this->AdminError('Invalid audit action.');
+            $this->AdminError(Translator::Get('admin.errors.invalid_audit_action'));
             return;
         }
 
@@ -2246,7 +2275,7 @@ class AdminPage extends PageBase implements PageInterface
         if ($rows === '')
             $rows = (new Template('admin/main/audit', 'empty'))->template;
 
-        $actionOptions = $this->BuildOption('0', 'All actions', $event === '');
+        $actionOptions = $this->BuildOption('0', Translator::Get('admin.status.all_actions'), $event === '');
 
         foreach (AuditController::GetActions($this->database) as $entry)
         {
@@ -2265,7 +2294,7 @@ class AdminPage extends PageBase implements PageInterface
         $content = new Template('admin/main', 'audit');
         $content->AddEscapedEntry('{actor}', $actor);
         $content->AddEntry('{action_options}', $actionOptions);
-        $content->AddEscapedEntry('{total_label}', $total . ' ' . ($total === 1 ? 'entry' : 'entries'));
+        $content->AddEscapedEntry('{total_label}', $this->CountLabel($total, 'entry'));
         $content->AddEntry('{pagination}', $pagination);
         $content->AddEscapedEntry('{export_url}', $exportUrl);
         $content->AddEntry('{rows}', $rows);
@@ -2288,7 +2317,7 @@ class AdminPage extends PageBase implements PageInterface
         {
             if (!ThemeController::SetPreview($slug))
             {
-                $this->ThemeFlash('Theme not found.', false);
+                $this->ThemeFlash(Translator::Get('admin.errors.theme_not_found'), false);
                 UrlManager::Redirect($this->AdminUrl('themes'));
             }
 
@@ -2298,13 +2327,13 @@ class AdminPage extends PageBase implements PageInterface
         if ($action === 'preview-exit')
         {
             ThemeController::ClearPreview();
-            $this->ThemeFlash('Preview mode ended.', true);
+            $this->ThemeFlash(Translator::Get('admin.themes.preview_mode_ended'), true);
             UrlManager::Redirect($this->AdminUrl('themes'));
         }
 
         if (!in_array($action, ['install', 'create', 'activate', 'delete'], true))
         {
-            $this->ThemeFlash('Unknown theme action.', false);
+            $this->ThemeFlash(Translator::Get('admin.errors.unknown_theme_action'), false);
             UrlManager::Redirect($this->AdminUrl('themes'));
         }
 
@@ -2313,7 +2342,7 @@ class AdminPage extends PageBase implements PageInterface
 
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->ThemeFlash('Invalid request. Please try again.', false);
+            $this->ThemeFlash(Translator::Get('admin.errors.invalid_request'), false);
             UrlManager::Redirect($this->AdminUrl('themes'));
         }
 
@@ -2414,7 +2443,7 @@ class AdminPage extends PageBase implements PageInterface
             $delete = new Template('admin/main/themes', 'delete_form');
             $delete->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
             $delete->AddEscapedEntry('{url}', $this->AdminUrl('themes/delete/' . $theme['slug']));
-            $delete->AddEscapedEntry('{confirm}', 'Delete the "' . $theme['name'] . '" theme? This cannot be undone.');
+            $delete->AddEscapedEntry('{confirm}', Translator::Get('admin.themes.delete_confirm', ['name' => $theme['name']]));
             $delete->Replace();
             $actions .= $delete->template;
         }
@@ -2433,20 +2462,20 @@ class AdminPage extends PageBase implements PageInterface
         $badges = '';
 
         if ($theme['active'])
-            $badges .= $this->BuildBadge('admin-theme-badge is-active', 'Active');
+            $badges .= $this->BuildBadge('admin-theme-badge is-active', Translator::Get('admin.themes.active'));
 
         if ($theme['preview'])
-            $badges .= $this->BuildBadge('admin-theme-badge is-preview', 'Preview');
+            $badges .= $this->BuildBadge('admin-theme-badge is-preview', Translator::Get('admin.themes.preview'));
 
         if (!$theme['valid'])
-            $badges .= $this->BuildBadge('admin-theme-badge is-invalid', 'Invalid');
+            $badges .= $this->BuildBadge('admin-theme-badge is-invalid', Translator::Get('admin.themes.invalid'));
 
         $meta = array_filter([$theme['version'], $theme['author']]);
 
         $card = new Template('admin/main/themes', 'theme');
         $card->AddEscapedEntry('{name}', $theme['name']);
-        $card->AddEscapedEntry('{desc}', $theme['desc'] !== '' ? $theme['desc'] : 'No description provided.');
-        $card->AddEscapedEntry('{meta}', count($meta) > 0 ? implode(' · ', $meta) : 'Theme');
+        $card->AddEscapedEntry('{desc}', $theme['desc'] !== '' ? $theme['desc'] : Translator::Get('admin.themes.no_description'));
+        $card->AddEscapedEntry('{meta}', count($meta) > 0 ? implode(' · ', $meta) : Translator::Get('admin.themes.theme'));
         $card->AddEscapedEntry('{active_class}', $theme['active'] ? ' is-active' : '');
         $card->AddEntry('{badges}', $badges);
         $card->AddEntry('{screenshot}', $screenshot);
@@ -2461,34 +2490,34 @@ class AdminPage extends PageBase implements PageInterface
     {
         $tabs = [
             'general' => [
-                'General',
+                Translator::Get('admin.settings_tabs.general'),
                 'ti-adjustments',
                 'settings',
-                'Manage the forum name, description, availability, and footer credit.',
+                Translator::Get('admin.settings_tabs.general_desc'),
             ],
             'avatars' => [
-                'Avatars',
+                Translator::Get('admin.settings_tabs.avatars'),
                 'ti-photo',
                 'settings/avatars',
-                'Control whether members can upload avatars and how large or which formats are allowed.',
+                Translator::Get('admin.settings_tabs.avatars_desc'),
             ],
             'attachments' => [
-                'Attachments',
+                Translator::Get('admin.settings_tabs.attachments'),
                 'ti-paperclip',
                 'settings/attachments',
-                'Control whether posts can include attachments, their size, count, and allowed formats.',
+                Translator::Get('admin.settings_tabs.attachments_desc'),
             ],
             'registration' => [
-                'Registration',
+                Translator::Get('admin.settings_tabs.registration'),
                 'ti-user-plus',
                 'settings/registration',
-                'Control registration terms, anti-bot timing, rate limits, and email-domain rules.',
+                Translator::Get('admin.settings_tabs.registration_desc'),
             ],
             'mail' => [
-                'Mail',
+                Translator::Get('admin.settings_tabs.mail'),
                 'ti-mail',
                 'settings/mail',
-                'Choose how activation and password-reset emails are delivered.',
+                Translator::Get('admin.settings_tabs.mail_desc'),
             ],
         ];
 
@@ -2509,6 +2538,7 @@ class AdminPage extends PageBase implements PageInterface
             $content->AddEscapedEntry('{forum_online_msg}', $this->forumData->forum_online_msg);
             $content->AddEntry('{forum_force_login}', $this->forumData->forum_force_login ? 'checked' : '');
             $content->AddEntry('{forum_credits}', $this->forumData->forum_credits ? 'checked' : '');
+            $content->AddEntry('{forum_locale_options}', $this->BuildLocaleOptions((string) ($this->forumData->forum_locale ?? 'en')));
         }
         elseif ($tab === 'avatars')
         {
@@ -2600,16 +2630,16 @@ class AdminPage extends PageBase implements PageInterface
     private function BuildAdminNav(): string
     {
         $sections = [
-            'home' => ['Dashboard', 'ti-home', ''],
-            'settings' => ['Settings', 'ti-settings', 'settings'],
-            'themes' => ['Themes', 'ti-palette', 'themes'],
-            'categories' => ['Categories', 'ti-category', 'categories'],
-            'forums' => ['Forums', 'ti-messages', 'forums'],
-            'prefixes' => ['Prefixes', 'ti-tag', 'prefixes'],
-            'users' => ['Users', 'ti-users', 'users'],
-            'bans' => ['Bans', 'ti-gavel', 'bans'],
-            'ranks' => ['Ranks', 'ti-shield', 'ranks'],
-            'audit' => ['Audit log', 'ti-history', 'audit'],
+            'home' => [Translator::Get('admin.nav.dashboard'), 'ti-home', ''],
+            'settings' => [Translator::Get('admin.nav.settings'), 'ti-settings', 'settings'],
+            'themes' => [Translator::Get('admin.nav.themes'), 'ti-palette', 'themes'],
+            'categories' => [Translator::Get('admin.nav.categories'), 'ti-category', 'categories'],
+            'forums' => [Translator::Get('admin.nav.forums'), 'ti-messages', 'forums'],
+            'prefixes' => [Translator::Get('admin.nav.prefixes'), 'ti-tag', 'prefixes'],
+            'users' => [Translator::Get('admin.nav.users'), 'ti-users', 'users'],
+            'bans' => [Translator::Get('admin.nav.bans'), 'ti-gavel', 'bans'],
+            'ranks' => [Translator::Get('admin.nav.ranks'), 'ti-shield', 'ranks'],
+            'audit' => [Translator::Get('admin.nav.audit'), 'ti-history', 'audit'],
         ];
 
         if (!SessionManager::HasPermission(Permissions::MANAGING_USERS))

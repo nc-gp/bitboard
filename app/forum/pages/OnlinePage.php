@@ -7,6 +7,7 @@ use App\Classes\PageBase;
 use App\Classes\Template;
 use App\Classes\AvatarUtils;
 use App\Classes\RelativeTime;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Interfaces\PageInterface;
@@ -26,9 +27,9 @@ class OnlinePage extends PageBase implements PageInterface
     {
         parent::__construct($db, $data);
         $this->UrlHandler();
-        $this->forumDesc = 'Members online';
-        $this->ogTitle = 'Members online - ' . $this->forumName;
-        $this->ogDescription = 'See which members are currently online.';
+        $this->forumDesc = Translator::Get('online.page_title');
+        $this->ogTitle = Translator::Get('online.og_title', ['forum' => $this->forumName]);
+        $this->ogDescription = Translator::Get('online.og_description');
     }
 
     private function UrlHandler(): void
@@ -94,11 +95,11 @@ class OnlinePage extends PageBase implements PageInterface
         $this->FetchOnline();
 
         $summary = $this->totalOnline === 1
-            ? '1 member is active in the last 15 minutes.'
-            : $this->totalOnline . ' members are active in the last 15 minutes.';
+            ? Translator::Get('online.summary_one')
+            : Translator::Get('online.summary_other', ['count' => $this->totalOnline]);
 
         if ($this->totalOnline <= 0)
-            $summary = 'No members have been active in the last 15 minutes.';
+            $summary = Translator::Get('online.summary_none');
 
         $paginationTemplate = new PaginationWidget(
             $this->page,

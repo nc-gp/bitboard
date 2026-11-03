@@ -6,6 +6,7 @@ use App\Classes\AvatarUtils;
 use App\Classes\Database;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UsernameUtils;
 
 use App\Forum\Controllers\ViewingController;
@@ -61,8 +62,8 @@ class ViewingWidget
 
         $noun = $type === 'forum' || $type === 'subforum' ? $type : 'thread';
         $label = $count === 1
-            ? '1 member viewing this ' . $noun
-            : $count . ' members viewing this ' . $noun;
+            ? Translator::Get('viewing.' . $noun . '_one')
+            : Translator::Get('viewing.' . $noun . '_other', ['count' => $count]);
 
         $template = new Template('viewing', 'viewing');
         $template->AddEscapedEntry('{viewing_label}', $label);

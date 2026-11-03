@@ -120,6 +120,7 @@ class Step_3 extends StepBase implements StepInterface
 				forum_online TINYINT(1) NOT NULL,
 				forum_online_msg VARCHAR(1024) NOT NULL,
 				forum_theme VARCHAR(64) NOT NULL,
+				forum_locale VARCHAR(8) NOT NULL DEFAULT \'en\',
 				forum_force_login TINYINT(1) NOT NULL,
 				forum_credits TINYINT(1) NOT NULL,
 				avatar_uploads TINYINT(1) NOT NULL DEFAULT 1,

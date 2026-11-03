@@ -1,32 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
 	<div class="bit-container">
 		<main id="login" class="banned-card">
 			<header>
 				<span class="banned-icon" aria-hidden="true"><i class="ti ti-gavel"></i></span>
-				<h1>Access suspended</h1>
-				<p>Your account cannot use the forum right now.</p>
+				<h1>{t:banned.heading}</h1>
+				<p>{t:banned.intro}</p>
 			</header>
 
 			<dl class="banned-details">
 				<div>
-					<dt>Reason</dt>
+					<dt>{t:banned.reason}</dt>
 					<dd>{reason}</dd>
 				</div>
 				<div>
-					<dt>Expires</dt>
+					<dt>{t:banned.expires}</dt>
 					<dd>{expiry}</dd>
 				</div>
 				<div>
-					<dt>Issued by</dt>
+					<dt>{t:banned.issued_by}</dt>
 					<dd>{issuer}</dd>
 				</div>
 			</dl>
 
-			<p class="banned-help">If you believe this is a mistake, contact the site staff.</p>
-			<a class="button" href="{logout_url}">Log out</a>
+			<p class="banned-help">{t:banned.help}</p>
+			<a class="button" href="{logout_url}">{t:banned.logout}</a>
 		</main>
 	</div>
 	{scripts}

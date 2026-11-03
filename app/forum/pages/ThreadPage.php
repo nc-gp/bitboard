@@ -6,6 +6,7 @@ use App\Classes\Database;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\AvatarUtils;
 use App\Classes\UsernameUtils;
 use App\Classes\RelativeTime;
@@ -123,7 +124,10 @@ class ThreadPage extends PageBase implements PageInterface
         $this->ogImage = AvatarUtils::GetPath($thread['author_avatar']);
 
         if ($this->ogDescription === '')
-            $this->ogDescription = 'Thread by ' . $thread['author_name'] . ' on ' . $this->forumName . '.';
+            $this->ogDescription = Translator::Get('thread.og_description', [
+                'author' => $thread['author_name'],
+                'forum' => $this->forumName,
+            ]);
 
         if ($requestedSlug !== $this->threadSlug)
             UrlManager::RedirectPermanent(UrlManager::ThreadUrl($this->threadID, $this->threadSlug, $this->threadPage));
@@ -166,7 +170,7 @@ class ThreadPage extends PageBase implements PageInterface
 
         $threadContentTemplate->AddEntry('{thread_prefix}', $threadPrefix);
         $threadContentTemplate->AddEscapedEntry('{thread_title}', $thread['thread_title']);
-        $threadContentTemplate->AddEscapedEntry('{thread_timestamp}', 'Published ' . RelativeTime::Format($thread['thread_timestamp']));
+        $threadContentTemplate->AddEscapedEntry('{thread_timestamp}', Translator::Get('thread.published') . ' ' . RelativeTime::Format($thread['thread_timestamp']));
         $threadContentTemplate->AddEscapedEntry('{thread_edited}', $this->EditedLabel($thread['thread_timestamp'], $thread['thread_edited_timestamp']));
         $threadContentTemplate->AddEntry('{thread_content}', MentionController::Link(
             $this->database,
@@ -194,7 +198,7 @@ class ThreadPage extends PageBase implements PageInterface
         {
             $editTemplate = new Template('thread', 'edit_link');
             $editTemplate->AddEscapedEntry('{edit_url}', $this->serverPath . 'edit?type=thread&id=' . $this->threadID);
-            $editTemplate->AddEscapedEntry('{label}', $canEditThread ? 'Edit' : 'Delete');
+            $editTemplate->AddEscapedEntry('{label}', $canEditThread ? Translator::Get('thread.edit') : Translator::Get('thread.delete'));
             $editTemplate->AddEscapedEntry('{icon}', $canEditThread ? 'ti-pencil' : 'ti-trash');
             $editTemplate->Replace();
             $threadEdit = $editTemplate->template;
@@ -214,7 +218,7 @@ class ThreadPage extends PageBase implements PageInterface
             $subscribeTemplate->AddEscapedEntry('{thread_id}', $this->threadID);
             $subscribeTemplate->AddEscapedEntry('{page}', $this->threadPage);
             $subscribeTemplate->AddEscapedEntry('{action}', $subscribed ? 'unsubscribe' : 'subscribe');
-            $subscribeTemplate->AddEscapedEntry('{label}', $subscribed ? 'Subscribed' : 'Subscribe');
+            $subscribeTemplate->AddEscapedEntry('{label}', $subscribed ? Translator::Get('thread.subscribed') : Translator::Get('thread.subscribe'));
             $subscribeTemplate->AddEscapedEntry('{icon}', $subscribed ? 'ti-bell-check' : 'ti-bell-plus');
             $subscribeTemplate->AddEscapedEntry('{state_class}', $subscribed ? ' is-active' : '');
             $subscribeTemplate->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
@@ -308,7 +312,7 @@ class ThreadPage extends PageBase implements PageInterface
             $postTemplate->AddEscapedEntry('{user_avatar_alt}', $post['username']);
             $postTemplate->AddEscapedEntry('{user_rank}', $post['rank_name']);
             $postTemplate->AddEntry('{user_stats}', $userStatsTemplate->template);
-            $postTemplate->AddEscapedEntry('{post_timestamp}', 'Published ' . RelativeTime::Format($post['post_timestamp']));
+            $postTemplate->AddEscapedEntry('{post_timestamp}', Translator::Get('thread.published') . ' ' . RelativeTime::Format($post['post_timestamp']));
             $postTemplate->AddEscapedEntry('{post_edited}', $this->EditedLabel($post['post_timestamp'], $post['post_edited_timestamp']));
             $postTemplate->AddEntry('{post_content}', MentionController::Link(
                 $this->database,
@@ -354,7 +358,7 @@ class ThreadPage extends PageBase implements PageInterface
             {
                 $editTemplate = new Template('thread', 'edit_link');
                 $editTemplate->AddEscapedEntry('{edit_url}', $this->serverPath . 'edit?type=post&id=' . $post['id']);
-                $editTemplate->AddEscapedEntry('{label}', $canEditPost ? 'Edit' : 'Delete');
+                $editTemplate->AddEscapedEntry('{label}', $canEditPost ? Translator::Get('thread.edit') : Translator::Get('thread.delete'));
                 $editTemplate->AddEscapedEntry('{icon}', $canEditPost ? 'ti-pencil' : 'ti-trash');
                 $editTemplate->Replace();
                 $postEdit = $editTemplate->template;
@@ -415,7 +419,7 @@ class ThreadPage extends PageBase implements PageInterface
         {
             $actions .= $this->BuildModerationAction(
                 $this->threadPinned ? 'unpin' : 'pin',
-                $this->threadPinned ? 'Unpin' : 'Pin',
+                $this->threadPinned ? Translator::Get('thread.unpin') : Translator::Get('thread.pin'),
                 'ti-pin'
             );
         }
@@ -424,7 +428,7 @@ class ThreadPage extends PageBase implements PageInterface
         {
             $actions .= $this->BuildModerationAction(
                 $this->threadClosed ? 'unlock' : 'lock',
-                $this->threadClosed ? 'Unlock' : 'Lock',
+                $this->threadClosed ? Translator::Get('thread.unlock') : Translator::Get('thread.lock'),
                 $this->threadClosed ? 'ti-lock-open' : 'ti-lock'
             );
         }
@@ -433,16 +437,16 @@ class ThreadPage extends PageBase implements PageInterface
         {
             $actions .= '<a class="thread-moderation-button" href="'
                 . $this->serverPath . 'move?thread=' . $this->threadID . '">'
-                . '<i class="ti ti-arrows-move" aria-hidden="true"></i> Move</a>';
+                . '<i class="ti ti-arrows-move" aria-hidden="true"></i> ' . Template::Escape(Translator::Get('thread.move')) . '</a>';
         }
 
         $status = '';
 
         if ($this->threadPinned)
-            $status .= '<span class="thread-moderation-status is-pinned"><i class="ti ti-pin" aria-hidden="true"></i> Pinned</span>';
+            $status .= '<span class="thread-moderation-status is-pinned"><i class="ti ti-pin" aria-hidden="true"></i> ' . Template::Escape(Translator::Get('thread.pinned')) . '</span>';
 
         if ($this->threadClosed)
-            $status .= '<span class="thread-moderation-status is-locked"><i class="ti ti-lock" aria-hidden="true"></i> Locked</span>';
+            $status .= '<span class="thread-moderation-status is-locked"><i class="ti ti-lock" aria-hidden="true"></i> ' . Template::Escape(Translator::Get('thread.locked')) . '</span>';
 
         $template = new Template('thread', 'moderation');
         $template->AddEntry('{status}', $status);
@@ -471,7 +475,7 @@ class ThreadPage extends PageBase implements PageInterface
         if (strtotime($editedAt) <= strtotime($createdAt))
             return '';
 
-        return ' · Edited ' . RelativeTime::Convert($editedAt);
+        return ' · ' . Translator::Get('thread.edited') . ' ' . RelativeTime::Convert($editedAt);
     }
 
     /**
@@ -572,8 +576,8 @@ class ThreadPage extends PageBase implements PageInterface
                 AttachmentController::Config($this->forumData)
             ));
             $replyTemplate->AddEscapedEntry('{hint}', $this->threadClosed
-                ? 'This thread is closed, but staff can still reply.'
-                : 'Post a reply without leaving this thread. Markdown supported.');
+                ? Translator::Get('thread.reply_hint_staff')
+                : Translator::Get('thread.reply_hint'));
             $replyTemplate->Replace();
             $this->replyArea = $replyTemplate->template;
         }

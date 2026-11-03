@@ -2,19 +2,19 @@
     <header class="admin-section-header">
         <span class="admin-section-icon"><i class="ti ti-history" aria-hidden="true"></i></span>
         <div>
-            <h2>Audit log</h2>
-            <p>Administrative and moderation actions, newest first.</p>
+            <h2>{t:admin.nav.audit}</h2>
+            <p>{t:admin.pages.audit_desc}</p>
         </div>
     </header>
 
     <form class="admin-audit-filter" method="get" action="{admin_url}/audit/page/1">
         <div class="admin-category-fields admin-audit-filter-fields">
             <label>
-                <span>Actor</span>
-                <input type="search" name="actor" maxlength="64" placeholder="Username" value="{actor}">
+                <span>{t:admin.pages.actor}</span>
+                <input type="search" name="actor" maxlength="64" placeholder="{t:auth.username}" value="{actor}">
             </label>
             <label>
-                <span>Action</span>
+                <span>{t:admin.pages.action}</span>
                 <select name="event">
                     {action_options}
                 </select>
@@ -22,8 +22,8 @@
         </div>
 
         <div class="admin-category-actions">
-            <a class="admin-user-reset" href="{admin_url}/audit/page/1">Reset</a>
-            <button type="submit">Apply filters</button>
+            <a class="admin-user-reset" href="{admin_url}/audit/page/1">{t:admin.common.reset}</a>
+            <button type="submit">{t:admin.pages.apply_filters}</button>
         </div>
     </form>
 
@@ -34,19 +34,19 @@
     <div class="admin-audit-tools">
         <a class="admin-audit-export" href="{export_url}">
             <i class="ti ti-download" aria-hidden="true"></i>
-            Export CSV
+            {t:admin.pages.export_csv}
         </a>
 
         <form class="admin-audit-prune" method="post" action="{admin_url}/audit"
-            data-confirm="Delete audit entries older than this retention period? This cannot be undone.">
+            data-confirm="{t:admin.pages.prune_confirm}">
             <input type="hidden" name="csrf_token" value="{csrf_token}">
             <input type="hidden" name="action" value="prune">
             <label>
-                Delete entries older than
-                <input type="number" name="days" min="1" max="3650" step="1" value="90" aria-label="Retention days">
-                days
+                {t:admin.pages.delete_older}
+                <input type="number" name="days" min="1" max="3650" step="1" value="90" aria-label="{t:admin.pages.days}">
+                {t:admin.pages.days}
             </label>
-            <button type="submit">Prune</button>
+            <button type="submit">{t:admin.pages.prune}</button>
         </form>
     </div>
 
@@ -54,11 +54,11 @@
         <table class="admin-audit-table">
             <thead>
                 <tr>
-                    <th>When</th>
-                    <th>Actor</th>
-                    <th>Action</th>
-                    <th>Details</th>
-                    <th>IP</th>
+                    <th>{t:admin.pages.when}</th>
+                    <th>{t:admin.pages.actor}</th>
+                    <th>{t:admin.pages.action}</th>
+                    <th>{t:admin.pages.details}</th>
+                    <th>{t:admin.pages.ip}</th>
                 </tr>
             </thead>
             <tbody>

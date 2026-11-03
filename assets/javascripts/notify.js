@@ -18,14 +18,14 @@ const toast = (message, duration = 5, rgb = '255, 53, 53') => {
         : '255,53,53';
 
     let type = 'error';
-    let title = 'Error';
+    let title = (window.BB_I18N && window.BB_I18N.error) || 'Error';
 
     if (color === '53,255,53') {
         type = 'success';
-        title = 'Success';
+        title = (window.BB_I18N && window.BB_I18N.success) || 'Success';
     } else if (color === '180,180,53') {
         type = 'warn';
-        title = 'Working';
+        title = (window.BB_I18N && window.BB_I18N.working) || 'Working';
     }
 
     spell_alert.Cast({

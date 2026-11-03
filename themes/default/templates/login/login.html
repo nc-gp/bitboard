@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 
 <body>
     <div class="bit-container">
         <main id="login">
             <header>
-                <h1>Login to {forum_name}</h1>
+                <h1>{login_title}</h1>
                 {register_prompt}
                 <p>
-                    <a href="{forgot_url}">Forgot password?</a>
+                    <a href="{forgot_url}">{t:auth.forgot_password}</a>
                 </p>
             </header>
             <form action="./login/process" method="post">
                 <input type="hidden" name="csrf_token" value="{csrf_token}">
-                <input type="text" name="username" placeholder="Username / Email" aria-label="Username / Email"
+                <input type="text" name="username" placeholder="{t:auth.username_email}" aria-label="{t:auth.username_email}"
                     maxlength="64" required="">
-                <input type="password" name="password" placeholder="Password" aria-label="Password" required="">
-                <button type="submit">Login</button>
+                <input type="password" name="password" placeholder="{t:auth.password}" aria-label="{t:auth.password}" required="">
+                <button type="submit">{t:auth.login_submit}</button>
             </form>
         </main>
     </div>

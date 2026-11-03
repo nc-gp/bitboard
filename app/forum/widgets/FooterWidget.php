@@ -3,6 +3,8 @@
 namespace App\Forum\Widgets;
 
 use App\Classes\Template;
+use App\Classes\Translator;
+use App\Classes\UrlManager;
 
 /**
  * The FooterWidget class provides methods for rendering a footer section using a template.
@@ -19,11 +21,40 @@ class FooterWidget
     public function __construct(bool $showCredits = true)
     {
         $this->template = new Template('footer', 'footer');
+        $this->template->AddEntry('{language}', $this->BuildLanguageSwitcher());
 
         if ($showCredits)
-            $this->template->template .= '<div id="bb-foot">Powered by BitBoard</div>';
+            $this->template->template .= '<div id="bb-foot">' . Template::Escape(Translator::Get('common.powered_by')) . '</div>';
 
+        $this->template->Replace();
         $this->template = $this->template->template;
+    }
+
+    /**
+     * Build the footer language switcher from available locale files.
+     */
+    private function BuildLanguageSwitcher(): string
+    {
+        $items = '';
+        $current = Translator::Locale();
+
+        foreach (Translator::AvailableLocales() as $code => $label)
+        {
+            $item = new Template('footer', 'language_item');
+            $item->AddEscapedEntry('{url}', UrlManager::GetPath() . 'locale/' . rawurlencode($code));
+            $item->AddEscapedEntry('{code}', $code);
+            $item->AddEscapedEntry('{label}', $label);
+            $item->AddEscapedEntry('{active_class}', $code === $current ? ' is-active' : '');
+            $item->AddEntry('{aria_current}', $code === $current ? ' aria-current="true"' : '');
+            $item->Replace();
+            $items .= $item->template;
+        }
+
+        $template = new Template('footer', 'language');
+        $template->AddEntry('{items}', $items);
+        $template->Replace();
+
+        return $template->template;
     }
 }
 

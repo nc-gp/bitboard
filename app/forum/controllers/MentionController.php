@@ -10,6 +10,7 @@ use DOMText;
 use DOMXPath;
 
 use App\Classes\Database;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 /**
@@ -164,7 +165,7 @@ class MentionController
             if (count($accounts) <= 0)
                 return;
 
-            $message = $actorName . ' mentioned you in “' . $threadTitle . '”';
+            $message = '';
             $seen = [];
 
             foreach ($accounts as $account)
@@ -175,6 +176,10 @@ class MentionController
                     continue;
 
                 $seen[$userID] = true;
+                $message = Translator::GetFor(NotificationController::LocaleFor($db, $userID), 'notifications.mention', [
+                    'actor' => $actorName,
+                    'title' => $threadTitle,
+                ]);
 
                 NotificationController::Create(
                     $db,

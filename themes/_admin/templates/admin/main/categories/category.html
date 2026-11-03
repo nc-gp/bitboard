@@ -2,7 +2,7 @@
     <div class="admin-category-head">
         <span class="admin-category-icon">{icon_preview}</span>
         <strong>{category_name}</strong>
-        <span class="admin-category-count">{forum_count} forums</span>
+        <span class="admin-category-count">{forum_count} {t:admin.categories.forums}</span>
     </div>
 
     <form id="edit-category-{category_id}" class="admin-category-form" method="post" action="{admin_url}/categories">
@@ -12,19 +12,19 @@
 
         <div class="admin-category-fields">
             <label>
-                <span>Name</span>
+                <span>{t:admin.common.name}</span>
                 <input type="text" name="category_name" maxlength="128" required value="{category_name}">
             </label>
             <label>
-                <span>Description</span>
+                <span>{t:admin.common.description}</span>
                 <input type="text" name="category_desc" maxlength="256" value="{category_desc}">
             </label>
             <label>
-                <span>Icon</span>
+                <span>{t:admin.common.icon}</span>
                 <input type="text" name="category_icon" maxlength="64" placeholder="world" value="{category_icon}">
             </label>
             <label>
-                <span>Position</span>
+                <span>{t:admin.common.position}</span>
                 <input type="number" name="category_position" min="0" step="1" value="{category_position}">
             </label>
         </div>
@@ -37,7 +37,7 @@
     </form>
 
     <div class="admin-category-actions">
-        <button type="submit" form="edit-category-{category_id}">Save</button>
-        <button type="submit" form="delete-category-{category_id}" class="danger-button">Delete</button>
+        <button type="submit" form="edit-category-{category_id}">{t:admin.common.save}</button>
+        <button type="submit" form="delete-category-{category_id}" class="danger-button">{t:admin.common.delete}</button>
     </div>
 </section>

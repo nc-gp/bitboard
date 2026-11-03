@@ -7,6 +7,7 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 use App\Forum\Controllers\ForumSubscriptionController;
@@ -28,7 +29,7 @@ class WatchPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Watch forum';
+        $this->forumDesc = Translator::Get('forum.watch_forum');
         $this->UrlHandler();
     }
 
@@ -36,7 +37,7 @@ class WatchPage extends PageBase implements PageInterface
     {
         http_response_code(403);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Forbidden';
+        echo Translator::Get('errors.forbidden');
         exit;
     }
 

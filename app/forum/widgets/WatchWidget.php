@@ -5,6 +5,7 @@ namespace App\Forum\Widgets;
 use App\Classes\Database;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 
 use App\Forum\Controllers\ForumSubscriptionController;
 
@@ -39,7 +40,9 @@ class WatchWidget
         $template->AddEscapedEntry('{subforum_id}', $subforumID);
         $template->AddEscapedEntry('{page}', $page);
         $template->AddEscapedEntry('{action}', $watching ? 'unsubscribe' : 'subscribe');
-        $template->AddEscapedEntry('{label}', $watching ? 'Watching' : 'Watch ' . $type);
+        $template->AddEscapedEntry('{label}', $watching
+            ? Translator::Get('forum.watching')
+            : Translator::Get($type === 'subforum' ? 'forum.watch_subforum' : 'forum.watch_forum'));
         $template->AddEscapedEntry('{icon}', $watching ? 'bell-check' : 'bell-plus');
         $template->AddEscapedEntry('{state_class}', $watching ? ' is-active' : '');
         $template->Replace();

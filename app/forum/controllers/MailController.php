@@ -4,6 +4,7 @@ namespace App\Forum\Controllers;
 
 use App\Classes\Database;
 use App\Classes\EmailUtils;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 /**
@@ -50,13 +51,17 @@ class MailController
 
         $link = UrlManager::GetPath() . 'activate/' . $token;
         $forumName = (string) ($forumData->forum_name ?? 'BitBoard');
+        $locale = self::RecipientLocale($forumData, $account);
 
-        $body = "Hello " . $account['username'] . ",\r\n\r\n"
-            . "Welcome to " . $forumName . ". Activate your account by opening this link:\r\n\r\n"
-            . $link . "\r\n\r\n"
-            . "This link expires in 48 hours. If you did not create this account, you can ignore this email.\r\n";
+        $body = Translator::GetFor($locale, 'email.activation_body', [
+            'username' => (string) $account['username'],
+            'forum' => $forumName,
+            'link' => $link,
+        ]);
 
-        return self::Send($forumData, (string) $account['email'], 'Activate your ' . $forumName . ' account', $body);
+        $subject = Translator::GetFor($locale, 'email.activation_subject', ['forum' => $forumName]);
+
+        return self::Send($forumData, (string) $account['email'], $subject, $body);
     }
 
     public static function SendPasswordReset(Database $db, object $forumData, array $account): bool
@@ -68,13 +73,30 @@ class MailController
 
         $link = UrlManager::GetPath() . 'reset/' . $token;
         $forumName = (string) ($forumData->forum_name ?? 'BitBoard');
+        $locale = self::RecipientLocale($forumData, $account);
 
-        $body = "Hello " . $account['username'] . ",\r\n\r\n"
-            . "A password reset was requested for your " . $forumName . " account. Open this link to choose a new password:\r\n\r\n"
-            . $link . "\r\n\r\n"
-            . "This link expires in 1 hour. If you did not request it, you can ignore this email.\r\n";
+        $body = Translator::GetFor($locale, 'email.reset_body', [
+            'username' => (string) $account['username'],
+            'forum' => $forumName,
+            'link' => $link,
+        ]);
 
-        return self::Send($forumData, (string) $account['email'], 'Reset your ' . $forumName . ' password', $body);
+        $subject = Translator::GetFor($locale, 'email.reset_subject', ['forum' => $forumName]);
+
+        return self::Send($forumData, (string) $account['email'], $subject, $body);
+    }
+
+    /**
+     * Resolve the language used for a member's email.
+     */
+    private static function RecipientLocale(object $forumData, array $account): string
+    {
+        $locale = (string) ($account['locale'] ?? '');
+
+        if ($locale === '')
+            $locale = (string) ($forumData->forum_locale ?? 'en');
+
+        return Translator::Normalize($locale);
     }
 
     public static function FindToken(Database $db, string $token, string $purpose): array

@@ -8,6 +8,7 @@ use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 use App\Forum\Controllers\SubscriptionController;
@@ -27,7 +28,7 @@ class SubscribePage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Subscribe';
+        $this->forumDesc = Translator::Get('thread.subscribe');
         $this->UrlHandler();
     }
 
@@ -35,7 +36,7 @@ class SubscribePage extends PageBase implements PageInterface
     {
         http_response_code(403);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Forbidden';
+        echo Translator::Get('errors.forbidden');
         exit;
     }
 

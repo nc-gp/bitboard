@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
 	<div class="bit-container">
@@ -9,10 +9,10 @@
 			<div id="online-page">
 				<div id="online-header">
 					<div>
-						<h1><i class="ti ti-users"></i> Members online</h1>
+						<h1><i class="ti ti-users"></i> {t:online.heading}</h1>
 						<p>{summary}</p>
 					</div>
-					<a href="{server_url}members/page/1" class="online-members-link">Browse all members</a>
+					<a href="{server_url}members/page/1" class="online-members-link">{t:online.browse_all}</a>
 				</div>
 
 				<div id="online-grid">

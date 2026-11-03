@@ -1,28 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body class="admin-page">
-	<a class="skip-link" href="#admin-main">Skip to admin content</a>
+	<a class="skip-link" href="#admin-main">{t:admin.skip}</a>
 
 	<div id="admin-shell">
 		<header class="admin-topbar">
-			<a class="admin-brand" href="{admin_url}" aria-label="BitBoard admin dashboard">
+			<a class="admin-brand" href="{admin_url}" aria-label="{t:admin.dashboard_aria}">
 				<span class="admin-brand-mark"><i class="ti ti-shield-half-filled" aria-hidden="true"></i></span>
 				<span class="admin-brand-copy">
 					<strong>BitBoard</strong>
-					<small>Admin</small>
+					<small>{t:admin.brand}</small>
 				</span>
 			</a>
 
-			<nav class="admin-topbar-actions" aria-label="Admin account">
-				<span class="admin-signed-in">Signed in as <strong>{admin_username}</strong></span>
+			<nav class="admin-topbar-actions" aria-label="{t:admin.account}">
+				<span class="admin-signed-in">{t:admin.signed_in_as} <strong>{admin_username}</strong></span>
 				<a class="admin-topbar-link" href="{server_url}">
 					<i class="ti ti-external-link" aria-hidden="true"></i>
-					<span>View forum</span>
+					<span>{t:admin.view_forum}</span>
 				</a>
 				<a class="admin-topbar-link" href="{server_url}logout">
 					<i class="ti ti-logout" aria-hidden="true"></i>
-					<span>Log out</span>
+					<span>{t:admin.log_out}</span>
 				</a>
 			</nav>
 		</header>
@@ -38,7 +38,7 @@
 		</div>
 
 		<footer class="admin-footer">
-			<span>BitBoard administration</span>
+			<span>{t:admin.footer}</span>
 		</footer>
 	</div>
 

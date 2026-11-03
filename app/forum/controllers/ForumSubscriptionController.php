@@ -5,6 +5,7 @@ namespace App\Forum\Controllers;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Translator;
 
 /**
  * Forum/subforum watch subscriptions and new-thread notifications.
@@ -81,10 +82,16 @@ class ForumSubscriptionController
             if ($subforumName !== '')
                 $location .= ' / ' . $subforumName;
 
-            $message = $actorName . ' started “' . $threadTitle . '” in ' . $location;
+            $message = '';
 
             foreach ($rows as $row)
             {
+                $message = Translator::GetFor(NotificationController::LocaleFor($db, (int) $row['user_id']), 'notifications.forum_thread', [
+                    'actor' => $actorName,
+                    'title' => $threadTitle,
+                    'location' => $location,
+                ]);
+
                 NotificationController::Create(
                     $db,
                     (int) $row['user_id'],

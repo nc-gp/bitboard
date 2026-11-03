@@ -1,28 +1,27 @@
 <form id="settingsForm" method="post" action="{admin_url}/settings/mail">
     <input type="hidden" name="csrf_token" value="{csrf_token}">
 
-    <label for="settings-mail-transport">Transport</label>
+    <label for="settings-mail-transport">{t:admin.settings.mail_transport}</label>
     <select id="settings-mail-transport" name="mail_transport" aria-describedby="settings-mail-transport-hint">
         {mail_transport_options}
     </select>
     <p id="settings-mail-transport-hint" class="admin-field-hint">
-        The log transport writes messages to <code>app/storage/mail/</code> and is useful during development.
-        PHP mail() requires a valid From address and a configured mail server.
+        {t:admin.settings.mail_transport_hint}
     </p>
 
-    <label for="settings-mail-name">From name</label>
+    <label for="settings-mail-name">{t:admin.settings.mail_from_name}</label>
     <input type="text" id="settings-mail-name" name="mail_from_name" maxlength="64" value="{mail_from_name}"
         aria-describedby="settings-mail-name-hint">
-    <p id="settings-mail-name-hint" class="admin-field-hint">Display name used in the From header.</p>
+    <p id="settings-mail-name-hint" class="admin-field-hint">{t:admin.settings.mail_from_name_hint}</p>
 
-    <label for="settings-mail-email">From address</label>
+    <label for="settings-mail-email">{t:admin.settings.mail_from_email}</label>
     <input type="email" id="settings-mail-email" name="mail_from_email" maxlength="128" value="{mail_from_email}"
         aria-describedby="settings-mail-email-hint">
     <p id="settings-mail-email-hint" class="admin-field-hint">
-        Required for the PHP mail() transport. Leave empty while using the log transport.
+        {t:admin.settings.mail_from_email_hint}
     </p>
 </form>
-<button id="settings">Update mail settings</button>
+<button id="settings">{t:admin.settings.update_mail}</button>
 
 <script>
     window.onload = () => {
@@ -35,7 +34,7 @@
                 formObject[key] = value;
             });
 
-            toast('Trying to update..', 2, '180, 180, 53');
+            toast((window.BB_I18N && window.BB_I18N.tryingUpdate) || 'Trying to update..', 2, '180, 180, 53');
             req('POST', '{server_url}api/mail', JSON.stringify(formObject), (msg, data) => {
                 if(msg !== null) {
                     toast(msg);
@@ -47,10 +46,10 @@
                         let d = JSON.parse(data);
                         toast(d.data.message, 5, '53, 255, 53');
                     } else {
-                        toast('Data is null');
+                        toast((window.BB_I18N && window.BB_I18N.dataNull) || 'Data is null');
                     }
                 } catch (error) {
-                    toast('Error parsing JSON data: ' + error.message);
+                    toast(((window.BB_I18N && window.BB_I18N.parseError) || 'Error parsing JSON data: ') + error.message);
                 }
             });
         });

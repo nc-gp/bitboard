@@ -7,6 +7,7 @@ use App\Classes\EmailUtils;
 use App\Classes\PageBase;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\MailController;
 use App\Forum\Widgets\NotifyWidget;
@@ -19,7 +20,7 @@ class ForgotPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Password reset';
+        $this->forumDesc = Translator::Get('auth.forgot_title');
         $this->UrlHandler();
     }
 
@@ -35,12 +36,12 @@ class ForgotPage extends PageBase implements PageInterface
             return;
 
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
-            $this->Fail('Invalid request. Please try again.');
+            $this->Fail(Translator::Get('auth.invalid_request'));
 
         $email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
-            $this->Fail('Please enter a valid email address.');
+            $this->Fail(Translator::Get('auth.invalid_email'));
 
         $account = $this->database->Query('SELECT * FROM bit_accounts WHERE email = ? LIMIT 1', $email)->FetchArray();
 
@@ -54,7 +55,7 @@ class ForgotPage extends PageBase implements PageInterface
 
         SessionManager::AddInformation(
             'forgot',
-            'If that email address is registered, a recovery message has been sent.',
+            Translator::Get('auth.forgot_success'),
             true,
             '53, 255, 53'
         );

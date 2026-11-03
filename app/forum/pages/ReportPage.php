@@ -11,6 +11,7 @@ use App\Classes\Permissions;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 use App\Forum\Controllers\ContentController;
@@ -43,7 +44,7 @@ class ReportPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Report content';
+        $this->forumDesc = Translator::Get('report.page_title');
         $this->UrlHandler();
     }
 
@@ -77,7 +78,7 @@ class ReportPage extends PageBase implements PageInterface
         if (SessionManager::IsLogged() && (int) $_SESSION['bitboard_user']->id === $this->authorID)
         {
             $this->blocked = true;
-            $this->notice = 'You cannot report your own content.';
+            $this->notice = Translator::Get('report.own_content');
             return;
         }
 
@@ -87,7 +88,7 @@ class ReportPage extends PageBase implements PageInterface
         if (ReportController::HasOpenReport($this->database, $userID, $this->threadID, $postID))
         {
             $this->blocked = true;
-            $this->notice = 'You have already reported this content. Forum staff will review it.';
+            $this->notice = Translator::Get('report.already_reported');
             return;
         }
 
@@ -157,7 +158,7 @@ class ReportPage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->error = 'Invalid request. Please try again.';
+            $this->error = Translator::Get('reports.invalid_request');
             return;
         }
 
@@ -166,13 +167,13 @@ class ReportPage extends PageBase implements PageInterface
 
         if (!array_key_exists($this->reason, ReportController::REASONS))
         {
-            $this->error = 'Please choose a reason for the report.';
+            $this->error = Translator::Get('report.reason_required');
             return;
         }
 
         if (mb_strlen($this->details) > self::MAX_DETAILS)
         {
-            $this->error = 'Details must be 1000 characters or fewer.';
+            $this->error = Translator::Get('report.details_too_long');
             return;
         }
 
@@ -192,19 +193,19 @@ class ReportPage extends PageBase implements PageInterface
         catch (Throwable $e)
         {
             error_log('BitBoard report creation failed: ' . $e->getMessage());
-            $this->error = 'Unable to submit this report. Please try again.';
+            $this->error = Translator::Get('report.failed');
         }
     }
 
     private function BuildReasonOptions(): string
     {
-        $options = '<option value="">Choose a reason…</option>';
+        $options = '<option value="">' . Template::Escape(Translator::Get('report.choose_reason')) . '</option>';
 
         foreach (ReportController::REASONS as $value => $label)
         {
             $options .= '<option value="' . Template::Escape($value) . '"'
                 . ($this->reason === $value ? ' selected' : '') . '>'
-                . Template::Escape($label) . '</option>';
+                . Template::Escape(Translator::Get('reports.reason_' . $value)) . '</option>';
         }
 
         return $options;
@@ -228,12 +229,12 @@ class ReportPage extends PageBase implements PageInterface
         {
             $template = new Template('report', 'notice');
             $template->AddEscapedEntry('{icon}', $this->success ? 'ti-flag-check' : 'ti-info-circle');
-            $template->AddEscapedEntry('{title}', $this->success ? 'Report submitted' : 'Report not submitted');
+            $template->AddEscapedEntry('{title}', $this->success ? Translator::Get('report.submitted_title') : Translator::Get('report.not_submitted_title'));
             $template->AddEscapedEntry('{message}', $this->success
-                ? 'Thank you. Forum staff will review this report.'
+                ? Translator::Get('report.submitted_message')
                 : $this->notice);
             $template->AddEscapedEntry('{back_url}', $this->cancelUrl);
-            $template->AddEscapedEntry('{back_label}', 'Back to thread');
+            $template->AddEscapedEntry('{back_label}', Translator::Get('report.back_to_thread'));
             $template->Replace();
 
             return $template->template;
@@ -254,10 +255,10 @@ class ReportPage extends PageBase implements PageInterface
     public function Do(): void
     {
         $this->template = new Template('report', 'report');
-        $this->template->AddEscapedEntry('{heading}', 'Report content');
+        $this->template->AddEscapedEntry('{heading}', Translator::Get('report.heading'));
         $this->template->AddEscapedEntry('{subheading}', $this->type === 'thread'
-            ? 'Reporting “' . $this->threadTitle . '”'
-            : 'Reporting a reply in “' . $this->threadTitle . '”');
+            ? Translator::Get('report.subheading_thread', ['title' => $this->threadTitle])
+            : Translator::Get('report.subheading_post', ['title' => $this->threadTitle]));
         $this->template->AddEntry('{error}', $this->BuildError());
         $this->template->AddEntry('{content}', $this->BuildContent());
 

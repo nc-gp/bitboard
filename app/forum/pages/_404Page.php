@@ -5,6 +5,7 @@ namespace App\Forum\Pages;
 use App\Classes\PageBase;
 use App\Classes\Database;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Interfaces\PageInterface;
 
 class _404Page extends PageBase implements PageInterface
@@ -12,7 +13,7 @@ class _404Page extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Bit has not been found!';
+        $this->forumDesc = Translator::Get('errors.not_found');
     }
 
     public function Do()

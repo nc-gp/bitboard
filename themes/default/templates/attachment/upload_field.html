@@ -1,9 +1,9 @@
 <div class="attachment-upload">
     <label for="{id}">
-        <span>Attachments</span>
-        <input id="{id}" type="file" name="attachments[]" accept="{accept}" aria-label="Attachments" multiple>
+        <span>{t:attachments.label}</span>
+        <input id="{id}" type="file" name="attachments[]" accept="{accept}" aria-label="{t:attachments.aria}" multiple>
     </label>
     <p class="attachment-hint">
-        Up to {max_files} files, {max_size} each. Allowed: {extensions}.
+        {t:attachments.hint}
     </p>
 </div>

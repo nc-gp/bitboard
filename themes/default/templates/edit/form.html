@@ -7,22 +7,22 @@
     {title_field}
     {prefix_field}
 
-    <label for="edit-content">Message</label>
+    <label for="edit-content">{t:post.message}</label>
     <div class="bb-editor" data-editor data-draft-key="{draft_key}" data-preview-url="{server_url}preview">
         {editor_toolbar}
         <textarea id="edit-content" name="content" maxlength="4000" required>{content}</textarea>
     </div>
     <p class="post-hint">
-        Markdown is supported: <strong>**bold**</strong>, <em>*italic*</em>, <code>`code`</code>,
-        <code>&gt;</code> quotes, lists, links, and images. Raw HTML is shown as text.
-        Use <code>@username</code> to mention a member.
+        {t:post.markdown_supported} <strong>**bold**</strong>, <em>*italic*</em>, <code>`code`</code>,
+        <code>&gt;</code> {t:post.markdown_rest}
+        {t:post.markdown_mention}
     </p>
 
     {existing_attachments}
     {attachments_field}
 
     <div class="post-actions">
-        <button type="submit">Save changes</button>
-        <a href="{cancel_url}" class="post-cancel">Cancel</a>
+        <button type="submit">{t:common.save_changes}</button>
+        <a href="{cancel_url}" class="post-cancel">{t:common.cancel}</a>
     </div>
 </form>

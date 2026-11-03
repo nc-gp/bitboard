@@ -404,8 +404,21 @@ Items marked **good first issue** are small and self-contained.
 - [x] Shared empty and error states for index categories, forum/subforum threads, members, online,
   profile activity, and a themed 500 page. Normal forms now show a busy state while submitting.
 - [ ] Audit remaining admin and edge-case pages for dedicated loading, empty, and error coverage.
-- [ ] i18n/locale files, timezone-aware dates, and RTL support.
-- [ ] Replace hardcoded English strings in pages/widgets/templates.
+- [x] Add English/Polish locale files, a dependency-free translator, `{t:key}` template support,
+  `{locale}`/`{direction}` document attributes, member and site locale storage, account and footer
+  language switchers, and locale-aware activation/password-reset emails.
+- [x] Translate shared chrome, authentication pages, account settings, the admin shell, admin
+  navigation, dashboard, settings forms, categories, forums, prefixes, users, bans, themes, and
+  audit controls.
+- [x] Translate forum index, forum/subforum/thread listings, thread view, quick reply, posting and
+  editing, attachments, reactions, profiles, members, online, search, reports, moves, bans, error
+  pages, and notification creation.
+- [x] Add locale-aware relative time and date formatting, including month names and 12/24-hour
+  clocks.
+- [x] Expose translations to vanilla JavaScript as `window.BB_I18N` and use them for editor drafts,
+  preview controls, quick reply, multi-quote, notifications, confirmation modals, and toast titles.
+- [ ] Translate remaining admin row/form labels, stored audit detail text, and custom theme strings.
+- [ ] Add RTL layout support.
 
 ---
 

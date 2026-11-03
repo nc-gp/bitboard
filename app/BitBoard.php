@@ -11,6 +11,7 @@ use App\Classes\Migrator;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\BanController;
 use App\Forum\Controllers\ThemeController;
@@ -51,8 +52,29 @@ class BitBoard
 
 		define('BB_THEME', ThemeController::ResolveTheme($this->database, (string) $this->data->forum_theme));
 
+		$this->InitLocale();
+
 		$this->Do();
 		$this->database->Close();
+	}
+
+	/**
+	 * Resolve the request locale: member preference, guest cookie, site default.
+	 */
+	private function InitLocale(): void
+	{
+		$locale = '';
+
+		if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
+			$locale = (string) ($_SESSION['bitboard_user']->locale ?? '');
+
+		if ($locale === '' && !SessionManager::IsLogged() && isset($_COOKIE[Translator::COOKIE]) && is_string($_COOKIE[Translator::COOKIE]))
+			$locale = trim($_COOKIE[Translator::COOKIE]);
+
+		if ($locale === '')
+			$locale = (string) ($this->data->forum_locale ?? 'en');
+
+		Translator::Init($locale, 'en');
 	}
 
 	private function Do()
@@ -66,7 +88,7 @@ class BitBoard
 		{
 			$canBypassOffline = SessionManager::IsStaff()
 				|| SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED);
-			$publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset'], true);
+			$publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true);
 
 			if((count($SplitedURL) > 1 || empty($SplitedURL)) && !$canBypassOffline && !$publicAuthRoute)
 				UrlManager::Redirect(UrlManager::GetPath() . 'offline');
@@ -108,7 +130,7 @@ class BitBoard
 
 		if($this->data->forum_force_login && !SessionManager::IsLogged())
 		{
-			if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset'], true))
+			if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true))
 				UrlManager::Redirect(UrlManager::GetPath() . 'login');
 		}
 

@@ -6,6 +6,7 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 
 class Settings
@@ -24,6 +25,15 @@ class Settings
         $forumForceLogin = $this->ReadBoolean($data, 'forum_force_login', 'Force-login flag');
         $forumCredits = $this->ReadBoolean($data, 'forum_credits', 'Credits flag');
 
+        $existing = $db->Query("SELECT forum_locale FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+        $defaultLocale = (string) ($existing['forum_locale'] ?? 'en');
+        $forumLocale = array_key_exists('forum_locale', $data) && is_string($data['forum_locale'])
+            ? trim($data['forum_locale'])
+            : $defaultLocale;
+
+        if (!Translator::Exists($forumLocale))
+            $this->errors['forum_locale'] = 'Unsupported language.';
+
         if(!empty($this->errors))
         {
             $this->code = ApiCodes::BAD_REQUEST;
@@ -32,13 +42,14 @@ class Settings
         }
 
         $db->Query(
-            "UPDATE bit_settings SET forum_name = ?, forum_description = ?, forum_online_msg = ?, forum_online = ?, forum_force_login = ?, forum_credits = ? WHERE settings_key = 'core'",
+            "UPDATE bit_settings SET forum_name = ?, forum_description = ?, forum_online_msg = ?, forum_online = ?, forum_force_login = ?, forum_credits = ?, forum_locale = ? WHERE settings_key = 'core'",
             $forumName,
             $forumDesc,
             $forumOnlineMsg,
             $forumOnline,
             $forumForceLogin,
-            $forumCredits
+            $forumCredits,
+            $forumLocale
         );
 
         AuditController::Log(

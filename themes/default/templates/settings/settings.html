@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
 	<div class="bit-container">
@@ -12,33 +12,37 @@
 						<img src="{avatar}" alt="" aria-hidden="true">
 					</div>
 					<div class="settings-hero-copy">
-						<span class="settings-kicker">Account settings</span>
-						<h1>Your account, in one place</h1>
-						<p>Signed in as <strong>{username}</strong></p>
+						<span class="settings-kicker">{t:settings.kicker}</span>
+						<h1>{t:settings.hero_title}</h1>
+						<p>{t:settings.signed_in_as} <strong>{username}</strong></p>
 					</div>
 				</header>
 
 				<div class="settings-layout">
 					<aside class="settings-sidebar">
-						<nav class="settings-nav" aria-label="Settings sections">
+						<nav class="settings-nav" aria-label="{t:settings.sections}">
 							<a href="#settings-profile">
 								<i class="ti ti-user-circle" aria-hidden="true"></i>
-								<span>Profile</span>
+								<span>{t:settings.profile}</span>
 							</a>
 							<a href="#settings-account">
 								<i class="ti ti-mail" aria-hidden="true"></i>
-								<span>Email</span>
+								<span>{t:settings.email}</span>
+							</a>
+							<a href="#settings-language">
+								<i class="ti ti-language" aria-hidden="true"></i>
+								<span>{t:settings.language}</span>
 							</a>
 							<a href="#settings-security">
 								<i class="ti ti-lock" aria-hidden="true"></i>
-								<span>Password</span>
+								<span>{t:settings.password}</span>
 							</a>
 							<a class="is-danger" href="#settings-danger">
 								<i class="ti ti-alert-triangle" aria-hidden="true"></i>
-								<span>Delete account</span>
+								<span>{t:settings.delete_account}</span>
 							</a>
 						</nav>
-						<p class="settings-sidebar-note">Profile, email, and password changes save together.</p>
+						<p class="settings-sidebar-note">{t:settings.sidebar_note}</p>
 					</aside>
 
 					<div class="settings-main">
@@ -49,32 +53,32 @@
 								<header class="settings-card-head">
 									<span class="settings-card-icon"><i class="ti ti-user-circle" aria-hidden="true"></i></span>
 									<div>
-										<h2 id="settings-profile-heading">Profile</h2>
-										<p>Choose how you appear to other members.</p>
+										<h2 id="settings-profile-heading">{t:settings.profile}</h2>
+										<p>{t:settings.profile_desc}</p>
 									</div>
 								</header>
 
 								<div class="settings-avatar">
-									<img src="{avatar}" alt="Current avatar">
+									<img src="{avatar}" alt="{t:settings.current_avatar}">
 									<div class="settings-avatar-fields">
-										<span class="settings-avatar-label">Profile photo</span>
+										<span class="settings-avatar-label">{t:settings.profile_photo}</span>
 										{avatar_upload_controls}
 										{avatar_remove}
 									</div>
 								</div>
 
 								<div class="settings-field">
-									<label for="settings-bio">Bio</label>
+									<label for="settings-bio">{t:settings.bio}</label>
 									<textarea id="settings-bio" name="bio" maxlength="1000" rows="4"
-										placeholder="Tell the community a little about yourself.">{bio}</textarea>
-									<p class="settings-hint">Shown on your public profile. Up to 1000 characters.</p>
+										placeholder="{t:settings.bio_placeholder}">{bio}</textarea>
+									<p class="settings-hint">{t:settings.bio_hint}</p>
 								</div>
 
 								<div class="settings-field">
-									<label for="settings-signature">Signature</label>
+									<label for="settings-signature">{t:settings.signature}</label>
 									<textarea id="settings-signature" name="signature" maxlength="500" rows="3"
-										placeholder="Shown below your forum posts.">{signature}</textarea>
-									<p class="settings-hint">Appears below each of your forum posts. Up to 500 characters.</p>
+										placeholder="{t:settings.signature_placeholder}">{signature}</textarea>
+									<p class="settings-hint">{t:settings.signature_hint}</p>
 								</div>
 							</section>
 
@@ -82,16 +86,34 @@
 								<header class="settings-card-head">
 									<span class="settings-card-icon"><i class="ti ti-mail" aria-hidden="true"></i></span>
 									<div>
-										<h2 id="settings-account-heading">Email</h2>
-										<p>Used for sign-in, activation, and account recovery.</p>
+										<h2 id="settings-account-heading">{t:settings.email}</h2>
+										<p>{t:settings.email_desc}</p>
 									</div>
 								</header>
 
 								<div class="settings-field">
-									<label for="settings-email">Email address</label>
+									<label for="settings-email">{t:settings.email_label}</label>
 									<input id="settings-email" type="email" name="email" value="{email}"
 										maxlength="64" autocomplete="email" required="">
-									<p class="settings-hint">Changing your email signs you out and sends a verification link to the new address.</p>
+									<p class="settings-hint">{t:settings.email_hint}</p>
+								</div>
+							</section>
+
+							<section class="settings-card" id="settings-language" aria-labelledby="settings-language-heading">
+								<header class="settings-card-head">
+									<span class="settings-card-icon"><i class="ti ti-language" aria-hidden="true"></i></span>
+									<div>
+										<h2 id="settings-language-heading">{t:settings.language}</h2>
+										<p>{t:settings.language_desc}</p>
+									</div>
+								</header>
+
+								<div class="settings-field">
+									<label for="settings-locale">{t:settings.language_label}</label>
+									<select id="settings-locale" name="locale">
+										{language_options}
+									</select>
+									<p class="settings-hint">{t:settings.language_hint}</p>
 								</div>
 							</section>
 
@@ -99,29 +121,29 @@
 								<header class="settings-card-head">
 									<span class="settings-card-icon"><i class="ti ti-lock" aria-hidden="true"></i></span>
 									<div>
-										<h2 id="settings-security-heading">Password</h2>
-										<p>Leave both fields empty to keep your current password.</p>
+										<h2 id="settings-security-heading">{t:settings.password}</h2>
+										<p>{t:settings.password_desc}</p>
 									</div>
 								</header>
 
 								<div class="settings-field-grid">
 									<div class="settings-field">
-										<label for="settings-password">New password</label>
+										<label for="settings-password">{t:settings.new_password}</label>
 										<input id="settings-password" type="password" name="password"
 											minlength="8" autocomplete="new-password">
 									</div>
 									<div class="settings-field">
-										<label for="settings-password-confirm">Confirm new password</label>
+										<label for="settings-password-confirm">{t:settings.confirm_new_password}</label>
 										<input id="settings-password-confirm" type="password" name="password_confirm"
 											minlength="8" autocomplete="new-password">
 									</div>
 								</div>
-								<p class="settings-hint">New passwords need at least 8 characters with a number, uppercase and lowercase letter.</p>
+								<p class="settings-hint">{t:settings.password_hint}</p>
 							</section>
 
 							<div class="settings-savebar">
-								<span>Review your changes, then save them together.</span>
-								<button type="submit">Save changes</button>
+								<span>{t:settings.save_note}</span>
+								<button type="submit">{t:common.save_changes}</button>
 							</div>
 						</form>
 
@@ -129,29 +151,28 @@
 							<header class="settings-card-head">
 								<span class="settings-card-icon"><i class="ti ti-alert-triangle" aria-hidden="true"></i></span>
 								<div>
-									<h2 id="settings-delete-heading">Delete account</h2>
-									<p>Your threads and posts stay visible under the hidden “Deleted user” account. Your profile,
-										email, avatar, subscriptions, reactions, and account settings are removed.</p>
+									<h2 id="settings-delete-heading">{t:settings.delete_title}</h2>
+									<p>{t:settings.delete_desc}</p>
 								</div>
 							</header>
 
 							<form action="{server_url}settings" method="post"
-								data-confirm="Delete your account? This cannot be undone.">
+								data-confirm="{t:settings.delete_prompt}">
 								<input type="hidden" name="csrf_token" value="{csrf_token}">
 								<input type="hidden" name="action" value="delete_account">
 
 								<div class="settings-field">
-									<label for="settings-delete-password">Confirm your password</label>
+									<label for="settings-delete-password">{t:settings.confirm_password}</label>
 									<input id="settings-delete-password" type="password" name="delete_password"
 										autocomplete="current-password" required="">
 								</div>
 
 								<label class="settings-delete-confirm">
 									<input type="checkbox" name="confirm_delete" required="">
-									I understand that this account cannot be recovered
+									{t:settings.delete_confirm}
 								</label>
 
-								<button type="submit" class="danger-button">Delete my account</button>
+								<button type="submit" class="danger-button">{t:settings.delete_button}</button>
 							</form>
 						</section>
 					</div>
@@ -169,7 +190,7 @@
 			const label = document.getElementById('settings-avatar-filename');
 
 			if (label)
-				label.textContent = file ? file.name : 'No file selected';
+				label.textContent = file ? file.name : (event.target.dataset.noFile || '');
 		});
 
 		document.querySelectorAll('form[data-confirm]').forEach(form => {

@@ -5,6 +5,7 @@ namespace App\Forum\Controllers;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Translator;
 
 /**
  * Persistent user notifications.
@@ -75,8 +76,14 @@ class NotificationController
             return;
 
         $message = $type === 'thread_like'
-            ? $actorName . ' reacted to your thread “' . $threadTitle . '”'
-            : $actorName . ' reacted to your post in “' . $threadTitle . '”';
+            ? Translator::GetFor(self::LocaleFor($db, $authorID), 'notifications.reaction_thread', [
+                'actor' => $actorName,
+                'title' => $threadTitle,
+            ])
+            : Translator::GetFor(self::LocaleFor($db, $authorID), 'notifications.reaction_post', [
+                'actor' => $actorName,
+                'title' => $threadTitle,
+            ]);
 
         try
         {
@@ -115,7 +122,10 @@ class NotificationController
                 'thread_reply',
                 $threadID,
                 $postID,
-                $actorName . ' replied to “' . $threadTitle . '”',
+                Translator::GetFor(self::LocaleFor($db, $userID), 'notifications.reply', [
+                    'actor' => $actorName,
+                    'title' => $threadTitle,
+                ]),
                 $url
             );
         }
@@ -123,6 +133,24 @@ class NotificationController
         {
             error_log('BitBoard reply notification failed: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Resolve the language used for a member's notifications.
+     */
+    public static function LocaleFor(Database $db, int $userID): string
+    {
+        $row = $db->Query("SELECT a.locale, s.forum_locale
+            FROM bit_accounts AS a
+            JOIN bit_settings AS s ON s.settings_key = 'core'
+            WHERE a.id = ? LIMIT 1", $userID)->FetchArray();
+
+        $locale = (string) ($row['locale'] ?? '');
+
+        if ($locale === '')
+            $locale = (string) ($row['forum_locale'] ?? 'en');
+
+        return Translator::Normalize($locale);
     }
 
     /**

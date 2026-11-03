@@ -1,44 +1,50 @@
 <form id="settingsForm" method="post" action="{admin_url}/settings">
     <input type="hidden" name="csrf_token" value="{csrf_token}">
-    <input type="text" id="settings-forum-name" name="forumname" placeholder="Forum name" aria-label="Forum name"
+    <input type="text" id="settings-forum-name" name="forumname" placeholder="{t:admin.settings.forum_name_placeholder}" aria-label="{t:admin.settings.forum_name}"
         aria-describedby="settings-forum-name-hint" required="" value="{forum_name}">
-    <p id="settings-forum-name-hint" class="admin-field-hint">Shown in the browser title, header, and footer.</p>
+    <p id="settings-forum-name-hint" class="admin-field-hint">{t:admin.settings.forum_name_hint}</p>
 
-    <input type="text" id="settings-forum-desc" name="forumdesc" placeholder="Forum description" aria-label="Forum description"
+    <input type="text" id="settings-forum-desc" name="forumdesc" placeholder="{t:admin.settings.forum_desc_placeholder}" aria-label="{t:admin.settings.forum_desc}"
         aria-describedby="settings-forum-desc-hint" required="" value="{forum_desc}">
-    <p id="settings-forum-desc-hint" class="admin-field-hint">Short summary used on the index page and in page metadata.</p>
+    <p id="settings-forum-desc-hint" class="admin-field-hint">{t:admin.settings.forum_desc_hint}</p>
 
-    <input type="text" id="settings-forum-offline" name="forumonline" placeholder="Forum offline Message"
-        aria-label="Forum offline Message" aria-describedby="settings-forum-offline-hint" value="{forum_online_msg}">
-    <p id="settings-forum-offline-hint" class="admin-field-hint">Shown on the offline page while the forum is closed.</p>
+    <label for="settings-forum-locale">{t:common.language}</label>
+    <select id="settings-forum-locale" name="forum_locale" aria-describedby="settings-forum-locale-hint">
+        {forum_locale_options}
+    </select>
+    <p id="settings-forum-locale-hint" class="admin-field-hint">{t:admin.forum_locale_hint}</p>
+
+    <input type="text" id="settings-forum-offline" name="forumonline" placeholder="{t:admin.settings.forum_offline_placeholder}"
+        aria-label="{t:admin.settings.forum_offline}" aria-describedby="settings-forum-offline-hint" value="{forum_online_msg}">
+    <p id="settings-forum-offline-hint" class="admin-field-hint">{t:admin.settings.forum_offline_hint}</p>
 
     <fieldset>
         <label for="online">
             <input type="checkbox" role="switch" id="online" name="online" aria-describedby="settings-online-hint" {forum_online}>
-            Forum online
+            {t:admin.settings.forum_online}
         </label>
-        <p id="settings-online-hint" class="admin-field-hint">When disabled, visitors see the offline page; staff can still browse.</p>
+        <p id="settings-online-hint" class="admin-field-hint">{t:admin.settings.forum_online_hint}</p>
     </fieldset>
 
     <fieldset>
         <label for="forum_force_login">
             <input type="checkbox" role="switch" id="forum_force_login" name="forum_force_login"
                 aria-describedby="settings-force-login-hint" {forum_force_login}>
-            Force visitors to login
+            {t:admin.settings.force_login}
         </label>
-        <p id="settings-force-login-hint" class="admin-field-hint">Guests are redirected to the login page before they can browse.</p>
+        <p id="settings-force-login-hint" class="admin-field-hint">{t:admin.settings.force_login_hint}</p>
     </fieldset>
 
     <fieldset>
         <label for="forum_credits">
             <input type="checkbox" role="switch" id="forum_credits" name="forum_credits"
                 aria-describedby="settings-credits-hint" {forum_credits}>
-            Show "Powered by BitBoard" credit
+            {t:admin.settings.credits}
         </label>
-        <p id="settings-credits-hint" class="admin-field-hint">Adds a small “Powered by BitBoard” line to the footer.</p>
+        <p id="settings-credits-hint" class="admin-field-hint">{t:admin.settings.credits_hint}</p>
     </fieldset>
 </form>
-<button id="settings">Update settings</button>
+<button id="settings">{t:admin.settings.update_general}</button>
 
 <script>
     window.onload = () => {
@@ -51,7 +57,7 @@
                 formObject[key] = value;
             });
 
-            toast('Trying to update..', 2, '180, 180, 53');
+            toast((window.BB_I18N && window.BB_I18N.tryingUpdate) || 'Trying to update..', 2, '180, 180, 53');
             req('POST', '{server_url}api/settings', JSON.stringify(formObject), (msg, data) => {
                 if(msg !== null) {
                     toast(msg);
@@ -63,10 +69,10 @@
                         let d = JSON.parse(data);
                         toast(d.data.message, 5, '53, 255, 53');
                     } else {
-                        toast('Data is null');
+                        toast((window.BB_I18N && window.BB_I18N.dataNull) || 'Data is null');
                     }
                 } catch (error) {
-                    toast('Error parsing JSON data: ' + error.message);
+                    toast(((window.BB_I18N && window.BB_I18N.parseError) || 'Error parsing JSON data: ') + error.message);
                 }
             });
         });

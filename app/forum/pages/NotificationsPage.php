@@ -7,6 +7,7 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\RelativeTime;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 use App\Forum\Controllers\NotificationController;
@@ -26,7 +27,7 @@ class NotificationsPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Notifications';
+        $this->forumDesc = Translator::Get('header.notifications');
         $this->UrlHandler();
     }
 

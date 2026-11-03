@@ -10,6 +10,7 @@ use App\Classes\RelativeTime;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Text;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Interfaces\PageInterface;
@@ -20,17 +21,17 @@ use App\Forum\Widgets\PaginationWidget;
 class SearchPage extends PageBase implements PageInterface
 {
     private const SORT_OPTIONS = [
-        'relevance' => 'Most relevant',
-        'newest' => 'Newest first',
-        'oldest' => 'Oldest first',
+        'relevance' => 'search.sort_relevance',
+        'newest' => 'search.sort_newest',
+        'oldest' => 'search.sort_oldest',
     ];
 
     private const DATE_OPTIONS = [
-        'any' => 'Any time',
-        'day' => 'Past 24 hours',
-        'week' => 'Past week',
-        'month' => 'Past month',
-        'year' => 'Past year',
+        'any' => 'search.date_any',
+        'day' => 'search.date_day',
+        'week' => 'search.date_week',
+        'month' => 'search.date_month',
+        'year' => 'search.date_year',
     ];
 
     private const DATE_DAYS = [
@@ -58,9 +59,9 @@ class SearchPage extends PageBase implements PageInterface
     {
         parent::__construct($db, $data);
         $this->UrlHandler();
-        $this->forumDesc = 'Search';
-        $this->ogTitle = 'Search - ' . $this->forumName;
-        $this->ogDescription = 'Search threads and posts.';
+        $this->forumDesc = Translator::Get('search.page_title');
+        $this->ogTitle = Translator::Get('search.og_title', ['forum' => $this->forumName]);
+        $this->ogDescription = Translator::Get('search.og_description');
     }
 
     private function UrlHandler(): void
@@ -373,7 +374,7 @@ class SearchPage extends PageBase implements PageInterface
             $resultTemplate->AddEntry('{excerpt}', Template::Escape(Text::Excerpt($result['content'], 220)));
             $resultTemplate->AddEntry('{location}', $this->BuildLocation($result));
             $resultTemplate->AddEscapedEntry('{date}', RelativeTime::Convert($result['created_at']));
-            $resultTemplate->AddEscapedEntry('{type_label}', $result['result_type'] === 'thread' ? 'Thread' : 'Reply');
+            $resultTemplate->AddEscapedEntry('{type_label}', $result['result_type'] === 'thread' ? Translator::Get('search.type_thread') : Translator::Get('search.type_reply'));
             $resultTemplate->AddEscapedEntry('{icon}', $result['result_type'] === 'thread' ? 'ti-message-2' : 'ti-message-reply');
 
             $author = '<a href="' . $this->serverPath . 'profile/' . (int) $result['author_id'] . '">'
@@ -389,7 +390,7 @@ class SearchPage extends PageBase implements PageInterface
     {
         $forums = $this->database->Query('SELECT id, forum_name FROM bit_forums ORDER BY forum_position ASC, id ASC')->FetchAll();
 
-        $forumOptions = '<option value="0">All forums</option>';
+        $forumOptions = '<option value="0">' . Template::Escape(Translator::Get('search.all_forums')) . '</option>';
         foreach ($forums as $forum)
         {
             $forumOptions .= '<option value="' . (int) $forum['id'] . '"'
@@ -398,23 +399,23 @@ class SearchPage extends PageBase implements PageInterface
         }
 
         $dateOptions = '';
-        foreach (self::DATE_OPTIONS as $value => $label)
+        foreach (self::DATE_OPTIONS as $value => $labelKey)
         {
             $dateOptions .= '<option value="' . Template::Escape($value) . '"'
                 . ($this->date === $value ? ' selected' : '') . '>'
-                . Template::Escape($label) . '</option>';
+                . Template::Escape(Translator::Get($labelKey)) . '</option>';
         }
 
         $sortOptions = '';
-        foreach (self::SORT_OPTIONS as $value => $label)
+        foreach (self::SORT_OPTIONS as $value => $labelKey)
         {
             $sortOptions .= '<option value="' . Template::Escape($value) . '"'
                 . ($this->sort === $value ? ' selected' : '') . '>'
-                . Template::Escape($label) . '</option>';
+                . Template::Escape(Translator::Get($labelKey)) . '</option>';
         }
 
-        $prefixOptions = '<option value="">Any prefix</option>'
-            . '<option value="0"' . ($this->prefixID === 0 ? ' selected' : '') . '>No prefix</option>';
+        $prefixOptions = '<option value="">' . Template::Escape(Translator::Get('search.any_prefix')) . '</option>'
+            . '<option value="0"' . ($this->prefixID === 0 ? ' selected' : '') . '>' . Template::Escape(Translator::Get('search.no_prefix')) . '</option>';
 
         foreach (PrefixController::GetCustomPrefixes($this->database) as $prefix)
         {
@@ -432,10 +433,10 @@ class SearchPage extends PageBase implements PageInterface
         if ($this->query === '')
             return '';
 
-        $label = $this->totalResults === 1 ? 'result' : 'results';
+        $label = Translator::Choice('search.results', $this->totalResults);
 
         return '<strong>' . $this->totalResults . '</strong> ' . $label
-            . ' for &ldquo;' . Template::Escape($this->query) . '&rdquo;';
+            . ' ' . Translator::Get('search.for') . ' &ldquo;' . Template::Escape($this->query) . '&rdquo;';
     }
 
     public function Do(): void

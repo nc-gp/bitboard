@@ -4,15 +4,15 @@
 
     <div class="admin-category-fields admin-rank-fields">
         <label>
-            <span>Name</span>
+            <span>{t:admin.common.name}</span>
             <input type="text" name="rank_name" maxlength="64" placeholder="Moderator" required>
         </label>
         <label>
-            <span>Username format</span>
+            <span>{t:admin.pages.username_format}</span>
             <input type="text" name="rank_format" maxlength="256" placeholder="&lt;span&gt;{username}&lt;/span&gt;" required>
         </label>
         <label>
-            <span>Position</span>
+            <span>{t:admin.common.position}</span>
             <input type="number" name="rank_position" min="1" max="{max_position}" step="1" value="{default_position}" required>
         </label>
     </div>
@@ -25,6 +25,6 @@
     {permissions}
 
     <div class="admin-category-actions">
-        <button type="submit">Create rank</button>
+        <button type="submit">{t:admin.pages.create_rank}</button>
     </div>
 </form>

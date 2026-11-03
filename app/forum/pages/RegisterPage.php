@@ -10,6 +10,7 @@ use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 
@@ -33,12 +34,12 @@ class RegisterPage extends PageBase implements PageInterface
         if (!($this->forumData->registration_enabled ?? true))
         {
             $this->closed = true;
-            $this->forumDesc = 'Registration closed';
+            $this->forumDesc = Translator::Get('auth.register_closed_title');
             $this->closedMessage = trim((string) ($this->forumData->registration_closed_message ?? ''));
             return;
         }
 
-        $this->forumDesc = 'Register';
+        $this->forumDesc = Translator::Get('auth.register_page');
         $this->UrlHandler();
     }
 
@@ -54,7 +55,7 @@ class RegisterPage extends PageBase implements PageInterface
             return;
 
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
-            $this->Fail('Invalid request. Please try again.');
+            $this->Fail(Translator::Get('auth.invalid_request'));
 
         $honeypot = isset($_POST['bb_website']) && is_string($_POST['bb_website']) ? trim($_POST['bb_website']) : '';
         $nonce = isset($_POST['form_nonce']) && is_string($_POST['form_nonce']) ? $_POST['form_nonce'] : '';
@@ -64,15 +65,15 @@ class RegisterPage extends PageBase implements PageInterface
         unset($_SESSION['bb_register_nonce'], $_SESSION['bb_register_started']);
 
         if ($honeypot !== '')
-            $this->Fail('Registration could not be completed. Please try again.');
+            $this->Fail(Translator::Get('auth.registration_failed'));
 
         if (!is_string($expectedNonce) || $expectedNonce === '' || !hash_equals($expectedNonce, $nonce))
-            $this->Fail('Your registration form expired. Please reopen the page and try again.');
+            $this->Fail(Translator::Get('auth.registration_expired'));
 
         $minimumDelay = max(0, min(60, (int) ($this->forumData->registration_min_delay ?? 3)));
 
         if ($minimumDelay > 0 && (time() - $startedAt) < $minimumDelay)
-            $this->Fail('Please take a moment to complete the form and try again.');
+            $this->Fail(Translator::Get('auth.registration_too_fast'));
 
         $ipAddress = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])
             ? $_SERVER['REMOTE_ADDR']
@@ -80,7 +81,7 @@ class RegisterPage extends PageBase implements PageInterface
         $ipLimit = max(1, min(100, (int) ($this->forumData->registration_ip_limit ?? 5)));
 
         if (RegistrationController::IsIpBlocked($this->database, $ipAddress, $ipLimit))
-            $this->Fail('Too many registration attempts from your network. Please try again later.');
+            $this->Fail(Translator::Get('auth.registration_ip_limit'));
 
         RegistrationController::RecordAttempt($this->database, $ipAddress);
 
@@ -90,19 +91,19 @@ class RegisterPage extends PageBase implements PageInterface
         $passwordConfirm = isset($_POST['password_confirm']) && is_string($_POST['password_confirm']) ? $_POST['password_confirm'] : '';
 
         if (!UsernameUtils::Validate($username) || mb_strlen($username) > 32)
-            $this->Fail('Username must be between 4 and 32 characters.');
+            $this->Fail(Translator::Get('auth.username_invalid'));
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
-            $this->Fail('Please enter a valid email address.');
+            $this->Fail(Translator::Get('auth.invalid_email'));
 
         if (!PasswordUtils::IsValid($password))
-            $this->Fail('Password must be at least 8 characters and contain a number, uppercase and lowercase letter.');
+            $this->Fail(Translator::Get('auth.password_policy'));
 
         if ($password !== $passwordConfirm)
-            $this->Fail('Passwords do not match.');
+            $this->Fail(Translator::Get('auth.password_mismatch'));
 
         if (!isset($_POST['terms']))
-            $this->Fail('You must accept the registration terms to continue.');
+            $this->Fail(Translator::Get('auth.terms_required'));
 
         $emailMode = (string) ($this->forumData->registration_email_mode ?? 'off');
 
@@ -114,15 +115,15 @@ class RegisterPage extends PageBase implements PageInterface
             $emailMode,
             (string) ($this->forumData->registration_email_domains ?? '')
         ))
-            $this->Fail('That email domain is not allowed for registration.');
+            $this->Fail(Translator::Get('auth.email_domain_not_allowed'));
 
         $existing = $this->database->Query('SELECT id FROM bit_accounts WHERE username = ? OR email = ? LIMIT 1', $username, $email)->FetchArray();
         if (!empty($existing))
-            $this->Fail('That username or email is already registered.');
+            $this->Fail(Translator::Get('auth.email_exists'));
 
         $rank = $this->database->Query('SELECT id, rank_flags FROM bit_ranks WHERE rank_name = ? LIMIT 1', 'User')->FetchArray();
         if (empty($rank))
-            $this->Fail('Registration is currently unavailable.');
+            $this->Fail(Translator::Get('auth.registration_unavailable'));
 
         try
         {
@@ -143,8 +144,8 @@ class RegisterPage extends PageBase implements PageInterface
             SessionManager::AddInformation(
                 'login',
                 $sent
-                    ? 'Account created. Check your email for the activation link.'
-                    : 'Account created, but the activation email could not be sent. Please contact the staff.',
+                    ? Translator::Get('auth.activation_sent')
+                    : Translator::Get('auth.activation_failed'),
                 true,
                 $sent ? '53, 255, 53' : null
             );
@@ -152,7 +153,7 @@ class RegisterPage extends PageBase implements PageInterface
         catch (Exception $e)
         {
             error_log('BitBoard registration failed: ' . $e->getMessage());
-            $this->Fail('Unable to create the account. Please try again.');
+            $this->Fail(Translator::Get('auth.register_failed'));
         }
 
         UrlManager::Redirect($this->serverPath . 'login');
@@ -184,7 +185,7 @@ class RegisterPage extends PageBase implements PageInterface
             $this->template->AddEscapedEntry('{forum_name}', $this->forumName);
             $this->template->AddEscapedEntry('{message}', $this->closedMessage !== ''
                 ? $this->closedMessage
-                : 'Registration is currently closed. Please check back later.');
+                : Translator::Get('auth.registration_closed_message'));
             $this->template->AddEscapedEntry('{login_url}', $this->serverPath . 'login');
             parent::RenderPage('register');
             return;
@@ -205,6 +206,7 @@ class RegisterPage extends PageBase implements PageInterface
 
         $this->template = new Template('register', 'register');
         $this->template->AddEscapedEntry('{forum_name}', $this->forumName);
+        $this->template->AddEscapedEntry('{register_title}', Translator::Get('auth.register_title', ['forum' => $this->forumName]));
         $this->template->AddEscapedEntry('{form_nonce}', $_SESSION['bb_register_nonce'] ?? '');
         $this->template->AddEscapedEntry('{terms_text}', $terms);
         $this->template->AddEntry('{error}', $this->error);

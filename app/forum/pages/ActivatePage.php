@@ -5,6 +5,7 @@ namespace App\Forum\Pages;
 use App\Classes\Database;
 use App\Classes\PageBase;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\MailController;
 use App\Interfaces\PageInterface;
@@ -17,7 +18,7 @@ class ActivatePage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Activate account';
+        $this->forumDesc = Translator::Get('auth.activate_page');
         $this->UrlHandler();
     }
 
@@ -29,7 +30,7 @@ class ActivatePage extends PageBase implements PageInterface
 
         if (empty($reset))
         {
-            SessionManager::AddInformation('login', 'This activation link is invalid or has expired.', true);
+            SessionManager::AddInformation('login', Translator::Get('auth.activation_invalid'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
@@ -46,7 +47,7 @@ class ActivatePage extends PageBase implements PageInterface
         {
             $this->database->RollBack();
             error_log('BitBoard account activation failed: ' . $e->getMessage());
-            SessionManager::AddInformation('login', 'Unable to activate the account. Please try again.', true);
+            SessionManager::AddInformation('login', Translator::Get('auth.activation_failed_generic'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
@@ -54,14 +55,14 @@ class ActivatePage extends PageBase implements PageInterface
 
         if (empty($account))
         {
-            SessionManager::AddInformation('login', 'That account could not be found.', true);
+            SessionManager::AddInformation('login', Translator::Get('auth.account_not_found'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
         $rank = $this->database->Query('SELECT rank_flags FROM bit_ranks WHERE id = ?', (int) $account['rank_id'])->FetchArray();
         $account['permissions'] = $rank['rank_flags'] ?? 0;
         SessionManager::Login($account);
-        SessionManager::AddInformation('account', 'Your email address has been verified.', true, '53, 255, 53');
+        SessionManager::AddInformation('account', Translator::Get('auth.activation_success'), true, '53, 255, 53');
         UrlManager::Redirect($this->serverPath);
     }
 

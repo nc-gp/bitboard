@@ -13,6 +13,7 @@ use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
 use App\Classes\Text;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 
@@ -26,10 +27,10 @@ use App\Interfaces\PageInterface;
 class ReportsPage extends PageBase implements PageInterface
 {
     private const STATUS_LABELS = [
-        'open' => 'Open',
-        'resolved' => 'Resolved',
-        'dismissed' => 'Dismissed',
-        'all' => 'All',
+        'open' => 'reports.status_open',
+        'resolved' => 'reports.status_resolved',
+        'dismissed' => 'reports.status_dismissed',
+        'all' => 'reports.status_all',
     ];
 
     private int $page = 1;
@@ -43,7 +44,7 @@ class ReportsPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Reports';
+        $this->forumDesc = Translator::Get('reports.page_title');
         $this->UrlHandler();
     }
 
@@ -51,7 +52,7 @@ class ReportsPage extends PageBase implements PageInterface
     {
         http_response_code(403);
         header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Forbidden';
+        echo Translator::Get('errors.forbidden');
         exit;
     }
 
@@ -88,7 +89,7 @@ class ReportsPage extends PageBase implements PageInterface
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->error = 'Invalid request. Please try again.';
+            $this->error = Translator::Get('reports.invalid_request');
             return;
         }
 
@@ -107,20 +108,20 @@ class ReportsPage extends PageBase implements PageInterface
 
         if ($reportID <= 0 || !in_array($decision, ['resolved', 'dismissed'], true))
         {
-            $this->error = 'Invalid report action.';
+            $this->error = Translator::Get('reports.invalid_action');
             return;
         }
 
         if (mb_strlen($note) > 1000)
         {
-            $this->error = 'The moderator note must be 1000 characters or fewer.';
+            $this->error = Translator::Get('reports.note_too_long');
             return;
         }
 
         $report = ReportController::GetByID($this->database, $reportID);
         if (empty($report) || $report['status'] !== 'open')
         {
-            $this->error = 'That report is no longer open.';
+            $this->error = Translator::Get('reports.not_open');
             return;
         }
 
@@ -152,7 +153,7 @@ class ReportsPage extends PageBase implements PageInterface
         catch (Throwable $e)
         {
             error_log('BitBoard report update failed: ' . $e->getMessage());
-            $this->error = 'Unable to update this report. Please try again.';
+            $this->error = Translator::Get('reports.update_failed');
         }
     }
 
@@ -160,13 +161,13 @@ class ReportsPage extends PageBase implements PageInterface
     {
         $tabs = '';
 
-        foreach (self::STATUS_LABELS as $value => $label)
+        foreach (self::STATUS_LABELS as $value => $labelKey)
         {
             $count = (int) ($this->counts[$value] ?? 0);
             $active = $this->status === $value ? ' is-active' : '';
             $tabs .= '<a class="report-tab' . $active . '" href="'
                 . $this->serverPath . 'reports/page/1?status=' . $value . '">'
-                . Template::Escape($label)
+                . Template::Escape(Translator::Get($labelKey))
                 . '<span class="report-tab-count">' . $count . '</span></a>';
         }
 
@@ -219,10 +220,17 @@ class ReportsPage extends PageBase implements PageInterface
 
         $by = $report['resolver_name'] ?? '';
         $time = $report['resolved_at'] ? RelativeTime::Convert($report['resolved_at']) : '';
-        $label = $report['status'] === 'resolved' ? 'Resolved' : 'Dismissed';
+        $label = $report['status'] === 'resolved'
+            ? Translator::Get('reports.status_resolved')
+            : Translator::Get('reports.status_dismissed');
 
         if ($by !== '')
-            return $label . ' by ' . $by . ($time !== '' ? ' ' . $time : '');
+        {
+            $label = Translator::Get(
+                $report['status'] === 'resolved' ? 'reports.resolved_by' : 'reports.dismissed_by',
+                ['user' => $by]
+            );
+        }
 
         return $label . ($time !== '' ? ' ' . $time : '');
     }
@@ -235,7 +243,7 @@ class ReportsPage extends PageBase implements PageInterface
         if ($this->total <= 0)
         {
             $empty = new Template('reports', 'empty');
-            $empty->AddEscapedEntry('{status}', self::STATUS_LABELS[$this->status]);
+            $empty->AddEscapedEntry('{status}', Translator::Get(self::STATUS_LABELS[$this->status]));
             $this->reports = $empty->template;
 
             return;
@@ -255,8 +263,8 @@ class ReportsPage extends PageBase implements PageInterface
 
         foreach ($rows as $report)
         {
-            $reason = ReportController::REASONS[$report['reason']] ?? $report['reason'];
-            $statusLabel = self::STATUS_LABELS[$report['status']] ?? ucfirst($report['status']);
+            $reason = Translator::Get('reports.reason_' . $report['reason']);
+            $statusLabel = Translator::Get(self::STATUS_LABELS[$report['status']] ?? 'reports.status_open');
             $targetTitle = $report['thread_title'];
             $excerpt = '';
 
@@ -264,14 +272,14 @@ class ReportsPage extends PageBase implements PageInterface
             {
                 $excerpt = Text::Excerpt((string) $report['post_content'], 180);
                 if ($report['post_author'])
-                    $excerpt = 'Reply by ' . $report['post_author'] . ': ' . $excerpt;
+                    $excerpt = Translator::Get('reports.reply_by', ['author' => $report['post_author']]) . ' ' . $excerpt;
             }
 
             $item = new Template('reports', 'report');
             $item->AddEscapedEntry('{report_id}', $report['id']);
             $item->AddEscapedEntry('{status_class}', ' is-' . $report['status']);
             $item->AddEscapedEntry('{status_label}', $statusLabel);
-            $item->AddEscapedEntry('{target_type}', (int) $report['post_id'] > 0 ? 'Reply' : 'Thread');
+            $item->AddEscapedEntry('{target_type}', (int) $report['post_id'] > 0 ? Translator::Get('reports.target_reply') : Translator::Get('reports.target_thread'));
             $item->AddEscapedEntry('{target_url}', $this->BuildTargetUrl($report));
             $item->AddEscapedEntry('{target_title}', $targetTitle);
             $item->AddEscapedEntry('{target_excerpt}', $excerpt);
@@ -305,10 +313,15 @@ class ReportsPage extends PageBase implements PageInterface
         $this->FetchReports();
 
         $summary = $this->status === 'all'
-            ? ($this->total === 1 ? '1 report' : $this->total . ' reports')
+            ? ($this->total === 1
+                ? Translator::Get('reports.summary_all_one')
+                : Translator::Get('reports.summary_all_other', ['count' => $this->total]))
             : ($this->total === 1
-                ? '1 ' . strtolower(self::STATUS_LABELS[$this->status]) . ' report'
-                : $this->total . ' ' . strtolower(self::STATUS_LABELS[$this->status]) . ' reports');
+                ? Translator::Get('reports.summary_status_one', ['status' => Translator::Get(self::STATUS_LABELS[$this->status])])
+                : Translator::Get('reports.summary_status_other', [
+                    'count' => $this->total,
+                    'status' => Translator::Get(self::STATUS_LABELS[$this->status]),
+                ]));
 
         $pagination = new PaginationWidget(
             $this->page,

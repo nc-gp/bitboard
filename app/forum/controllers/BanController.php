@@ -3,6 +3,8 @@
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\RelativeTime;
+use App\Classes\Translator;
 use DateTime;
 
 /**
@@ -180,16 +182,18 @@ class BanController
 
     public static function DurationLabel(int $durationDays): string
     {
-        return self::DURATIONS[$durationDays] ?? 'Permanent';
+        $key = 'admin.durations.d' . $durationDays;
+
+        return Translator::Has($key) ? Translator::Get($key) : (self::DURATIONS[$durationDays] ?? Translator::Get('banned.permanent'));
     }
 
     public static function ExpiryLabel(?string $expiresAt): string
     {
         if ($expiresAt === null || trim($expiresAt) === '')
-            return 'Permanent';
+            return Translator::Get('banned.permanent');
 
         $timestamp = strtotime($expiresAt);
 
-        return $timestamp === false ? $expiresAt : date('M j, Y \a\t g:i A', $timestamp);
+        return $timestamp === false ? $expiresAt : RelativeTime::Format($expiresAt, false);
     }
 }

@@ -5,36 +5,36 @@
         <label for="attachment_uploads">
             <input type="checkbox" role="switch" id="attachment_uploads" name="attachment_uploads"
                 aria-describedby="settings-attachment-uploads-hint" {attachment_uploads}>
-            Allow post attachments
+            {t:admin.settings.attachment_enable}
         </label>
         <p id="settings-attachment-uploads-hint" class="admin-field-hint">
-            When disabled, new uploads are blocked. Existing attachments stay visible and downloadable.
+            {t:admin.settings.attachment_enable_hint}
         </p>
     </fieldset>
 
-    <label for="settings-attachment-size">Maximum file size (KB)</label>
+    <label for="settings-attachment-size">{t:admin.settings.attachment_size}</label>
     <input type="number" id="settings-attachment-size" name="attachment_max_size" min="1" max="20480" step="1"
         value="{attachment_max_size}" aria-describedby="settings-attachment-size-hint">
     <p id="settings-attachment-size-hint" class="admin-field-hint">
-        Maximum upload size in kilobytes. 1024 KB equals 1 MB. The server's PHP upload limit still applies.
+        {t:admin.settings.attachment_size_hint}
     </p>
 
-    <label for="settings-attachment-files">Maximum files per post</label>
+    <label for="settings-attachment-files">{t:admin.settings.attachment_files}</label>
     <input type="number" id="settings-attachment-files" name="attachment_max_files" min="1" max="20" step="1"
         value="{attachment_max_files}" aria-describedby="settings-attachment-files-hint">
     <p id="settings-attachment-files-hint" class="admin-field-hint">
-        Applies to new posts and edits. Lowering this does not delete existing attachments.
+        {t:admin.settings.attachment_files_hint}
     </p>
 
     <fieldset class="admin-attachment-formats">
-        <legend>Allowed formats</legend>
+        <legend>{t:admin.settings.attachment_formats}</legend>
         <div class="admin-attachment-format-grid">
             {attachment_format_options}
         </div>
-        <p class="admin-field-hint">Choose at least one format. Existing files keep working if a format is removed.</p>
+        <p class="admin-field-hint">{t:admin.settings.attachment_formats_hint}</p>
     </fieldset>
 </form>
-<button id="settings">Update attachment settings</button>
+<button id="settings">{t:admin.settings.update_attachments}</button>
 
 <script>
     window.onload = () => {
@@ -53,7 +53,7 @@
             formObject.attachment_formats = [...form.querySelectorAll('input[name="attachment_formats[]"]:checked')]
                 .map(input => input.value);
 
-            toast('Trying to update..', 2, '180, 180, 53');
+            toast((window.BB_I18N && window.BB_I18N.tryingUpdate) || 'Trying to update..', 2, '180, 180, 53');
             req('POST', '{server_url}api/attachments', JSON.stringify(formObject), (msg, data) => {
                 if(msg !== null) {
                     toast(msg);
@@ -65,10 +65,10 @@
                         let d = JSON.parse(data);
                         toast(d.data.message, 5, '53, 255, 53');
                     } else {
-                        toast('Data is null');
+                        toast((window.BB_I18N && window.BB_I18N.dataNull) || 'Data is null');
                     }
                 } catch (error) {
-                    toast('Error parsing JSON data: ' + error.message);
+                    toast(((window.BB_I18N && window.BB_I18N.parseError) || 'Error parsing JSON data: ') + error.message);
                 }
             });
         });

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
 	<div class="bit-container">
@@ -8,9 +8,9 @@
 		<div id="content" role="main">
 			<div id="post-denied">
 				<i class="ti ti-lock" aria-hidden="true"></i>
-				<h1>Unable to edit</h1>
+				<h1>{t:errors.edit_denied}</h1>
 				<p>{message}</p>
-				<a href="{back_url}" class="button">Go back</a>
+				<a href="{back_url}" class="button">{t:errors.go_back}</a>
 			</div>
 		</div>
 

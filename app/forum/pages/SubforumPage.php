@@ -7,6 +7,7 @@ use App\Classes\Database;
 use App\Classes\PageNotFoundException;
 use App\Classes\UrlManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
 use App\Forum\Widgets\PaginationWidget;
@@ -216,7 +217,7 @@ class SubforumPage extends PageBase implements PageInterface
     private function SetupForumDesc()
     {
         $subforum = $this->database->Query('SELECT subforum_name, subforum_desc FROM bit_subforums WHERE id = ?', $this->subforumID)->FetchArray();
-        $this->forumDesc = 'Subforum ' . $subforum['subforum_name'];
+        $this->forumDesc = Translator::Get('forum.subforum_page_title', ['subforum' => $subforum['subforum_name']]);
         $this->canonicalUrl = $this->serverPath . 'subforum/' . $this->subforumID . '/page/' . $this->subforumPage;
         $this->ogTitle = $subforum['subforum_name'] . ' - ' . $this->forumName;
         $this->ogDescription = $subforum['subforum_desc'];

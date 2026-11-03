@@ -13,6 +13,7 @@ use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
 use App\Classes\Text;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\AttachmentException;
 
@@ -63,7 +64,7 @@ class PostPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Post';
+        $this->forumDesc = Translator::Get('post.page_title');
         $this->UrlHandler();
     }
 
@@ -163,28 +164,28 @@ class PostPage extends PageBase implements PageInterface
             Slug::FromTitle($thread['thread_title']),
             $this->returnPage
         );
-        $this->heading = 'Reply to thread';
-        $this->subheading = 'Replying to "' . $thread['thread_title'] . '"';
-        $this->submitLabel = 'Post reply';
+        $this->heading = Translator::Get('post.reply_heading');
+        $this->subheading = Translator::Get('post.reply_subheading', ['title' => $thread['thread_title']]);
+        $this->submitLabel = Translator::Get('post.reply_submit');
 
         if ($quote !== '')
             $this->contentValue = $this->BuildQuote($quote);
 
         if ((int) $thread['is_closed'] === 1 && !SessionManager::IsStaff())
         {
-            $this->Deny('This thread is closed and no longer accepts replies.');
+            $this->Deny(Translator::Get('post.deny_closed'));
             return;
         }
 
         if (!SessionManager::HasPermission(Permissions::CREATING_POSTS))
         {
-            $this->Deny('You do not have permission to reply to threads.');
+            $this->Deny(Translator::Get('post.deny_reply'));
             return;
         }
 
         if ($locked && !SessionManager::HasPermission(Permissions::CREATING_POSTS_LOCKED))
         {
-            $this->Deny('You do not have permission to reply in this locked forum.');
+            $this->Deny(Translator::Get('post.deny_reply_locked'));
             return;
         }
     }
@@ -241,21 +242,21 @@ class PostPage extends PageBase implements PageInterface
         $this->cancelUrl = $this->serverPath
             . ($this->subforumID > 0 ? 'subforum/' . $this->subforumID : 'forum/' . $this->forumID)
             . '/page/1';
-        $this->heading = 'New thread';
-        $this->subheading = 'Posting in ' . $this->targetForumName
+        $this->heading = Translator::Get('post.new_thread_heading');
+        $this->subheading = Translator::Get('post.new_thread_subheading', ['forum' => $this->targetForumName])
             . ($this->subforumName !== '' ? ' / ' . $this->subforumName : '');
-        $this->submitLabel = 'Create thread';
+        $this->submitLabel = Translator::Get('post.create_submit');
         $this->customPrefixes = PrefixController::GetCustomPrefixes($this->database);
 
         if (!SessionManager::HasPermission(Permissions::CREATING_THREADS))
         {
-            $this->Deny('You do not have permission to create threads.');
+            $this->Deny(Translator::Get('post.deny_create'));
             return;
         }
 
         if ($locked && !SessionManager::HasPermission(Permissions::CREATING_THREADS_LOCKED))
         {
-            $this->Deny('You do not have permission to create threads in this locked forum.');
+            $this->Deny(Translator::Get('post.deny_create_locked'));
             return;
         }
     }
@@ -264,14 +265,14 @@ class PostPage extends PageBase implements PageInterface
     {
         $this->denied = true;
         $this->deniedMessage = $message;
-        $this->forumDesc = 'Unable to post';
+        $this->forumDesc = Translator::Get('errors.post_denied');
     }
 
     private function HandleSubmission(): void
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->error = 'Invalid request. Please try again.';
+            $this->error = Translator::Get('post.invalid_request');
             return;
         }
 
@@ -291,7 +292,7 @@ class PostPage extends PageBase implements PageInterface
 
             if ($prefixID !== 0 && !$this->IsAllowedPrefix($prefixID))
             {
-                $this->error = 'Please choose a valid prefix.';
+                $this->error = Translator::Get('post.invalid_prefix');
                 return;
             }
 
@@ -299,26 +300,26 @@ class PostPage extends PageBase implements PageInterface
 
             if (mb_strlen($title) < 3)
             {
-                $this->error = 'Title must be at least 3 characters.';
+                $this->error = Translator::Get('post.title_short');
                 return;
             }
 
             if (mb_strlen($title) > self::MAX_TITLE_LENGTH)
             {
-                $this->error = 'Title must be 128 characters or fewer.';
+                $this->error = Translator::Get('post.title_long');
                 return;
             }
         }
 
         if ($content === '')
         {
-            $this->error = 'Please enter a message.';
+            $this->error = Translator::Get('post.message_required');
             return;
         }
 
         if (mb_strlen($content) > self::MAX_CONTENT_LENGTH)
         {
-            $this->error = 'Your message is too long (maximum 4000 characters).';
+            $this->error = Translator::Get('post.message_long');
             return;
         }
 
@@ -326,13 +327,13 @@ class PostPage extends PageBase implements PageInterface
 
         if ($html === '')
         {
-            $this->error = 'Please enter a message.';
+            $this->error = Translator::Get('post.message_required');
             return;
         }
 
         if (mb_strlen($html) > self::MAX_STORED_CONTENT_LENGTH)
         {
-            $this->error = 'Your message is too long for the database. Please shorten it.';
+            $this->error = Translator::Get('post.message_db_long');
             return;
         }
 
@@ -488,7 +489,7 @@ class PostPage extends PageBase implements PageInterface
         catch (Exception $e)
         {
             error_log('BitBoard post creation failed: ' . $e->getMessage());
-            $this->error = 'Unable to save your post. Please try again.';
+            $this->error = Translator::Get('post.save_failed');
         }
     }
 
@@ -547,7 +548,7 @@ class PostPage extends PageBase implements PageInterface
         if ($this->mode !== 'thread' || count($this->customPrefixes) <= 0)
             return '';
 
-        $options = '<option value="0"' . ($this->prefixID === 0 ? ' selected' : '') . '>No prefix</option>';
+        $options = '<option value="0"' . ($this->prefixID === 0 ? ' selected' : '') . '>' . Template::Escape(Translator::Get('post.no_prefix')) . '</option>';
 
         foreach ($this->customPrefixes as $prefix)
         {

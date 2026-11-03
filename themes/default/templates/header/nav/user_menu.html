@@ -1,23 +1,23 @@
 <div class="nav-drop" dir="rtl">
-  <button aria-haspopup="true" aria-label="User menu" data-tooltip-position="top"><i
+  <button aria-haspopup="true" aria-label="{t:header.user_menu}" data-tooltip-position="top"><i
       class="ti ti-menu-2" aria-hidden="true"></i></button>
   <ul>
-    <li><a href="{server_url}logout">Logout</a></li>
-    <li><a href="{server_url}settings">Settings</a></li>
+    <li><a href="{server_url}logout">{t:header.logout}</a></li>
+    <li><a href="{server_url}settings">{t:header.settings}</a></li>
     {reports_option}
     {user_options}
   </ul>
 </div>
 
 <div class="nav-drop">
-  <button aria-haspopup="true" aria-label="Theme switcher" data-tooltip-position="top-left"><i
+  <button aria-haspopup="true" aria-label="{t:header.theme_switcher}" data-tooltip-position="top-left"><i
       class="ti ti-sun-moon" aria-hidden="true"></i></button>
   <ul>
-    <li><a href="#" data-theme-switcher="auto" aria-label="Use automatic color scheme"><i
+    <li><a href="#" data-theme-switcher="auto" aria-label="{t:header.use_auto_scheme}"><i
           class="ti ti-circle-letter-a" aria-hidden="true"></i></a></li>
-    <li><a href="#" data-theme-switcher="light" aria-label="Use light color scheme"><i
+    <li><a href="#" data-theme-switcher="light" aria-label="{t:header.use_light_scheme}"><i
           class="ti ti-sun" aria-hidden="true"></i></a></li>
-    <li><a href="#" data-theme-switcher="dark" aria-label="Use dark color scheme"><i
+    <li><a href="#" data-theme-switcher="dark" aria-label="{t:header.use_dark_scheme}"><i
           class="ti ti-moon-stars" aria-hidden="true"></i></a></li>
   </ul>
 </div>

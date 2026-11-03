@@ -14,6 +14,7 @@ use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
 use App\Classes\Text;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Classes\AttachmentException;
@@ -58,7 +59,7 @@ class EditPage extends PageBase implements PageInterface
     public function __construct(Database $db, object $data)
     {
         parent::__construct($db, $data);
-        $this->forumDesc = 'Edit';
+        $this->forumDesc = Translator::Get('edit.page_title');
         $this->UrlHandler();
     }
 
@@ -118,8 +119,8 @@ class EditPage extends PageBase implements PageInterface
         $this->threadID = $this->id;
         $this->canEdit = ContentController::CanEditThread((int) $thread['user_id']);
         $this->canDelete = ContentController::CanDeleteThread((int) $thread['user_id']);
-        $this->heading = $this->canEdit ? 'Edit thread' : 'Delete thread';
-        $this->subheading = ($this->canEdit ? 'Editing “' : 'Deleting “') . $thread['thread_title'] . '”';
+        $this->heading = $this->canEdit ? Translator::Get('edit.edit_thread') : Translator::Get('edit.delete_thread');
+        $this->subheading = Translator::Get($this->canEdit ? 'edit.editing_thread' : 'edit.deleting_thread', ['title' => $thread['thread_title']]);
         $this->cancelUrl = UrlManager::ThreadUrl($this->id, Slug::FromTitle($thread['thread_title']), 1);
         $this->titleValue = $thread['thread_title'];
         $this->contentValue = Text::FromHtml($thread['thread_content']);
@@ -131,7 +132,7 @@ class EditPage extends PageBase implements PageInterface
             $this->prefixID = 0;
 
         if (!$this->canEdit && !$this->canDelete)
-            $this->Deny('You do not have permission to edit or delete this thread.');
+            $this->Deny(Translator::Get('edit.no_edit_permission'));
     }
 
     private function LoadPost(): void
@@ -155,8 +156,8 @@ class EditPage extends PageBase implements PageInterface
         $this->threadID = (int) $post['thread_id'];
         $this->canEdit = ContentController::CanEditPost((int) $post['user_id']);
         $this->canDelete = ContentController::CanDeletePost((int) $post['user_id']);
-        $this->heading = $this->canEdit ? 'Edit post' : 'Delete post';
-        $this->subheading = ($this->canEdit ? 'Editing a reply in “' : 'Deleting a reply in “') . $post['thread_title'] . '”';
+        $this->heading = $this->canEdit ? Translator::Get('edit.edit_post') : Translator::Get('edit.delete_post');
+        $this->subheading = Translator::Get($this->canEdit ? 'edit.editing_post' : 'edit.deleting_post', ['title' => $post['thread_title']]);
         $this->contentValue = Text::FromHtml($post['post_content']);
         $this->attachments = AttachmentController::GetForContent($this->database, $this->threadID, $this->id);
 
@@ -168,21 +169,21 @@ class EditPage extends PageBase implements PageInterface
         ) . '#post-' . $this->id;
 
         if (!$this->canEdit && !$this->canDelete)
-            $this->Deny('You do not have permission to edit or delete this post.');
+            $this->Deny(Translator::Get('edit.no_edit_permission'));
     }
 
     private function Deny(string $message): void
     {
         $this->denied = true;
         $this->deniedMessage = $message;
-        $this->forumDesc = 'Unable to edit';
+        $this->forumDesc = Translator::Get('errors.edit_denied');
     }
 
     private function HandleSubmission(): void
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
         {
-            $this->error = 'Invalid request. Please try again.';
+            $this->error = Translator::Get('edit.invalid_request');
             return;
         }
 
@@ -192,7 +193,7 @@ class EditPage extends PageBase implements PageInterface
         {
             if (!$this->canDelete)
             {
-                $this->Deny('You do not have permission to delete this content.');
+                $this->Deny(Translator::Get('edit.no_delete_permission'));
                 return;
             }
 
@@ -242,7 +243,7 @@ class EditPage extends PageBase implements PageInterface
             catch (Exception $e)
             {
                 error_log('BitBoard content delete failed: ' . $e->getMessage());
-                $this->error = 'Unable to delete this content. Please try again.';
+                $this->error = Translator::Get('edit.delete_failed');
             }
 
             return;
@@ -250,7 +251,7 @@ class EditPage extends PageBase implements PageInterface
 
         if (!$this->canEdit)
         {
-            $this->Deny('You do not have permission to edit this content.');
+            $this->Deny(Translator::Get('edit.no_edit_permission'));
             return;
         }
 
@@ -270,7 +271,7 @@ class EditPage extends PageBase implements PageInterface
 
             if ($prefixID !== 0 && !$this->IsAllowedPrefix($prefixID))
             {
-                $this->error = 'Please choose a valid prefix.';
+                $this->error = Translator::Get('edit.invalid_prefix');
                 return;
             }
 
@@ -278,26 +279,26 @@ class EditPage extends PageBase implements PageInterface
 
             if (mb_strlen($title) < 3)
             {
-                $this->error = 'Title must be at least 3 characters.';
+                $this->error = Translator::Get('edit.title_short');
                 return;
             }
 
             if (mb_strlen($title) > self::MAX_TITLE_LENGTH)
             {
-                $this->error = 'Title must be 128 characters or fewer.';
+                $this->error = Translator::Get('edit.title_long');
                 return;
             }
         }
 
         if ($content === '')
         {
-            $this->error = 'Please enter a message.';
+            $this->error = Translator::Get('edit.message_required');
             return;
         }
 
         if (mb_strlen($content) > self::MAX_CONTENT_LENGTH)
         {
-            $this->error = 'Your message is too long (maximum 4000 characters).';
+            $this->error = Translator::Get('edit.message_long');
             return;
         }
 
@@ -305,13 +306,13 @@ class EditPage extends PageBase implements PageInterface
 
         if ($html === '')
         {
-            $this->error = 'Please enter a message.';
+            $this->error = Translator::Get('edit.message_required');
             return;
         }
 
         if (mb_strlen($html) > self::MAX_STORED_CONTENT_LENGTH)
         {
-            $this->error = 'Your message is too long for the database. Please shorten it.';
+            $this->error = Translator::Get('edit.message_db_long');
             return;
         }
 
@@ -347,7 +348,7 @@ class EditPage extends PageBase implements PageInterface
 
         if ($remainingAttachments + count($uploads) > $attachmentConfig['max_files'])
         {
-            $this->error = 'You can keep up to ' . $attachmentConfig['max_files'] . ' attachments on a post.';
+            $this->error = Translator::Get('edit.attachment_limit', ['count' => $attachmentConfig['max_files']]);
             return;
         }
 
@@ -400,7 +401,7 @@ class EditPage extends PageBase implements PageInterface
         catch (Exception $e)
         {
             error_log('BitBoard content update failed: ' . $e->getMessage());
-            $this->error = 'Unable to save your changes. Please try again.';
+            $this->error = Translator::Get('edit.save_failed');
         }
     }
 
@@ -426,7 +427,7 @@ class EditPage extends PageBase implements PageInterface
         if ($this->type !== 'thread' || !$this->canEdit || count($this->customPrefixes) <= 0)
             return '';
 
-        $options = '<option value="0"' . ($this->prefixID === 0 ? ' selected' : '') . '>No prefix</option>';
+        $options = '<option value="0"' . ($this->prefixID === 0 ? ' selected' : '') . '>' . Template::Escape(Translator::Get('post.no_prefix')) . '</option>';
 
         foreach ($this->customPrefixes as $prefix)
         {
@@ -482,13 +483,15 @@ class EditPage extends PageBase implements PageInterface
             return '';
 
         $confirm = $this->type === 'thread'
-            ? 'Delete this thread? All posts inside it will also be deleted. This cannot be undone.'
-            : 'Delete this post? This cannot be undone.';
+            ? Translator::Get('edit.delete_thread_confirm')
+            : Translator::Get('edit.delete_post_confirm');
 
         $form = new Template('edit', 'delete_form');
         $form->AddEscapedEntry('{type}', $this->type);
         $form->AddEscapedEntry('{id}', $this->id);
-        $form->AddEscapedEntry('{label}', $this->type);
+        $form->AddEscapedEntry('{delete_label}', $this->type === 'thread'
+            ? Translator::Get('edit.delete_thread_action')
+            : Translator::Get('edit.delete_post_action'));
         $form->AddEscapedEntry('{confirm}', $confirm);
         $form->AddEscapedEntry('{cancel_url}', $this->cancelUrl);
         $form->Replace();

@@ -1,4 +1,5 @@
 (() => {
+    const i18n = window.BB_I18N || {};
     const center = document.querySelector('.notification-center');
     if (!center)
         return;
@@ -98,7 +99,7 @@
             return;
 
         soundToggle.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
-        soundToggle.setAttribute('aria-label', 'Notification sounds');
+        soundToggle.setAttribute('aria-label', i18n.notificationSounds || 'Notification sounds');
 
         const icon = soundToggle.querySelector('i');
         if (icon)
@@ -118,14 +119,14 @@
         badge.textContent = count > 99 ? '99+' : String(count);
         badge.hidden = count === 0;
         bell.setAttribute('aria-label', count > 0
-            ? `Notifications (${count} unread)`
-            : 'Notifications');
+            ? (i18n.notificationsUnread || 'Notifications ({count} unread)').replace('{count}', String(count))
+            : (i18n.notifications || 'Notifications'));
 
         if (markAll)
             markAll.hidden = count === 0;
 
         if (panelCount) {
-            panelCount.textContent = count === 1 ? '1 new' : count + ' new';
+            panelCount.textContent = (i18n.notificationsNew || '{count} new').replace('{count}', String(count));
             panelCount.hidden = count === 0;
         }
 
@@ -147,10 +148,10 @@
         icon.setAttribute('aria-hidden', 'true');
 
         const title = document.createElement('strong');
-        title.textContent = "You're all caught up";
+        title.textContent = i18n.allCaughtUp || "You're all caught up";
 
         const text = document.createElement('span');
-        text.textContent = 'New mentions and reactions will appear here.';
+        text.textContent = i18n.notificationEmpty || 'New mentions and reactions will appear here.';
 
         empty.append(icon, title, text);
         return empty;
@@ -165,7 +166,7 @@
         icon.setAttribute('aria-hidden', 'true');
 
         const title = document.createElement('strong');
-        title.textContent = 'Loading notifications…';
+        title.textContent = i18n.notificationsLoading || 'Loading notifications…';
 
         loading.append(icon, title);
         return loading;

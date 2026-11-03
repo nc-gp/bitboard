@@ -59,6 +59,11 @@ footer .footer-column a:hover {
     color: var(--link-color);
 }
 
+footer .footer-language-link.is-active {
+    color: var(--link-color);
+    font-weight: 700;
+}
+
 #bb-foot {
     max-width: 1200px;
     margin: 0 auto;

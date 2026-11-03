@@ -4,6 +4,7 @@ namespace App\Forum\Widgets;
 
 use App\Classes\Database;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\SessionManager;
 use App\Classes\AvatarUtils;
 use App\Classes\Permissions;
@@ -121,7 +122,7 @@ class HeaderWidget
                 $openReports = 0;
             }
 
-            $label = 'Reports' . ($openReports > 0 ? ' (' . $openReports . ')' : '');
+            $label = Translator::Get('header.reports') . ($openReports > 0 ? ' (' . $openReports . ')' : '');
             $reportsOption = '<li><a href="' . Template::Escape(UrlManager::GetPath() . 'reports/page/1') . '">'
                 . Template::Escape($label) . '</a></li>';
         }
@@ -160,8 +161,8 @@ class HeaderWidget
 
         $template = new Template('header/nav', 'notifications');
         $template->AddEscapedEntry('{label}', $unread > 0
-            ? 'Notifications (' . $unread . ' unread)'
-            : 'Notifications');
+            ? Translator::Get('header.notifications_unread', ['count' => $unread])
+            : Translator::Get('header.notifications'));
         $template->AddEscapedEntry('{badge_count}', $unread > 99 ? '99+' : $unread);
         $template->AddEntry('{badge_hidden}', $unread > 0 ? '' : ' hidden');
         $template->Replace();

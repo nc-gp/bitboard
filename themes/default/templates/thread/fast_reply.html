@@ -1,6 +1,6 @@
 <section id="fast-reply">
     <div class="fast-reply-header">
-        <h2><i class="ti ti-message-plus" aria-hidden="true"></i> Fast reply</h2>
+        <h2><i class="ti ti-message-plus" aria-hidden="true"></i> {t:thread.fast_reply}</h2>
         <span>{hint}</span>
     </div>
 
@@ -12,19 +12,19 @@
         <div class="bb-editor" data-editor data-draft-key="{draft_key}" data-preview-url="{server_url}preview">
             {editor_toolbar}
             <textarea id="fast-reply-content" name="content" maxlength="4000" required
-                aria-label="Reply message" placeholder="Write a reply..."></textarea>
+                aria-label="{t:thread.reply_message}" placeholder="{t:thread.reply_placeholder}"></textarea>
         </div>
 
         <div class="fast-reply-quote-bar" hidden>
-            <span class="fast-reply-quote-count">0 posts selected</span>
-            <button type="button" class="quote-selected">Quote selected</button>
-            <button type="button" class="quote-clear">Clear</button>
+            <span class="fast-reply-quote-count">0 {t:thread.posts_selected}</span>
+            <button type="button" class="quote-selected">{t:thread.quote_selected}</button>
+            <button type="button" class="quote-clear">{t:thread.clear}</button>
         </div>
 
         {attachments_field}
 
         <div class="fast-reply-actions">
-            <button type="submit">Post reply</button>
+            <button type="submit">{t:thread.post_reply}</button>
         </div>
     </form>
 </section>

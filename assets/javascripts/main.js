@@ -157,6 +157,7 @@ const req = (method, url, data = null, callback = null) => {
  * @param {Function|null} onConfirm Optional callback invoked on confirmation.
  */
 const modal = (title, message, onConfirm = null) => {
+    const i18n = window.BB_I18N || {};
     document.body.style.overflow = 'hidden';
     let modal = document.createElement('div');
     modal.classList.add('modal');
@@ -171,14 +172,14 @@ const modal = (title, message, onConfirm = null) => {
     modalMessage.textContent = message ?? '';
 
     let cancelButton = document.createElement('button');
-    cancelButton.textContent = 'Close';
+    cancelButton.textContent = i18n.close || 'Close';
     cancelButton.addEventListener('click', function () {
         document.body.style.overflow = '';
         document.body.removeChild(modal);
     });
 
     let okButton = document.createElement('button');
-    okButton.textContent = 'Continue';
+    okButton.textContent = i18n.continue || 'Continue';
     okButton.addEventListener('click', function () {
         try {
             if (typeof onConfirm === 'function') {

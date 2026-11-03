@@ -1,29 +1,29 @@
-<div class="bb-editor-toolbar" role="toolbar" aria-label="Formatting">
-    <button type="button" class="bb-editor-button" data-editor-action="bold" title="Bold (Ctrl+B)" aria-label="Bold">
+<div class="bb-editor-toolbar" role="toolbar" aria-label="{t:editor.formatting}">
+    <button type="button" class="bb-editor-button" data-editor-action="bold" title="{t:editor.bold_title}" aria-label="{t:editor.bold}">
         <i class="ti ti-bold" aria-hidden="true"></i>
     </button>
-    <button type="button" class="bb-editor-button" data-editor-action="italic" title="Italic (Ctrl+I)" aria-label="Italic">
+    <button type="button" class="bb-editor-button" data-editor-action="italic" title="{t:editor.italic_title}" aria-label="{t:editor.italic}">
         <i class="ti ti-italic" aria-hidden="true"></i>
     </button>
-    <button type="button" class="bb-editor-button" data-editor-action="strike" title="Strikethrough" aria-label="Strikethrough">
+    <button type="button" class="bb-editor-button" data-editor-action="strike" title="{t:editor.strike}" aria-label="{t:editor.strike}">
         <i class="ti ti-strikethrough" aria-hidden="true"></i>
     </button>
-    <button type="button" class="bb-editor-button" data-editor-action="heading" title="Heading" aria-label="Heading">
+    <button type="button" class="bb-editor-button" data-editor-action="heading" title="{t:editor.heading}" aria-label="{t:editor.heading}">
         <i class="ti ti-h-2" aria-hidden="true"></i>
     </button>
-    <button type="button" class="bb-editor-button" data-editor-action="quote" title="Quote" aria-label="Quote">
+    <button type="button" class="bb-editor-button" data-editor-action="quote" title="{t:editor.quote}" aria-label="{t:editor.quote}">
         <i class="ti ti-blockquote" aria-hidden="true"></i>
     </button>
-    <button type="button" class="bb-editor-button" data-editor-action="code" title="Inline code" aria-label="Inline code">
+    <button type="button" class="bb-editor-button" data-editor-action="code" title="{t:editor.inline_code}" aria-label="{t:editor.inline_code}">
         <i class="ti ti-code" aria-hidden="true"></i>
     </button>
-    <button type="button" class="bb-editor-button" data-editor-action="link" title="Link (Ctrl+K)" aria-label="Link">
+    <button type="button" class="bb-editor-button" data-editor-action="link" title="{t:editor.link_title}" aria-label="{t:editor.link}">
         <i class="ti ti-link" aria-hidden="true"></i>
     </button>
-    <button type="button" class="bb-editor-button" data-editor-action="list" title="Bulleted list" aria-label="Bulleted list">
+    <button type="button" class="bb-editor-button" data-editor-action="list" title="{t:editor.bulleted_list}" aria-label="{t:editor.bulleted_list}">
         <i class="ti ti-list" aria-hidden="true"></i>
     </button>
-    <button type="button" class="bb-editor-button" data-editor-action="ordered" title="Numbered list" aria-label="Numbered list">
+    <button type="button" class="bb-editor-button" data-editor-action="ordered" title="{t:editor.numbered_list}" aria-label="{t:editor.numbered_list}">
         <i class="ti ti-list-numbers" aria-hidden="true"></i>
     </button>
 
@@ -31,16 +31,16 @@
     <span class="bb-editor-status" aria-live="polite"></span>
 
     <button type="button" class="bb-editor-button bb-editor-preview-toggle" data-editor-action="preview"
-        title="Show preview" aria-label="Show preview" aria-pressed="false">
+        title="{t:editor.show_preview}" aria-label="{t:editor.show_preview}" aria-pressed="false">
         <i class="ti ti-eye" aria-hidden="true"></i>
     </button>
 </div>
 
 <div class="bb-editor-draft" hidden>
     <i class="ti ti-device-floppy" aria-hidden="true"></i>
-    <span class="bb-editor-draft-text">Draft available.</span>
-    <button type="button" class="bb-editor-button" data-editor-draft="restore">Restore</button>
-    <button type="button" class="bb-editor-button" data-editor-draft="discard">Discard</button>
+    <span class="bb-editor-draft-text">{t:editor.draft_available}</span>
+    <button type="button" class="bb-editor-button" data-editor-draft="restore">{t:editor.restore}</button>
+    <button type="button" class="bb-editor-button" data-editor-draft="discard">{t:editor.discard}</button>
 </div>
 
 <div class="bb-editor-preview" hidden aria-live="polite"></div>

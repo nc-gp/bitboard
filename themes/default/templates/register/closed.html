@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="{locale}" dir="{direction}">
 {head}
 <body>
     <div class="bit-container">
         <main id="login">
             <header>
-                <h1>Registration closed</h1>
+                <h1>{t:auth.register_closed_title}</h1>
                 <p>{message}</p>
             </header>
 
             <p class="center">
-                <a class="button" href="{login_url}">Back to login</a>
+                <a class="button" href="{login_url}">{t:common.back_to_login}</a>
             </p>
         </main>
     </div>

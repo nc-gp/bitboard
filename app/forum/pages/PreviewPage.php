@@ -8,6 +8,7 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\SessionManager;
 use App\Classes\Text;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 use App\Forum\Controllers\MentionController;
@@ -60,7 +61,7 @@ class PreviewPage extends PageBase implements PageInterface
             : '';
 
         if (mb_strlen($content) > self::MAX_CONTENT_LENGTH)
-            $this->Json(['error' => 'too_long', 'message' => 'Your message is too long (maximum 4000 characters).'], 422);
+            $this->Json(['error' => 'too_long', 'message' => Translator::Get('post.message_long')], 422);
 
         $html = HtmlSanitizer::Sanitize(Text::ToHtml($content));
         $html = MentionController::Link($this->database, $html);

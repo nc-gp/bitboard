@@ -6,6 +6,7 @@ use Throwable;
 
 use App\Classes\Database;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 
 /**
  * Persistent audit trail for administrative and moderation actions.
@@ -203,6 +204,11 @@ class AuditController
 
     public static function Label(string $action): string
     {
+        $key = 'admin.audit.' . str_replace('.', '_', $action);
+
+        if (Translator::Has($key))
+            return Translator::Get($key);
+
         return self::LABELS[$action] ?? $action;
     }
 }

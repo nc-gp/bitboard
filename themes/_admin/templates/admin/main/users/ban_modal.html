@@ -4,23 +4,23 @@
         <input type="hidden" name="action" value="ban">
         <input type="hidden" name="user_id" value="{user_id}">
 
-        <h2>Ban {username}</h2>
-        <p class="admin-field-hint">The account stays intact. Access is blocked until the ban expires or is lifted.</p>
+        <h2>{t:admin.pages.ban_heading}</h2>
+        <p class="admin-field-hint">{t:admin.pages.ban_hint}</p>
 
         <label>
-            <span>Reason</span>
+            <span>{t:admin.pages.reason}</span>
             <textarea name="reason" maxlength="500" rows="3" required></textarea>
         </label>
         <label>
-            <span>Length</span>
+            <span>{t:admin.pages.length}</span>
             <select name="duration">
                 {duration_options}
             </select>
         </label>
 
         <div class="admin-ban-actions">
-            <button type="submit" class="danger-button">Ban user</button>
-            <button type="button" bb-action="close">Cancel</button>
+            <button type="submit" class="danger-button">{t:admin.pages.ban_user}</button>
+            <button type="button" bb-action="close">{t:common.cancel}</button>
         </div>
     </form>
 </div>

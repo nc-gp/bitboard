@@ -11,6 +11,7 @@ use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 use App\Forum\Controllers\SettingsController;
@@ -51,7 +52,7 @@ class SettingsPage extends PageBase implements PageInterface
             return;
 
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
-            $this->Fail('Invalid request. Please try again.');
+            $this->Fail(Translator::Get('auth.invalid_request'));
 
         $userId = (int) $_SESSION['bitboard_user']->id;
         $email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
@@ -59,9 +60,13 @@ class SettingsPage extends PageBase implements PageInterface
         $signature = isset($_POST['signature']) && is_string($_POST['signature']) ? trim($_POST['signature']) : '';
         $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
         $passwordConfirm = isset($_POST['password_confirm']) && is_string($_POST['password_confirm']) ? $_POST['password_confirm'] : '';
+        $locale = isset($_POST['locale']) && is_string($_POST['locale']) ? trim($_POST['locale']) : '';
+
+        if ($locale !== '' && !Translator::Exists($locale))
+            $this->Fail(Translator::Get('settings.language_invalid'));
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
-            $this->Fail('Please enter a valid email address.');
+            $this->Fail(Translator::Get('auth.invalid_email'));
 
         $avatarName = null;
         $oldAvatar = (string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp');
@@ -78,49 +83,49 @@ class SettingsPage extends PageBase implements PageInterface
         if (is_array($file) && isset($file['error']) && $file['error'] !== UPLOAD_ERR_NO_FILE)
         {
             if (!$avatarUploads)
-                $this->Fail('Avatar uploads are disabled.');
+                $this->Fail(Translator::Get('settings.avatar_uploads_disabled'));
 
             if ($file['error'] !== UPLOAD_ERR_OK)
-                $this->Fail('Unable to upload the avatar. Please try again.');
+                $this->Fail(Translator::Get('settings.avatar_upload_failed'));
 
             if (!isset($file['tmp_name']) || !is_string($file['tmp_name']))
-                $this->Fail('Unable to upload the avatar. Please try again.');
+                $this->Fail(Translator::Get('settings.avatar_upload_failed'));
 
             if (!is_uploaded_file($file['tmp_name']))
-                $this->Fail('Unable to upload the avatar. Please try again.');
+                $this->Fail(Translator::Get('settings.avatar_upload_failed'));
 
             if ((int) $file['size'] <= 0 || (int) $file['size'] > $avatarMaxSize * 1024)
-                $this->Fail('Avatar must be smaller than ' . $this->AvatarSizeLabel($avatarMaxSize) . '.');
+                $this->Fail(Translator::Get('settings.avatar_too_large', ['size' => $this->AvatarSizeLabel($avatarMaxSize)]));
 
             $finfo = new \finfo(FILEINFO_MIME_TYPE);
             $mime = $finfo->file($file['tmp_name']);
 
             if (!is_string($mime) || !isset($avatarMimeMap[$mime]))
-                $this->Fail('Avatar must be one of: ' . SettingsController::AvatarFormatLabel($avatarFormats) . '.');
+                $this->Fail(Translator::Get('settings.avatar_format_invalid', ['formats' => SettingsController::AvatarFormatLabel($avatarFormats)]));
 
             $imageInfo = @getimagesize($file['tmp_name']);
 
             if ($imageInfo === false)
-                $this->Fail('Avatar must be a valid image.');
+                $this->Fail(Translator::Get('settings.avatar_invalid_image'));
 
             if ($avatarMaxWidth > 0 && $avatarMaxHeight > 0 && ($imageInfo[0] > $avatarMaxWidth || $imageInfo[1] > $avatarMaxHeight))
-                $this->Fail('Avatar must be no larger than ' . $avatarMaxWidth . '×' . $avatarMaxHeight . ' pixels.');
+                $this->Fail(Translator::Get('settings.avatar_dimensions', ['width' => $avatarMaxWidth, 'height' => $avatarMaxHeight]));
 
             if ($avatarMaxWidth > 0 && $imageInfo[0] > $avatarMaxWidth)
-                $this->Fail('Avatar width must be no larger than ' . $avatarMaxWidth . ' pixels.');
+                $this->Fail(Translator::Get('settings.avatar_width', ['width' => $avatarMaxWidth]));
 
             if ($avatarMaxHeight > 0 && $imageInfo[1] > $avatarMaxHeight)
-                $this->Fail('Avatar height must be no larger than ' . $avatarMaxHeight . ' pixels.');
+                $this->Fail(Translator::Get('settings.avatar_height', ['height' => $avatarMaxHeight]));
 
             $directory = __DIR__ . '/../../../assets/images/avatars';
 
             if (!is_dir($directory) && !@mkdir($directory, 0775, true))
-                $this->Fail('Unable to store the avatar. Please try again.');
+                $this->Fail(Translator::Get('settings.avatar_store_failed'));
 
             $avatarName = bin2hex(random_bytes(16)) . '.' . $avatarMimeMap[$mime];
 
             if (!move_uploaded_file($file['tmp_name'], $directory . '/' . $avatarName))
-                $this->Fail('Unable to store the avatar. Please try again.');
+                $this->Fail(Translator::Get('settings.avatar_store_failed'));
         }
         elseif ($removeAvatar)
         {
@@ -128,14 +133,14 @@ class SettingsPage extends PageBase implements PageInterface
         }
 
         if (mb_strlen($bio) > 1000)
-            $this->Fail('Bio must be 1000 characters or fewer.');
+            $this->Fail(Translator::Get('settings.bio_too_long'));
 
         if (mb_strlen($signature) > 500)
-            $this->Fail('Signature must be 500 characters or fewer.');
+            $this->Fail(Translator::Get('settings.signature_too_long'));
 
         $existing = $this->database->Query('SELECT id FROM bit_accounts WHERE email = ? AND id <> ? LIMIT 1', $email, $userId)->FetchArray();
         if (!empty($existing))
-            $this->Fail('That email address is already in use.');
+            $this->Fail(Translator::Get('auth.email_exists_in_use'));
 
         $oldEmail = (string) ($_SESSION['bitboard_user']->email ?? '');
         $emailChanged = strcasecmp($oldEmail, $email) !== 0;
@@ -143,10 +148,10 @@ class SettingsPage extends PageBase implements PageInterface
         if ($password !== '' || $passwordConfirm !== '')
         {
             if ($password !== $passwordConfirm)
-                $this->Fail('Passwords do not match.');
+                $this->Fail(Translator::Get('auth.password_mismatch'));
 
             if (!PasswordUtils::IsValid($password))
-                $this->Fail('Password must be at least 8 characters and contain a number, uppercase and lowercase letter.');
+                $this->Fail(Translator::Get('auth.password_policy'));
         }
 
         try
@@ -155,13 +160,13 @@ class SettingsPage extends PageBase implements PageInterface
 
             if ($password === '')
             {
-                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?' . $verificationSql . ' WHERE id = ?',
-                    $email, $bio, $signature, $userId);
+                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, locale = ?' . $verificationSql . ' WHERE id = ?',
+                    $email, $bio, $signature, $locale, $userId);
             }
             else
             {
-                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, pass = ?' . $verificationSql . ' WHERE id = ?',
-                    $email, $bio, $signature, PasswordUtils::GetHash($password), $userId);
+                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, locale = ?, pass = ?' . $verificationSql . ' WHERE id = ?',
+                    $email, $bio, $signature, $locale, PasswordUtils::GetHash($password), $userId);
             }
 
             if ($avatarName !== null)
@@ -188,7 +193,7 @@ class SettingsPage extends PageBase implements PageInterface
                 SessionManager::Start();
                 SessionManager::AddInformation(
                     'login',
-                    'Your email address has been updated. Check the new inbox for an activation link before logging in again.',
+                    Translator::Get('auth.email_updated'),
                     true,
                     '53, 255, 53'
                 );
@@ -198,32 +203,32 @@ class SettingsPage extends PageBase implements PageInterface
         catch (Exception $e)
         {
             error_log('BitBoard account update failed: ' . $e->getMessage());
-            $this->Fail('Unable to update the account. Please try again.');
+            $this->Fail(Translator::Get('auth.account_update_failed'));
         }
 
-        SessionManager::AddInformation('account', 'Your account has been updated.', true, '53, 255, 53');
+        SessionManager::AddInformation('account', Translator::Get('auth.account_updated'), true, '53, 255, 53');
         UrlManager::Redirect($this->serverPath . 'settings');
     }
 
     private function HandleDeleteAccount(): void
     {
         if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
-            $this->Fail('Invalid request. Please try again.');
+            $this->Fail(Translator::Get('auth.invalid_request'));
 
         $password = isset($_POST['delete_password']) && is_string($_POST['delete_password'])
             ? $_POST['delete_password']
             : '';
 
         if (!PasswordUtils::Verify($password, (string) ($_SESSION['bitboard_user']->pass ?? '')))
-            $this->Fail('The password is incorrect.');
+            $this->Fail(Translator::Get('auth.password_incorrect'));
 
         if (!isset($_POST['confirm_delete']))
-            $this->Fail('Confirm that you want to delete your account.');
+            $this->Fail(Translator::Get('auth.confirm_delete'));
 
         $userId = (int) $_SESSION['bitboard_user']->id;
 
         if (AccountController::CountWithAdminAccessExcept($this->database, $userId) === 0)
-            $this->Fail('At least one admin account must remain. Promote another account first.');
+            $this->Fail(Translator::Get('auth.last_admin'));
 
         try
         {
@@ -241,7 +246,7 @@ class SettingsPage extends PageBase implements PageInterface
             SessionManager::Start();
             SessionManager::AddInformation(
                 'login',
-                'Your account has been deleted. Your posts and threads remain under "Deleted user".',
+                Translator::Get('auth.account_deleted'),
                 true,
                 '53, 255, 53'
             );
@@ -250,7 +255,7 @@ class SettingsPage extends PageBase implements PageInterface
         catch (\Throwable $e)
         {
             error_log('BitBoard account deletion failed: ' . $e->getMessage());
-            $this->Fail('Unable to delete your account. Please try again.');
+            $this->Fail(Translator::Get('auth.delete_failed'));
         }
     }
 
@@ -291,15 +296,17 @@ class SettingsPage extends PageBase implements PageInterface
         if (!$uploads)
             return (new Template('settings', 'avatar_disabled'))->template;
 
-        $hint = 'Allowed formats: ' . SettingsController::AvatarFormatLabel($formats)
-            . '. Maximum size: ' . $this->AvatarSizeLabel($maxSize) . '.';
+        $hint = Translator::Get('settings.avatar_formats', [
+            'formats' => SettingsController::AvatarFormatLabel($formats),
+            'size' => $this->AvatarSizeLabel($maxSize),
+        ]);
 
         if ($maxWidth > 0 && $maxHeight > 0)
-            $hint .= ' Maximum dimensions: ' . $maxWidth . '×' . $maxHeight . ' pixels.';
+            $hint .= Translator::Get('settings.avatar_max_dimensions', ['width' => $maxWidth, 'height' => $maxHeight]);
         elseif ($maxWidth > 0)
-            $hint .= ' Maximum width: ' . $maxWidth . ' pixels.';
+            $hint .= Translator::Get('settings.avatar_max_width', ['width' => $maxWidth]);
         elseif ($maxHeight > 0)
-            $hint .= ' Maximum height: ' . $maxHeight . ' pixels.';
+            $hint .= Translator::Get('settings.avatar_max_height', ['height' => $maxHeight]);
 
         $template = new Template('settings', 'avatar_upload');
         $template->AddEscapedEntry('{accept}', implode(',', array_keys(SettingsController::AvatarMimeMap($formats))));
@@ -322,6 +329,33 @@ class SettingsPage extends PageBase implements PageInterface
         return $template->template;
     }
 
+    private function BuildLanguageOptions(): string
+    {
+        $selected = (string) ($_SESSION['bitboard_user']->locale ?? '');
+        $siteLocale = Translator::Normalize((string) ($this->forumData->forum_locale ?? 'en'));
+
+        $options = new Template('settings', 'language_option');
+        $options->AddEscapedEntry('{value}', '');
+        $options->AddEscapedEntry('{label}', Translator::Get('settings.language_site_default', [
+            'language' => Translator::Label($siteLocale),
+        ]));
+        $options->AddEntry('{selected}', $selected === '' ? ' selected' : '');
+        $options->Replace();
+        $html = $options->template;
+
+        foreach (Translator::AvailableLocales() as $code => $label)
+        {
+            $option = new Template('settings', 'language_option');
+            $option->AddEscapedEntry('{value}', $code);
+            $option->AddEscapedEntry('{label}', $label);
+            $option->AddEntry('{selected}', $code === $selected ? ' selected' : '');
+            $option->Replace();
+            $html .= $option->template;
+        }
+
+        return $html;
+    }
+
     public function Do(): void
     {
         $this->CheckError();
@@ -331,6 +365,7 @@ class SettingsPage extends PageBase implements PageInterface
         $this->template->AddEscapedEntry('{email}', $_SESSION['bitboard_user']->email);
         $this->template->AddEscapedEntry('{bio}', $_SESSION['bitboard_user']->bio ?? '');
         $this->template->AddEscapedEntry('{signature}', $_SESSION['bitboard_user']->signature ?? '');
+        $this->template->AddEntry('{language_options}', $this->BuildLanguageOptions());
         $this->template->AddEntry('{avatar}', AvatarUtils::GetPath((string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp')));
         $this->template->AddEntry('{avatar_upload_controls}', $this->BuildAvatarControls());
         $this->template->AddEntry('{avatar_remove}', $this->BuildAvatarRemove());

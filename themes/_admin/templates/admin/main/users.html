@@ -2,23 +2,23 @@
     <header class="admin-section-header">
         <span class="admin-section-icon"><i class="ti ti-users" aria-hidden="true"></i></span>
         <div>
-            <h2>Users</h2>
-            <p>Search for members, adjust ranks and reputation, or ban and unban accounts.</p>
+            <h2>{t:admin.nav.users}</h2>
+            <p>{t:admin.pages.users_desc}</p>
         </div>
     </header>
 
     <p class="admin-user-authority">
-        Your rank position is <strong>{actor_position}</strong>. Higher positions have more authority.
+        {t:admin.pages.authority}
     </p>
 
     <form class="admin-user-filter" method="get" action="{admin_url}/users/page/1">
         <div class="admin-category-fields admin-user-filter-fields">
             <label>
-                <span>Search</span>
-                <input type="search" name="q" maxlength="64" placeholder="Username or email" value="{search}">
+                <span>{t:admin.pages.search}</span>
+                <input type="search" name="q" maxlength="64" placeholder="{t:admin.pages.username_email}" value="{search}">
             </label>
             <label>
-                <span>Rank</span>
+                <span>{t:admin.pages.rank}</span>
                 <select name="rank">
                     {rank_filter_options}
                 </select>
@@ -26,8 +26,8 @@
         </div>
 
         <div class="admin-category-actions">
-            <a class="admin-user-reset" href="{admin_url}/users/page/1">Reset</a>
-            <button type="submit">Apply filters</button>
+            <a class="admin-user-reset" href="{admin_url}/users/page/1">{t:admin.common.reset}</a>
+            <button type="submit">{t:admin.pages.apply_filters}</button>
         </div>
     </form>
 

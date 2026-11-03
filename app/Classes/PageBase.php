@@ -97,7 +97,7 @@ class PageBase
         $offlineNotice = '';
         if (!$this->forumData->forum_online && SessionManager::IsStaff())
         {
-            $offlineNotice = 'Forum is offline. Staff can still browse.';
+            $offlineNotice = Translator::Get('header.offline_staff');
             $offlineMessage = trim((string) ($this->forumData->forum_online_msg ?? ''));
 
             if ($offlineMessage !== '')
@@ -117,8 +117,12 @@ class PageBase
         $this->template->AddEntry('{csrf_token}', SessionManager::CsrfToken());
 
         // Adding global javascripts inside the page body.
+        $i18nTemplate = new Template('footer', 'js_i18n');
+        $i18nTemplate->AddEntry('{json}', Template::EncodeJs(Translator::Js()));
+        $i18nTemplate->Replace();
+
         $globalJS = new Template('footer', 'end');
-        $this->template->AddEntry('{scripts}', $globalJS->template);
+        $this->template->AddEntry('{scripts}', $i18nTemplate->template . $globalJS->template);
     }
 }
 

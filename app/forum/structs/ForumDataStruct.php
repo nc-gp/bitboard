@@ -35,6 +35,11 @@ class ForumDataStruct
     public string $forum_theme;
 
     /**
+     * @var string Default interface locale for guests and members without a preference.
+     */
+    public string $forum_locale = 'en';
+
+    /**
      * @var bool Force visitors to login before view the forum.
      */
     public bool $forum_force_login;

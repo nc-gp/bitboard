@@ -4,6 +4,9 @@
     if (editors.length === 0)
         return;
 
+    const i18n = window.BB_I18N || {};
+    const t = (key, fallback) => i18n[key] || fallback;
+
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
     const draftPrefix = 'bitboard-editor-draft:';
@@ -103,8 +106,8 @@
             const value = textarea.value;
             const start = textarea.selectionStart;
             const end = textarea.selectionEnd;
-            const selected = value.slice(start, end) || 'link text';
-            const url = window.prompt('Link URL', 'https://');
+            const selected = value.slice(start, end) || t('linkText', 'link text');
+            const url = window.prompt(t('linkUrl', 'Link URL'), 'https://');
 
             if (!url)
                 return;
@@ -130,8 +133,8 @@
 
             if (previewToggle) {
                 previewToggle.setAttribute('aria-pressed', 'false');
-                previewToggle.title = 'Show preview';
-                previewToggle.setAttribute('aria-label', 'Show preview');
+                previewToggle.title = t('showPreview', 'Show preview');
+                previewToggle.setAttribute('aria-label', t('showPreview', 'Show preview'));
                 previewToggle.classList.remove('is-active');
                 previewToggle.innerHTML = '<i class="ti ti-eye" aria-hidden="true"></i>';
             }
@@ -142,7 +145,7 @@
                 return;
 
             preview.hidden = false;
-            preview.innerHTML = '<p class="bb-editor-preview-empty">Loading preview…</p>';
+            preview.innerHTML = '<p class="bb-editor-preview-empty">' + t('loadingPreview', 'Loading preview…') + '</p>';
 
             try {
                 const body = new URLSearchParams();
@@ -162,16 +165,16 @@
                 const data = await response.json();
 
                 if (!response.ok) {
-                    preview.innerHTML = '<p class="bb-editor-preview-empty">Unable to render the preview.</p>';
-                    notify(data && data.message ? data.message : 'Unable to render the preview.');
+                    preview.innerHTML = '<p class="bb-editor-preview-empty">' + t('previewFailed', 'Unable to render the preview.') + '</p>';
+                    notify(data && data.message ? data.message : t('previewFailed', 'Unable to render the preview.'));
                     return;
                 }
 
                 preview.innerHTML = data.html
                     ? data.html
-                    : '<p class="bb-editor-preview-empty">Nothing to preview yet.</p>';
+                    : '<p class="bb-editor-preview-empty">' + t('nothingPreview', 'Nothing to preview yet.') + '</p>';
             } catch (error) {
-                preview.innerHTML = '<p class="bb-editor-preview-empty">Unable to render the preview.</p>';
+                preview.innerHTML = '<p class="bb-editor-preview-empty">' + t('previewFailed', 'Unable to render the preview.') + '</p>';
             }
         };
 
@@ -187,8 +190,8 @@
 
             if (previewToggle) {
                 previewToggle.setAttribute('aria-pressed', 'true');
-                previewToggle.title = 'Hide preview';
-                previewToggle.setAttribute('aria-label', 'Hide preview');
+                previewToggle.title = t('hidePreview', 'Hide preview');
+                previewToggle.setAttribute('aria-label', t('hidePreview', 'Hide preview'));
                 previewToggle.classList.add('is-active');
                 previewToggle.innerHTML = '<i class="ti ti-eye-off" aria-hidden="true"></i>';
             }
@@ -242,7 +245,8 @@
 
             try {
                 window.localStorage.setItem(draftKey, JSON.stringify(draft));
-                setStatus('Draft saved ' + new Date(draft.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                const savedTime = new Date(draft.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                setStatus(t('draftSaved', 'Draft saved {time}').replace('{time}', savedTime));
             } catch (error) {
                 // Ignore quota and privacy-mode failures.
             }
@@ -295,7 +299,7 @@
             if (draftBar)
                 draftBar.hidden = true;
 
-            setStatus('Draft restored');
+            setStatus(t('draftRestored', 'Draft restored.'));
             dispatchInput();
             textarea.focus();
         };
@@ -312,11 +316,11 @@
 
             const saved = draft.savedAt
                 ? new Date(draft.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-                : 'earlier';
+                : t('draftEarlier', 'earlier');
 
             const text = draftBar.querySelector('.bb-editor-draft-text');
             if (text)
-                text.textContent = 'Draft saved ' + saved + '.';
+                text.textContent = t('draftSavedAt', 'Draft saved {date}.').replace('{date}', saved);
 
             draftBar.hidden = false;
         };

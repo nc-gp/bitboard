@@ -15,23 +15,23 @@
 
         <div class="admin-category-fields">
             <label>
-                <span>Name</span>
+                <span>{t:admin.common.name}</span>
                 <input type="text" name="forum_name" maxlength="128" required value="{forum_name}">
             </label>
             <label>
-                <span>Description</span>
+                <span>{t:admin.common.description}</span>
                 <input type="text" name="forum_desc" maxlength="1024" value="{forum_desc}">
             </label>
             <label>
-                <span>Icon</span>
+                <span>{t:admin.common.icon}</span>
                 <input type="text" name="forum_icon" maxlength="64" placeholder="messages" value="{forum_icon}">
             </label>
             <label>
-                <span>Position</span>
+                <span>{t:admin.common.position}</span>
                 <input type="number" name="forum_position" min="0" step="1" value="{forum_position}">
             </label>
             <label>
-                <span>Category</span>
+                <span>{t:admin.common.category}</span>
                 <select name="category_id">
                     {category_options}
                 </select>
@@ -40,7 +40,7 @@
 
         <label class="admin-toggle">
             <input type="checkbox" role="switch" name="is_locked" {locked_checked}>
-            <span>Locked</span>
+            <span>{t:admin.common.locked}</span>
         </label>
     </form>
 
@@ -52,12 +52,12 @@
     </form>
 
     <div class="admin-category-actions">
-        <button type="submit" form="edit-forum-{forum_id}">Save</button>
-        <button type="submit" form="delete-forum-{forum_id}" class="danger-button">Delete</button>
+        <button type="submit" form="edit-forum-{forum_id}">{t:admin.common.save}</button>
+        <button type="submit" form="delete-forum-{forum_id}" class="danger-button">{t:admin.common.delete}</button>
     </div>
 
     <div class="admin-subforums">
-        <h4>Subforums</h4>
+        <h4>{t:admin.forums.subforums}</h4>
         {subforums}
         {subforum_create}
     </div>
