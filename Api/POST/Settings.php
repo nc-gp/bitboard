@@ -55,7 +55,7 @@ class Settings
         AuditController::Log(
             $db,
             'settings.update',
-            sprintf('Updated forum settings for "%s".', $forumName),
+            Translator::Get('audit_log.settings_updated', ['name' => $forumName]),
             'settings',
             0
         );

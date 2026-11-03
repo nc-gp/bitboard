@@ -6,6 +6,7 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\SettingsController;
 
@@ -44,11 +45,7 @@ class Avatars
         AuditController::Log(
             $db,
             'avatars.update',
-            sprintf(
-                'Updated avatar settings (%s, max %d KB).',
-                SettingsController::AvatarFormatLabel((string) $formats),
-                $maxSize
-            ),
+            Translator::Get('audit_log.avatar_settings_updated'),
             'settings',
             0
         );

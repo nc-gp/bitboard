@@ -6,6 +6,7 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\RegistrationController;
 
@@ -55,13 +56,7 @@ class Registration
         AuditController::Log(
             $db,
             'settings.registration',
-            sprintf(
-                'Updated registration settings: %s, %s policy, %d attempts/hour, %ds minimum delay.',
-                $enabled ? 'open' : 'closed',
-                RegistrationController::ModeLabel((string) $emailMode),
-                (int) $ipLimit,
-                (int) $minimumDelay
-            ),
+            Translator::Get('audit_log.registration_settings_updated'),
             'settings',
             0
         );

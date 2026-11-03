@@ -7,6 +7,7 @@ use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
 use App\Classes\EmailUtils;
+use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\MailController;
 
@@ -46,7 +47,7 @@ class Mail
         AuditController::Log(
             $db,
             'settings.mail',
-            sprintf('Updated mail settings: %s transport, from %s.', MailController::TransportLabel((string) $transport), $fromEmail !== '' ? $fromEmail : 'empty'),
+            Translator::Get('audit_log.mail_settings_updated'),
             'settings',
             0
         );

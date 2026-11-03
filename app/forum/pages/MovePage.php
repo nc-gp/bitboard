@@ -180,7 +180,10 @@ class MovePage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'thread.move',
-                sprintf('Moved thread "%s" to "%s".', $this->thread['thread_title'], $destinationName),
+                Translator::Get('audit_log.thread_moved', [
+                    'title' => $this->thread['thread_title'],
+                    'destination' => $destinationName,
+                ]),
                 'thread',
                 $this->threadID
             );

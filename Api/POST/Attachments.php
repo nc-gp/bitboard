@@ -6,6 +6,7 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Translator;
 use App\Forum\Controllers\AttachmentController;
 use App\Forum\Controllers\AuditController;
 
@@ -43,13 +44,7 @@ class Attachments
         AuditController::Log(
             $db,
             'settings.attachments',
-            sprintf(
-                'Updated attachment settings: uploads %s, %d KB limit, %d files maximum, formats: %s.',
-                $enabled ? 'enabled' : 'disabled',
-                (int) $maxSize,
-                (int) $maxFiles,
-                $formats
-            ),
+            Translator::Get('audit_log.attachment_settings_updated'),
             'settings',
             0
         );

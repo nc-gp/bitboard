@@ -2,8 +2,8 @@
     <div class="prefix_name">{prefix_name}</div>
     <div class="prefix_class">{prefix_class}</div>
     <div class="prefix_options">
-        <button style="margin: 0" bb-action="display" target="#delete-{prefix_id}" type="submit"><i class="ti ti-trash"></i></button>
-        <button style="margin: 0" bb-action="display" target="#edit-{prefix_id}" type="submit"><i class="ti ti-pencil"></i></button>
+        <button style="margin: 0" bb-action="display" target="#delete-{prefix_id}" type="submit" aria-label="{t:admin.common.delete}"><i class="ti ti-trash"></i></button>
+        <button style="margin: 0" bb-action="display" target="#edit-{prefix_id}" type="submit" aria-label="{t:admin.common.edit}"><i class="ti ti-pencil"></i></button>
     </div>
 </div>
 
@@ -12,10 +12,10 @@
         <input type="hidden" name="csrf_token" value="{csrf_token}">
         <input type="hidden" name="type" value="edit">
         <input type="hidden" name="prefixid" value="{prefix_id}">
-        <input type="text" name="prefixname" value="{prefix_name}" aria-label="Prefix name">
-        <input type="text" name="prefixclass" value="{prefix_class}" aria-label="Prefix CSS class">
+        <input type="text" name="prefixname" value="{prefix_name}" aria-label="{t:admin.pages.prefix_name}">
+        <input type="text" name="prefixclass" value="{prefix_class}" aria-label="{t:admin.pages.prefix_css_class}">
     </form>
-    <button style="margin: 0" type="submit">Save</button>
+    <button style="margin: 0" type="submit">{t:admin.common.save}</button>
 </div>
 
 <div id="delete-{prefix_id}" class="modal" hidden>
@@ -24,6 +24,6 @@
         <input type="hidden" name="type" value="delete">
         <input type="hidden" name="prefixid" value="{prefix_id}">
     </form>
-    <p>Do you want to delete prefix "{prefix_name}"?</p>
-    <button style="margin: 0" type="submit">Delete</button>
+    <p>{t:admin.pages.delete_prefix_prompt}</p>
+    <button style="margin: 0" type="submit">{t:admin.common.delete}</button>
 </div>

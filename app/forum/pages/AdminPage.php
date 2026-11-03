@@ -232,13 +232,13 @@ class AdminPage extends PageBase implements PageInterface
 
                 if (empty($category))
                 {
-                    $this->AdminError('That category could not be found.');
+                    $this->AdminError(Translator::Get('admin.errors.category_not_found'));
                     return;
                 }
 
                 if (CategoryController::CountForums($this->database, $categoryID) > 0)
                 {
-                    $this->AdminError('Move or delete the forums in this category first.');
+                    $this->AdminError(Translator::Get('admin.errors.category_not_empty'));
                     return;
                 }
 
@@ -246,7 +246,7 @@ class AdminPage extends PageBase implements PageInterface
                 AuditController::Log(
                     $this->database,
                     'category.delete',
-                    sprintf('Deleted category "%s".', $category['category_name']),
+                    Translator::Get('audit_log.category_deleted', ['name' => $category['category_name']]),
                     'category',
                     $categoryID
                 );
@@ -274,19 +274,19 @@ class AdminPage extends PageBase implements PageInterface
 
             if (mb_strlen($name) < 1 || mb_strlen($name) > 128)
             {
-                $this->AdminError('Category name must be between 1 and 128 characters.');
+                $this->AdminError(Translator::Get('admin.errors.category_name_length'));
                 return;
             }
 
             if (mb_strlen($description) > 256)
             {
-                $this->AdminError('Category description must be 256 characters or fewer.');
+                $this->AdminError(Translator::Get('admin.errors.category_desc_length'));
                 return;
             }
 
             if ($icon !== '' && !preg_match('/^[a-z0-9-]{1,64}$/i', $icon))
             {
-                $this->AdminError('Icon must be a Tabler icon name such as “world” or “users”.');
+                $this->AdminError(Translator::Get('admin.errors.icon_category_invalid'));
                 return;
             }
 
@@ -296,7 +296,7 @@ class AdminPage extends PageBase implements PageInterface
 
                 if (empty($category))
                 {
-                    $this->AdminError('That category could not be found.');
+                    $this->AdminError(Translator::Get('admin.errors.category_not_found'));
                     return;
                 }
 
@@ -304,7 +304,7 @@ class AdminPage extends PageBase implements PageInterface
                 AuditController::Log(
                     $this->database,
                     'category.update',
-                    sprintf('Updated category "%s".', $name),
+                    Translator::Get('audit_log.category_updated', ['name' => $name]),
                     'category',
                     $categoryID
                 );
@@ -315,7 +315,7 @@ class AdminPage extends PageBase implements PageInterface
                 AuditController::Log(
                     $this->database,
                     'category.create',
-                    sprintf('Created category "%s".', $name),
+                    Translator::Get('audit_log.category_created', ['name' => $name]),
                     'category',
                     (int) $this->database->LastInsertID()
                 );
@@ -326,7 +326,7 @@ class AdminPage extends PageBase implements PageInterface
         catch (Throwable $e)
         {
             error_log('BitBoard category update failed: ' . $e->getMessage());
-            $this->AdminError('Unable to save this category. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.save_category_failed'));
         }
     }
 
@@ -408,7 +408,7 @@ class AdminPage extends PageBase implements PageInterface
         catch (Throwable $e)
         {
             error_log('BitBoard forum update failed: ' . $e->getMessage());
-            $this->AdminError('Unable to save this forum. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.save_forum_failed'));
         }
     }
 
@@ -422,13 +422,13 @@ class AdminPage extends PageBase implements PageInterface
 
             if (empty($forum))
             {
-                $this->AdminError('That forum could not be found.');
+                $this->AdminError(Translator::Get('admin.errors.forum_not_found'));
                 return;
             }
 
             if (ForumController::CountThreads($this->database, $forumID) > 0)
             {
-                $this->AdminError('Move or delete the threads in this forum before deleting it.');
+                $this->AdminError(Translator::Get('admin.errors.forum_not_empty'));
                 return;
             }
 
@@ -436,7 +436,7 @@ class AdminPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'forum.delete',
-                sprintf('Deleted forum "%s".', $forum['forum_name']),
+                Translator::Get('audit_log.forum_deleted', ['name' => $forum['forum_name']]),
                 'forum',
                 $forumID
             );
@@ -452,31 +452,31 @@ class AdminPage extends PageBase implements PageInterface
 
         if (mb_strlen($name) < 1 || mb_strlen($name) > 128)
         {
-            $this->AdminError('Forum name must be between 1 and 128 characters.');
+            $this->AdminError(Translator::Get('admin.errors.forum_name_length'));
             return;
         }
 
         if (mb_strlen($description) > 1024)
         {
-            $this->AdminError('Forum description must be 1024 characters or fewer.');
+            $this->AdminError(Translator::Get('admin.errors.forum_desc_length'));
             return;
         }
 
         if ($position > 999999)
         {
-            $this->AdminError('Forum position must be between 0 and 999999.');
+            $this->AdminError(Translator::Get('admin.errors.forum_position_range'));
             return;
         }
 
         if ($icon !== '' && !preg_match('/^[a-z0-9-]{1,64}$/i', $icon))
         {
-            $this->AdminError('Icon must be a Tabler icon name such as “messages” or “world”.');
+            $this->AdminError(Translator::Get('admin.errors.icon_forum_invalid'));
             return;
         }
 
         if ($categoryID <= 0 || empty(CategoryController::GetByID($this->database, $categoryID)))
         {
-            $this->AdminError('Choose a valid category for this forum.');
+            $this->AdminError(Translator::Get('admin.errors.forum_category_invalid'));
             return;
         }
 
@@ -486,7 +486,7 @@ class AdminPage extends PageBase implements PageInterface
 
             if (empty($forum))
             {
-                $this->AdminError('That forum could not be found.');
+                $this->AdminError(Translator::Get('admin.errors.forum_not_found'));
                 return;
             }
 
@@ -494,7 +494,7 @@ class AdminPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'forum.update',
-                sprintf('Updated forum "%s".', $name),
+                Translator::Get('audit_log.forum_updated', ['name' => $name]),
                 'forum',
                 $forumID
             );
@@ -505,7 +505,7 @@ class AdminPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'forum.create',
-                sprintf('Created forum "%s".', $name),
+                Translator::Get('audit_log.forum_created', ['name' => $name]),
                 'forum',
                 (int) $this->database->LastInsertID()
             );
@@ -524,13 +524,13 @@ class AdminPage extends PageBase implements PageInterface
 
             if (empty($subforum))
             {
-                $this->AdminError('That subforum could not be found.');
+                $this->AdminError(Translator::Get('admin.errors.subforum_not_found'));
                 return;
             }
 
             if (SubForumController::CountThreads($this->database, $subforumID) > 0)
             {
-                $this->AdminError('Move or delete the threads in this subforum before deleting it.');
+                $this->AdminError(Translator::Get('admin.errors.subforum_not_empty'));
                 return;
             }
 
@@ -538,7 +538,7 @@ class AdminPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'subforum.delete',
-                sprintf('Deleted subforum "%s".', $subforum['subforum_name']),
+                Translator::Get('audit_log.subforum_deleted', ['name' => $subforum['subforum_name']]),
                 'subforum',
                 $subforumID
             );
@@ -551,13 +551,13 @@ class AdminPage extends PageBase implements PageInterface
 
         if (mb_strlen($name) < 1 || mb_strlen($name) > 128)
         {
-            $this->AdminError('Subforum name must be between 1 and 128 characters.');
+            $this->AdminError(Translator::Get('admin.errors.subforum_name_length'));
             return;
         }
 
         if (mb_strlen($description) > 256)
         {
-            $this->AdminError('Subforum description must be 256 characters or fewer.');
+            $this->AdminError(Translator::Get('admin.errors.subforum_desc_length'));
             return;
         }
 
@@ -567,7 +567,7 @@ class AdminPage extends PageBase implements PageInterface
 
             if (empty($subforum))
             {
-                $this->AdminError('That subforum could not be found.');
+                $this->AdminError(Translator::Get('admin.errors.subforum_not_found'));
                 return;
             }
 
@@ -575,7 +575,7 @@ class AdminPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'subforum.update',
-                sprintf('Updated subforum "%s".', $name),
+                Translator::Get('audit_log.subforum_updated', ['name' => $name]),
                 'subforum',
                 $subforumID
             );
@@ -587,7 +587,7 @@ class AdminPage extends PageBase implements PageInterface
 
             if (empty($forum))
             {
-                $this->AdminError('Choose a valid forum for this subforum.');
+                $this->AdminError(Translator::Get('admin.errors.subforum_forum_invalid'));
                 return;
             }
 
@@ -595,7 +595,7 @@ class AdminPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'subforum.create',
-                sprintf('Created subforum "%s" in "%s".', $name, $forum['forum_name']),
+                Translator::Get('audit_log.subforum_created', ['name' => $name, 'forum' => $forum['forum_name']]),
                 'subforum',
                 (int) $this->database->LastInsertID()
             );
@@ -790,6 +790,14 @@ class AdminPage extends PageBase implements PageInterface
         foreach (Permissions::GROUPS as $group => $permissions)
         {
             $items = '';
+            $groupKey = match ($group) {
+                'Forum access' => 'forum_access',
+                'Posting and editing' => 'posting',
+                'Moderation' => 'moderation',
+                'Administration' => 'administration',
+                default => '',
+            };
+            $groupLabel = $groupKey !== '' ? Translator::Get('admin.permission_groups.' . $groupKey) : $group;
 
             foreach ($permissions as $permission => $label)
             {
@@ -797,7 +805,7 @@ class AdminPage extends PageBase implements PageInterface
                 $item = new Template('admin/main/ranks', 'permission');
                 $item->AddEscapedEntry('{id}', $id);
                 $item->AddEscapedEntry('{value}', (int) $permission);
-                $item->AddEscapedEntry('{label}', $label);
+                $item->AddEscapedEntry('{label}', Translator::Get('admin.permissions.' . (int) $permission));
                 $item->AddEntry('{checked}', (($flags & (int) $permission) !== 0) ? ' checked' : '');
                 $item->AddEntry('{disabled}', $disabled ? ' disabled' : '');
                 $item->Replace();
@@ -805,7 +813,7 @@ class AdminPage extends PageBase implements PageInterface
             }
 
             $groupTemplate = new Template('admin/main/ranks', 'permission_group');
-            $groupTemplate->AddEscapedEntry('{group}', $group);
+            $groupTemplate->AddEscapedEntry('{group}', $groupLabel);
             $groupTemplate->AddEntry('{permissions}', $items);
             $groupTemplate->Replace();
             $groups .= $groupTemplate->template;
@@ -844,13 +852,13 @@ class AdminPage extends PageBase implements PageInterface
             {
                 if ($rankID <= 0 || empty($existing))
                 {
-                    $this->AdminError('That rank could not be found.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_not_found'));
                     return;
                 }
 
                 if (!$this->CanManageRankPosition($actorPosition, (int) $existing['rank_position'], $actorIsTop))
                 {
-                    $this->AdminError('You cannot manage a rank at or above your own.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_manage_own'));
                     return;
                 }
 
@@ -858,19 +866,19 @@ class AdminPage extends PageBase implements PageInterface
 
                 if ($builtIn && !$actorIsTop)
                 {
-                    $this->AdminError('Built-in ranks can only be managed by the top rank.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_builtin_top'));
                     return;
                 }
 
                 if ($builtIn)
                 {
-                    $this->AdminError('Built-in ranks cannot be deleted.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_builtin_delete'));
                     return;
                 }
 
                 if (RankController::CountUsers($this->database, $rankID) > 0)
                 {
-                    $this->AdminError('Move the users in this rank to another rank before deleting it.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_in_use'));
                     return;
                 }
 
@@ -878,7 +886,7 @@ class AdminPage extends PageBase implements PageInterface
                 AuditController::Log(
                     $this->database,
                     'rank.delete',
-                    sprintf('Deleted rank "%s" (position %d).', $existing['rank_name'], (int) $existing['rank_position']),
+                    Translator::Get('audit_log.rank_deleted', ['name' => $existing['rank_name'], 'position' => (int) $existing['rank_position']]),
                     'rank',
                     $rankID
                 );
@@ -887,19 +895,19 @@ class AdminPage extends PageBase implements PageInterface
 
             if ($action === 'edit' && empty($existing))
             {
-                $this->AdminError('That rank could not be found.');
+                $this->AdminError(Translator::Get('admin.errors.rank_not_found'));
                 return;
             }
 
             if ($action === 'edit' && !$this->CanManageRankPosition($actorPosition, (int) $existing['rank_position'], $actorIsTop))
             {
-                $this->AdminError('You cannot manage a rank at or above your own.');
+                $this->AdminError(Translator::Get('admin.errors.rank_manage_own'));
                 return;
             }
 
             if ($action === 'edit' && RankController::IsBuiltIn((string) $existing['rank_name']) && !$actorIsTop)
             {
-                $this->AdminError('Built-in ranks can only be managed by the top rank.');
+                $this->AdminError(Translator::Get('admin.errors.rank_builtin_top'));
                 return;
             }
 
@@ -924,33 +932,33 @@ class AdminPage extends PageBase implements PageInterface
             {
                 if ($rankPosition < 1 || $rankPosition > RankController::MAX_CUSTOM_POSITION)
                 {
-                    $this->AdminError('Rank position must be between 1 and 99.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_position_range'));
                     return;
                 }
 
                 if ($rankPosition >= $actorPosition)
                 {
-                    $this->AdminError('Rank position must be lower than your own rank.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_position_lower'));
                     return;
                 }
             }
 
             if (mb_strlen($name) < 1 || mb_strlen($name) > 64)
             {
-                $this->AdminError('Rank name must be between 1 and 64 characters.');
+                $this->AdminError(Translator::Get('admin.errors.rank_name_length'));
                 return;
             }
 
             if (mb_strlen($format) < 1 || mb_strlen($format) > 256)
             {
-                $this->AdminError('Rank format must be between 1 and 256 characters.');
+                $this->AdminError(Translator::Get('admin.errors.rank_format_length'));
                 return;
             }
 
             $duplicate = RankController::GetByName($this->database, $name);
             if (!empty($duplicate) && (int) $duplicate['id'] !== $rankID)
             {
-                $this->AdminError('A rank with that name already exists.');
+                $this->AdminError(Translator::Get('admin.errors.rank_exists'));
                 return;
             }
 
@@ -960,7 +968,7 @@ class AdminPage extends PageBase implements PageInterface
 
                 if (($flags & $required) !== $required)
                 {
-                    $this->AdminError('You cannot remove admin panel or rank management access from your own rank.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_self_permissions'));
                     return;
                 }
             }
@@ -973,7 +981,7 @@ class AdminPage extends PageBase implements PageInterface
 
                 if (($flags & $required) !== $required)
                 {
-                    $this->AdminError('The built-in Admin rank must keep admin panel and rank management access.');
+                    $this->AdminError(Translator::Get('admin.errors.rank_admin_permissions'));
                     return;
                 }
             }
@@ -984,7 +992,7 @@ class AdminPage extends PageBase implements PageInterface
                 AuditController::Log(
                     $this->database,
                     'rank.update',
-                    sprintf('Updated rank "%s" (position %d).', $name, $rankPosition),
+                    Translator::Get('audit_log.rank_updated', ['name' => $name, 'position' => $rankPosition]),
                     'rank',
                     $rankID
                 );
@@ -995,7 +1003,7 @@ class AdminPage extends PageBase implements PageInterface
                 AuditController::Log(
                     $this->database,
                     'rank.create',
-                    sprintf('Created rank "%s" (position %d).', $name, $rankPosition),
+                    Translator::Get('audit_log.rank_created', ['name' => $name, 'position' => $rankPosition]),
                     'rank',
                     (int) $this->database->LastInsertID()
                 );
@@ -1006,7 +1014,7 @@ class AdminPage extends PageBase implements PageInterface
         catch (Throwable $e)
         {
             error_log('BitBoard rank update failed: ' . $e->getMessage());
-            $this->AdminError('Unable to save this rank. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.save_rank_failed'));
         }
     }
 
@@ -1029,10 +1037,10 @@ class AdminPage extends PageBase implements PageInterface
 
         if ($canManage)
         {
-            $actions .= $this->BuildButton('edit-rank-' . $rankID, 'Save');
+            $actions .= $this->BuildButton('edit-rank-' . $rankID, Translator::Get('admin.common.save'));
 
             if (!$builtIn)
-                $actions .= $this->BuildButton('delete-rank-' . $rankID, 'Delete', 'danger-button');
+                $actions .= $this->BuildButton('delete-rank-' . $rankID, Translator::Get('admin.common.delete'), 'danger-button');
         }
 
         $row = new Template('admin/main/ranks', 'rank');
@@ -1040,15 +1048,15 @@ class AdminPage extends PageBase implements PageInterface
         $row->AddEscapedEntry('{rank_name}', $rank['rank_name']);
         $row->AddEscapedEntry('{rank_format}', $rank['rank_format']);
         $row->AddEscapedEntry('{rank_position}', $position);
-        $row->AddEscapedEntry('{position_label}', 'Position ' . $position);
+        $row->AddEscapedEntry('{position_label}', Translator::Get('admin.ranks.position_label', ['position' => $position]));
         $row->AddEscapedEntry('{max_position}', max(1, min(RankController::MAX_CUSTOM_POSITION, $actorPosition - 1)));
         $row->AddEntry('{disabled}', $canManage ? '' : ' disabled');
         $row->AddEntry('{name_readonly}', $builtIn ? ' readonly' : '');
         $row->AddEntry('{position_readonly}', $builtIn ? ' readonly' : '');
         $row->AddEscapedEntry('{user_label}', $this->CountLabel((int) $rank['user_count'], 'user'));
         $row->AddEscapedEntry('{permission_label}', $this->CountLabel($permissionCount, 'permission'));
-        $row->AddEntry('{builtin_badge}', $builtIn ? $this->BuildBadge('admin-rank-builtin', 'Built-in') : '');
-        $row->AddEntry('{readonly_badge}', $canManage ? '' : $this->BuildBadge('admin-rank-readonly', 'Read only'));
+        $row->AddEntry('{builtin_badge}', $builtIn ? $this->BuildBadge('admin-rank-builtin', Translator::Get('admin.ranks.builtin')) : '');
+        $row->AddEntry('{readonly_badge}', $canManage ? '' : $this->BuildBadge('admin-rank-readonly', Translator::Get('admin.ranks.readonly')));
         $row->AddEntry('{permissions}', $this->BuildPermissionMatrix($flags, 'rank-' . $rankID, !$canManage));
         $row->AddEntry('{actions}', $actions);
         $row->Replace();
@@ -1122,14 +1130,14 @@ class AdminPage extends PageBase implements PageInterface
         {
             if ($userID <= 1)
             {
-                $this->AdminError('That user could not be found.');
+                $this->AdminError(Translator::Get('admin.errors.user_not_found'));
                 return;
             }
 
             $user = AccountController::GetWithRank($this->database, $userID);
             if (empty($user))
             {
-                $this->AdminError('That user could not be found.');
+                $this->AdminError(Translator::Get('admin.errors.user_not_found'));
                 return;
             }
 
@@ -1141,7 +1149,7 @@ class AdminPage extends PageBase implements PageInterface
                 && !$this->CanManageUserPosition($actorPosition, (int) $user['rank_position'])
             )
             {
-                $this->AdminError('You cannot manage a user at or above your own rank.');
+                $this->AdminError(Translator::Get('admin.errors.user_manage_own'));
                 return;
             }
 
@@ -1149,7 +1157,7 @@ class AdminPage extends PageBase implements PageInterface
             {
                 if ($userID === $currentUserID)
                 {
-                    $this->AdminError('You cannot ban or unban your own account.');
+                    $this->AdminError(Translator::Get('admin.errors.user_self_ban'));
                     return;
                 }
 
@@ -1161,25 +1169,25 @@ class AdminPage extends PageBase implements PageInterface
 
                     if (mb_strlen($reason) < 3)
                     {
-                        $this->AdminError('Enter a reason for the ban.');
+                        $this->AdminError(Translator::Get('admin.errors.ban_reason_required'));
                         return;
                     }
 
                     if (!array_key_exists($durationDays, BanController::DURATIONS))
                     {
-                        $this->AdminError('Choose a valid ban length.');
+                        $this->AdminError(Translator::Get('admin.errors.ban_length_invalid'));
                         return;
                     }
 
                     if (BanController::HasActive($this->database, $userID))
                     {
-                        $this->AdminError('This user already has an active ban.');
+                        $this->AdminError(Translator::Get('admin.errors.user_already_banned'));
                         return;
                     }
 
                     if ($this->WouldRemoveLastAdmin($user))
                     {
-                        $this->AdminError('At least one account must keep admin panel access.');
+                        $this->AdminError(Translator::Get('admin.errors.last_admin'));
                         return;
                     }
 
@@ -1194,12 +1202,11 @@ class AdminPage extends PageBase implements PageInterface
                     AuditController::Log(
                         $this->database,
                         'user.ban',
-                        sprintf(
-                            'Banned user "%s" for %s. Reason: %s',
-                            $user['username'],
-                            strtolower(BanController::DurationLabel($durationDays)),
-                            $reason
-                        ),
+                        Translator::Get('audit_log.user_banned', [
+                            'name' => $user['username'],
+                            'duration' => strtolower(BanController::DurationLabel($durationDays)),
+                            'reason' => $reason,
+                        ]),
                         'user',
                         $userID
                     );
@@ -1208,14 +1215,14 @@ class AdminPage extends PageBase implements PageInterface
                 {
                     if (!BanController::LiftActiveForUser($this->database, $userID, $currentUserID))
                     {
-                        $this->AdminError('This user does not have an active ban.');
+                        $this->AdminError(Translator::Get('admin.errors.user_not_banned'));
                         return;
                     }
 
                     AuditController::Log(
                         $this->database,
                         'user.unban',
-                        sprintf('Lifted the ban on user "%s".', $user['username']),
+                        Translator::Get('audit_log.ban_lifted', ['name' => $user['username']]),
                         'user',
                         $userID
                     );
@@ -1229,19 +1236,19 @@ class AdminPage extends PageBase implements PageInterface
 
             if (empty($rank))
             {
-                $this->AdminError('Choose a valid rank.');
+                $this->AdminError(Translator::Get('admin.errors.rank_invalid'));
                 return;
             }
 
             if ((int) $rank['rank_position'] > $actorPosition)
             {
-                $this->AdminError('You cannot assign a rank higher than your own.');
+                $this->AdminError(Translator::Get('admin.errors.rank_higher'));
                 return;
             }
 
             if ($userID === $currentUserID && $rankID !== (int) $user['rank_id'])
             {
-                $this->AdminError('You cannot change your own rank.');
+                $this->AdminError(Translator::Get('admin.errors.user_self_rank'));
                 return;
             }
 
@@ -1251,7 +1258,7 @@ class AdminPage extends PageBase implements PageInterface
                 && $this->WouldRemoveLastAdmin($user)
             )
             {
-                $this->AdminError('At least one account must keep admin panel access.');
+                $this->AdminError(Translator::Get('admin.errors.last_admin'));
                 return;
             }
 
@@ -1261,7 +1268,7 @@ class AdminPage extends PageBase implements PageInterface
 
             if ($reputationValue === '' || !preg_match('/^-?\d+$/', $reputationValue))
             {
-                $this->AdminError('Reputation must be a whole number.');
+                $this->AdminError(Translator::Get('admin.errors.reputation_integer'));
                 return;
             }
 
@@ -1269,7 +1276,7 @@ class AdminPage extends PageBase implements PageInterface
 
             if ($reputation < -999999 || $reputation > 999999)
             {
-                $this->AdminError('Reputation must be between -999999 and 999999.');
+                $this->AdminError(Translator::Get('admin.errors.reputation_range'));
                 return;
             }
 
@@ -1278,12 +1285,11 @@ class AdminPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'user.update',
-                sprintf(
-                    'Updated user "%s" (rank: %s, reputation: %d).',
-                    $user['username'],
-                    $rank['rank_name'],
-                    $reputation
-                ),
+                Translator::Get('audit_log.user_updated', [
+                    'name' => $user['username'],
+                    'rank' => $rank['rank_name'],
+                    'reputation' => $reputation,
+                ]),
                 'user',
                 $userID
             );
@@ -1293,7 +1299,7 @@ class AdminPage extends PageBase implements PageInterface
         catch (Throwable $e)
         {
             error_log('BitBoard user update failed: ' . $e->getMessage());
-            $this->AdminError('Unable to save this user. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.save_user_failed'));
         }
     }
 
@@ -1318,13 +1324,13 @@ class AdminPage extends PageBase implements PageInterface
 
         if (empty($ban))
         {
-            $this->AdminError('That ban record could not be found.');
+            $this->AdminError(Translator::Get('admin.errors.ban_not_found'));
             return;
         }
 
         if (BanController::Status($ban) !== 'active')
         {
-            $this->AdminError('This ban is no longer active.');
+            $this->AdminError(Translator::Get('admin.errors.ban_not_active'));
             return;
         }
 
@@ -1332,7 +1338,7 @@ class AdminPage extends PageBase implements PageInterface
 
         if (empty($target))
         {
-            $this->AdminError('That user could not be found.');
+            $this->AdminError(Translator::Get('admin.errors.user_not_found'));
             return;
         }
 
@@ -1344,7 +1350,7 @@ class AdminPage extends PageBase implements PageInterface
             && !$this->CanManageUserPosition($actorPosition, (int) $target['rank_position'])
         )
         {
-            $this->AdminError('You cannot manage a user at or above your own rank.');
+            $this->AdminError(Translator::Get('admin.errors.user_manage_own'));
             return;
         }
 
@@ -1353,7 +1359,7 @@ class AdminPage extends PageBase implements PageInterface
         AuditController::Log(
             $this->database,
             'user.unban',
-            sprintf('Lifted the ban on user "%s".', $target['username']),
+            Translator::Get('audit_log.ban_lifted', ['name' => $target['username']]),
             'user',
             (int) $target['id']
         );
@@ -1410,7 +1416,7 @@ class AdminPage extends PageBase implements PageInterface
         $options = '';
 
         foreach (RegistrationController::EMAIL_MODES as $mode => $label)
-            $options .= $this->BuildOption($mode, $label, $mode === $selected);
+            $options .= $this->BuildOption($mode, Translator::Get('admin.registration_modes.' . $mode), $mode === $selected);
 
         return $options;
     }
@@ -1430,7 +1436,7 @@ class AdminPage extends PageBase implements PageInterface
         $options = '';
 
         foreach (MailController::TRANSPORTS as $transport => $label)
-            $options .= $this->BuildOption($transport, $label, $transport === $selected);
+            $options .= $this->BuildOption($transport, Translator::Get('admin.mail_transports.' . $transport), $transport === $selected);
 
         return $options;
     }
@@ -1484,7 +1490,7 @@ class AdminPage extends PageBase implements PageInterface
             $select->Replace();
             $rankControl = $select->template;
             $reputationDisabled = ' disabled';
-            $badge = $this->BuildBadge('admin-user-readonly', 'Read only');
+            $badge = $this->BuildBadge('admin-user-readonly', Translator::Get('admin.ranks.readonly'));
         }
         elseif ($isSelf)
         {
@@ -2131,7 +2137,7 @@ class AdminPage extends PageBase implements PageInterface
 
         if ($days < 1 || $days > 3650)
         {
-            $this->AdminError('Retention must be between 1 and 3650 days.');
+            $this->AdminError(Translator::Get('admin.errors.retention_range'));
             return;
         }
 
@@ -2142,19 +2148,14 @@ class AdminPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 'audit.prune',
-                sprintf(
-                    'Pruned %d audit %s older than %d days.',
-                    $removed,
-                    $removed === 1 ? 'entry' : 'entries',
-                    $days
-                ),
+                Translator::Get('audit_log.audit_pruned', ['count' => $removed, 'days' => $days]),
                 'audit',
                 0
             );
 
             SessionManager::AddInformation(
                 'settings',
-                sprintf('Removed %d audit %s older than %d days.', $removed, $removed === 1 ? 'entry' : 'entries', $days),
+                Translator::Get('audit_log.audit_pruned', ['count' => $removed, 'days' => $days]),
                 true,
                 '53, 255, 53'
             );
@@ -2162,7 +2163,7 @@ class AdminPage extends PageBase implements PageInterface
         catch (Throwable $e)
         {
             error_log('BitBoard audit prune failed: ' . $e->getMessage());
-            $this->AdminError('Unable to prune the audit log. Please try again.');
+            $this->AdminError(Translator::Get('admin.errors.prune_failed'));
             return;
         }
 

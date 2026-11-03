@@ -138,12 +138,10 @@ class ReportsPage extends PageBase implements PageInterface
             AuditController::Log(
                 $this->database,
                 $decision === 'resolved' ? 'report.resolved' : 'report.dismissed',
-                sprintf(
-                    '%s report #%d (thread #%d).',
-                    ucfirst($decision),
-                    $reportID,
-                    (int) $report['thread_id']
-                ),
+                Translator::Get($decision === 'resolved' ? 'audit_log.report_resolved' : 'audit_log.report_dismissed', [
+                    'id' => $reportID,
+                    'thread' => (int) $report['thread_id'],
+                ]),
                 'report',
                 $reportID
             );

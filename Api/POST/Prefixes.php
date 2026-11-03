@@ -6,6 +6,7 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 
 class Prefixes
@@ -36,7 +37,7 @@ class Prefixes
         if(empty($prefix))
         {
             $this->code = ApiCodes::NOT_FOUND;
-            $this->message = 'Prefix not found.';
+            $this->message = Translator::Get('admin.errors.prefix_not_found');
             return;
         }
 
@@ -63,7 +64,7 @@ class Prefixes
         {
             $this->errors['type'] = 'Action must be a string.';
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid prefix data.';
+            $this->message = Translator::Get('admin.errors.invalid_prefix_data');
             return null;
         }
 
@@ -73,7 +74,7 @@ class Prefixes
         {
             $this->errors['type'] = 'Action must be "create", "edit", or "delete".';
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid prefix data.';
+            $this->message = Translator::Get('admin.errors.invalid_prefix_data');
             return null;
         }
 
@@ -91,7 +92,7 @@ class Prefixes
         {
             $this->errors['prefixid'] = 'Prefix ID must be a positive integer.';
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid prefix data.';
+            $this->message = Translator::Get('admin.errors.invalid_prefix_data');
             return null;
         }
 
@@ -106,7 +107,7 @@ class Prefixes
         if(!empty($this->errors))
         {
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid prefix data.';
+            $this->message = Translator::Get('admin.errors.invalid_prefix_data');
             return;
         }
 
@@ -128,11 +129,11 @@ class Prefixes
         AuditController::Log(
             $db,
             'prefix.create',
-            sprintf('Created prefix "%s" with class "%s".', $prefixName, $prefixClass),
+            Translator::Get('audit_log.prefix_created', ['name' => $prefixName, 'class' => $prefixClass]),
             'prefix',
             $this->newPrefixId
         );
-        $this->message = sprintf('Prefix "%s" created!', $prefixName);
+        $this->message = Translator::Get('admin.prefixes.created', ['name' => $prefixName]);
     }
 
     private function Edit(Database $db, array $prefix, array $data): void
@@ -143,7 +144,7 @@ class Prefixes
         if(!empty($this->errors))
         {
             $this->code = ApiCodes::BAD_REQUEST;
-            $this->message = 'Invalid prefix data.';
+            $this->message = Translator::Get('admin.errors.invalid_prefix_data');
             return;
         }
 
@@ -157,12 +158,12 @@ class Prefixes
         AuditController::Log(
             $db,
             'prefix.update',
-            sprintf('Updated prefix "%s" to "%s".', $prefix['prefix_name'], $prefixName),
+            Translator::Get('audit_log.prefix_updated', ['old' => $prefix['prefix_name'], 'new' => $prefixName]),
             'prefix',
             (int) $prefix['id']
         );
 
-        $this->message = sprintf('Prefix "%s" updated!', $prefixName);
+        $this->message = Translator::Get('admin.prefixes.updated', ['name' => $prefixName]);
     }
 
     private function ReadClass(array $data): ?string
@@ -171,7 +172,7 @@ class Prefixes
 
         if($prefixClass !== null && !preg_match('/^[A-Za-z0-9_-]+$/', $prefixClass))
         {
-            $this->errors['prefixclass'] = 'Prefix class may only contain letters, numbers, hyphens, and underscores.';
+            $this->errors['prefixclass'] = Translator::Get('admin.errors.prefix_class_invalid');
             return null;
         }
 
@@ -185,7 +186,7 @@ class Prefixes
         if((int) ($usage['total'] ?? 0) > 0)
         {
             $this->code = ApiCodes::CONFLICT;
-            $this->message = 'This prefix is used by one or more threads and cannot be deleted.';
+            $this->message = Translator::Get('admin.errors.prefix_in_use');
             return;
         }
 
@@ -194,19 +195,19 @@ class Prefixes
         if($db->AffectedRows() < 1)
         {
             $this->code = ApiCodes::NOT_FOUND;
-            $this->message = 'Prefix not found.';
+            $this->message = Translator::Get('admin.errors.prefix_not_found');
             return;
         }
 
         AuditController::Log(
             $db,
             'prefix.delete',
-            sprintf('Deleted prefix "%s".', $prefix['prefix_name']),
+            Translator::Get('audit_log.prefix_deleted', ['name' => $prefix['prefix_name']]),
             'prefix',
             (int) $prefix['id']
         );
 
-        $this->message = sprintf('Prefix "%s" deleted!', $prefix['prefix_name']);
+        $this->message = Translator::Get('admin.prefixes.deleted', ['name' => $prefix['prefix_name']]);
     }
 
     private function ReadString(array $data, string $key, string $label): ?string

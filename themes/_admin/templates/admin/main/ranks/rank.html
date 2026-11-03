@@ -16,21 +16,21 @@
 
         <div class="admin-category-fields admin-rank-fields">
             <label>
-                <span>Name</span>
+                <span>{t:admin.common.name}</span>
                 <input type="text" name="rank_name" maxlength="64" required value="{rank_name}"{name_readonly}{disabled}>
             </label>
             <label>
-                <span>Username format</span>
+                <span>{t:admin.pages.username_format}</span>
                 <input type="text" name="rank_format" maxlength="256" required value="{rank_format}"{disabled}>
             </label>
             <label>
-                <span>Position</span>
+                <span>{t:admin.common.position}</span>
                 <input type="number" name="rank_position" min="1" max="{max_position}" step="1" value="{rank_position}"{position_readonly}{disabled}>
             </label>
         </div>
 
         <p class="admin-field-hint">
-            Use <code>{username}</code> where the username should appear. HTML is allowed and is rendered for this rank.
+            {t:admin.ranks.hint_use} <code>{username}</code> {t:admin.ranks.hint_after}
         </p>
 
         {permissions}

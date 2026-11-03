@@ -417,7 +417,11 @@ Items marked **good first issue** are small and self-contained.
   clocks.
 - [x] Expose translations to vanilla JavaScript as `window.BB_I18N` and use them for editor drafts,
   preview controls, quick reply, multi-quote, notifications, confirmation modals, and toast titles.
-- [ ] Translate remaining admin row/form labels, stored audit detail text, and custom theme strings.
+- [x] Translate remaining admin row/form labels, rank permission groups, ban status text, prefix
+  modals, and configuration option labels.
+- [x] Localize newly written audit-log descriptions, including category, forum, subforum, rank,
+  user, ban, prefix, thread, post, report, and settings actions.
+- [ ] Localize API validation error responses, which are still English JSON messages.
 - [ ] Add RTL layout support.
 
 ---

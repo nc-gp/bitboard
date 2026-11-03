@@ -208,7 +208,7 @@ class EditPage extends PageBase implements PageInterface
                         AuditController::Log(
                             $this->database,
                             'thread.delete',
-                            sprintf('Deleted thread "%s".', $this->content['thread_title']),
+                            Translator::Get('audit_log.thread_deleted', ['title' => $this->content['thread_title']]),
                             'thread',
                             $this->id
                         );
@@ -228,7 +228,7 @@ class EditPage extends PageBase implements PageInterface
                     AuditController::Log(
                         $this->database,
                         'post.delete',
-                        sprintf('Deleted post #%d in "%s".', $this->id, $this->content['thread_title']),
+                        Translator::Get('audit_log.post_deleted', ['id' => $this->id, 'title' => $this->content['thread_title']]),
                         'post',
                         $this->id
                     );
@@ -367,7 +367,7 @@ class EditPage extends PageBase implements PageInterface
                     AuditController::Log(
                         $this->database,
                         'thread.edit',
-                        sprintf('Edited thread "%s".', $this->titleValue),
+                        Translator::Get('audit_log.thread_edited', ['title' => $this->titleValue]),
                         'thread',
                         $this->id
                     );
@@ -385,7 +385,7 @@ class EditPage extends PageBase implements PageInterface
                 AuditController::Log(
                     $this->database,
                     'post.edit',
-                    sprintf('Edited post #%d in "%s".', $this->id, $this->content['thread_title']),
+                    Translator::Get('audit_log.post_edited', ['id' => $this->id, 'title' => $this->content['thread_title']]),
                     'post',
                     $this->id
                 );
