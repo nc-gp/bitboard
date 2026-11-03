@@ -213,6 +213,70 @@
     font-weight: 600;
 }
 
+.settings-language-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--muted-text);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.settings-language-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.settings-language-option {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+}
+
+.settings-language-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.settings-language-option span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 6px 13px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: 999px;
+    background: var(--opposite);
+    color: var(--muted-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.settings-language-option:hover span {
+    border-color: var(--primary);
+    background: var(--opposite-x2);
+    color: var(--link-color);
+}
+
+.settings-language-option input:checked + span {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-inverse);
+    font-weight: 700;
+}
+
+.settings-language-option input:focus-visible + span {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
 #settings input,
 #settings textarea {
     width: 100%;

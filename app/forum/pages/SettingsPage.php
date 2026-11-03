@@ -339,7 +339,7 @@ class SettingsPage extends PageBase implements PageInterface
         $options->AddEscapedEntry('{label}', Translator::Get('settings.language_site_default', [
             'language' => Translator::Label($siteLocale),
         ]));
-        $options->AddEntry('{selected}', $selected === '' ? ' selected' : '');
+        $options->AddEntry('{checked}', $selected === '' ? ' checked' : '');
         $options->Replace();
         $html = $options->template;
 
@@ -348,7 +348,7 @@ class SettingsPage extends PageBase implements PageInterface
             $option = new Template('settings', 'language_option');
             $option->AddEscapedEntry('{value}', $code);
             $option->AddEscapedEntry('{label}', $label);
-            $option->AddEntry('{selected}', $code === $selected ? ' selected' : '');
+            $option->AddEntry('{checked}', $code === $selected ? ' checked' : '');
             $option->Replace();
             $html .= $option->template;
         }

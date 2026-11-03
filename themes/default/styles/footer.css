@@ -59,8 +59,40 @@ footer .footer-column a:hover {
     color: var(--link-color);
 }
 
-footer .footer-language-link.is-active {
+footer .footer-language ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+footer .footer-language a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    margin: 0;
+    padding: 4px 11px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: 999px;
+    background-color: var(--opposite);
+    color: var(--muted-text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+footer .footer-language a:hover,
+footer .footer-language a:focus-visible {
+    border-color: var(--primary);
+    background-color: var(--opposite-x2);
     color: var(--link-color);
+}
+
+footer .footer-language a.is-active {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-inverse);
     font-weight: 700;
 }
 

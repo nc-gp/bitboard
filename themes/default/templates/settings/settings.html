@@ -109,10 +109,10 @@
 								</header>
 
 								<div class="settings-field">
-									<label for="settings-locale">{t:settings.language_label}</label>
-									<select id="settings-locale" name="locale">
+									<span class="settings-language-label" id="settings-locale-label">{t:settings.language_label}</span>
+									<div class="settings-language-options" role="radiogroup" aria-labelledby="settings-locale-label">
 										{language_options}
-									</select>
+									</div>
 									<p class="settings-hint">{t:settings.language_hint}</p>
 								</div>
 							</section>
