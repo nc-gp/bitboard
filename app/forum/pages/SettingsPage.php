@@ -9,6 +9,7 @@ use App\Classes\EmailUtils;
 use App\Classes\AvatarUtils;
 use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Timezone;
@@ -41,7 +42,7 @@ class SettingsPage extends PageBase implements PageInterface
         if (!empty($this->forumData->actionParameters[1]))
             UrlManager::Redirect($this->serverPath . 'settings');
 
-        $action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
+        $action = Request::Post('action');
 
         if ($action === 'delete_account')
         {
@@ -49,23 +50,23 @@ class SettingsPage extends PageBase implements PageInterface
             return;
         }
 
-        if (!isset($_POST['email']))
+        if (!Request::HasPost('email'))
             return;
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Fail(Translator::Get('auth.invalid_request'));
 
         $userId = (int) $_SESSION['bitboard_user']->id;
-        $email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
-        $bio = isset($_POST['bio']) && is_string($_POST['bio']) ? trim($_POST['bio']) : '';
-        $signature = isset($_POST['signature']) && is_string($_POST['signature']) ? trim($_POST['signature']) : '';
-        $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
-        $passwordConfirm = isset($_POST['password_confirm']) && is_string($_POST['password_confirm']) ? $_POST['password_confirm'] : '';
-        $locale = isset($_POST['locale']) && is_string($_POST['locale']) ? trim($_POST['locale']) : '';
-        $timezone = isset($_POST['timezone']) && is_string($_POST['timezone']) ? trim($_POST['timezone']) : '';
-        $notifyReplies = isset($_POST['notify_replies']) ? 1 : 0;
-        $notifyMentions = isset($_POST['notify_mentions']) ? 1 : 0;
-        $notifyReactions = isset($_POST['notify_reactions']) ? 1 : 0;
+        $email = Request::Post('email');
+        $bio = Request::Post('bio');
+        $signature = Request::Post('signature');
+        $password = Request::RawPost('password');
+        $passwordConfirm = Request::RawPost('password_confirm');
+        $locale = Request::Post('locale');
+        $timezone = Request::Post('timezone');
+        $notifyReplies = Request::HasPost('notify_replies') ? 1 : 0;
+        $notifyMentions = Request::HasPost('notify_mentions') ? 1 : 0;
+        $notifyReactions = Request::HasPost('notify_reactions') ? 1 : 0;
 
         if ($locale !== '' && !Translator::Exists($locale))
             $this->Fail(Translator::Get('settings.language_invalid'));
@@ -78,7 +79,7 @@ class SettingsPage extends PageBase implements PageInterface
 
         $avatarName = null;
         $oldAvatar = (string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp');
-        $removeAvatar = isset($_POST['remove_avatar']);
+        $removeAvatar = Request::HasPost('remove_avatar');
         $file = $_FILES['avatar'] ?? null;
 
         $avatarUploads = (bool) ($this->forumData->avatar_uploads ?? true);
@@ -220,17 +221,15 @@ class SettingsPage extends PageBase implements PageInterface
 
     private function HandleDeleteAccount(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Fail(Translator::Get('auth.invalid_request'));
 
-        $password = isset($_POST['delete_password']) && is_string($_POST['delete_password'])
-            ? $_POST['delete_password']
-            : '';
+        $password = Request::RawPost('delete_password');
 
         if (!PasswordUtils::Verify($password, (string) ($_SESSION['bitboard_user']->pass ?? '')))
             $this->Fail(Translator::Get('auth.password_incorrect'));
 
-        if (!isset($_POST['confirm_delete']))
+        if (!Request::HasPost('confirm_delete'))
             $this->Fail(Translator::Get('auth.confirm_delete'));
 
         $userId = (int) $_SESSION['bitboard_user']->id;

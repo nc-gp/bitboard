@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Classes;
 
 use App\Classes\UrlManager;
@@ -17,7 +19,7 @@ class AvatarUtils
      *
      * @return string The full path to the avatar image.
      */
-    static public function GetPath(string $avatarName): string
+    public static function GetPath(string $avatarName): string
     {
         $theme = Template::GetTheme();
         $themeImage = __DIR__ . '/../../themes/' . $theme . '/images/default.webp';

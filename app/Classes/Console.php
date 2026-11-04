@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Classes;
 
 /**
@@ -12,7 +14,7 @@ class Console
      *
      * @param mixed $message The message to log.
      */
-    static public function Log(mixed $message): void
+    public static function Log(mixed $message): void
     {
         $encoded = json_encode($message, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
@@ -27,7 +29,7 @@ class Console
      *
      * @param mixed $message The error message to log.
      */
-    static public function Error(mixed $message): void
+    public static function Error(mixed $message): void
     {
         $encoded = json_encode($message, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 

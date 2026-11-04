@@ -31,7 +31,7 @@ class SubForumController
      *
      * @return array The last post rows keyed by subforum ID.
      */
-    static public function GetLastPosts(Database $db, int $forumID, array $subforumIDs): array
+    public static function GetLastPosts(Database $db, int $forumID, array $subforumIDs): array
     {
         $subforumIDs = array_values(array_unique(array_map('intval', $subforumIDs)));
 
@@ -68,7 +68,7 @@ class SubForumController
      *
      * @return void
      */
-    static public function CreateTable(Database $db)
+    public static function CreateTable(Database $db)
     {
         $db->Query('CREATE TABLE IF NOT EXISTS bit_subforums (id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, forum_id INT(6) NOT NULL, subforum_name VARCHAR(128) NOT NULL, subforum_desc VARCHAR(256) NOT NULL, is_locked TINYINT(1) NOT NULL)');
     }
@@ -84,7 +84,7 @@ class SubForumController
      *
      * @return void
      */
-    static public function Create(Database $db, int $forumID, string $subForumName, string $subForumDesc, bool $isLocked = false)
+    public static function Create(Database $db, int $forumID, string $subForumName, string $subForumDesc, bool $isLocked = false)
     {
         $db->Query('INSERT INTO bit_subforums (id,forum_id,subforum_name,subforum_desc,is_locked) VALUES (?,?,?,?,?)', [0, $forumID, $subForumName, $subForumDesc, $isLocked ? 1 : 0]);
     }

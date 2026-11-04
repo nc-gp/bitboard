@@ -14,7 +14,7 @@ class AccountController
 	/**
 	 * Get one account together with its rank name and flags.
 	 */
-	static public function GetWithRank(Database $db, int $userID): array
+	public static function GetWithRank(Database $db, int $userID): array
 	{
 		return $db->Query('SELECT a.*, r.rank_name, r.rank_flags, r.rank_position
 			FROM bit_accounts AS a
@@ -42,7 +42,7 @@ class AccountController
 		return $where;
 	}
 
-	static public function CountAdminUsers(Database $db, string $search, int $rankID): int
+	public static function CountAdminUsers(Database $db, string $search, int $rankID): int
 	{
 		$parameters = [];
 		$where = self::AdminUserWhere($search, $rankID, $parameters);
@@ -55,7 +55,7 @@ class AccountController
 		return (int) ($row['user_count'] ?? 0);
 	}
 
-	static public function GetAdminUsers(Database $db, string $search, int $rankID, int $offset, int $limit): array
+	public static function GetAdminUsers(Database $db, string $search, int $rankID, int $offset, int $limit): array
 	{
 		$parameters = [];
 		$where = self::AdminUserWhere($search, $rankID, $parameters);
@@ -73,12 +73,12 @@ class AccountController
 			LIMIT ?, ?', $parameters)->FetchAll();
 	}
 
-	static public function SetRank(Database $db, int $userID, int $rankID): void
+	public static function SetRank(Database $db, int $userID, int $rankID): void
 	{
 		$db->Query('UPDATE bit_accounts SET rank_id = ? WHERE id = ?', $rankID, $userID);
 	}
 
-	static public function SetReputation(Database $db, int $userID, int $reputation): void
+	public static function SetReputation(Database $db, int $userID, int $reputation): void
 	{
 		$db->Query('UPDATE bit_accounts SET reputation = ? WHERE id = ?', $reputation, $userID);
 	}
@@ -87,7 +87,7 @@ class AccountController
 	 * Count real accounts (excluding the system account and the target) whose
 	 * rank still grants admin panel access.
 	 */
-	static public function CountWithAdminAccessExcept(Database $db, int $excludeUserID): int
+	public static function CountWithAdminAccessExcept(Database $db, int $excludeUserID): int
 	{
 		$row = $db->Query('SELECT COUNT(*) AS admin_count
 			FROM bit_accounts AS a
@@ -103,7 +103,7 @@ class AccountController
 	 *
 	 * @return string The old avatar filename, for file cleanup by the caller.
 	 */
-	static public function DeleteAndAnonymize(Database $db, int $userID): string
+	public static function DeleteAndAnonymize(Database $db, int $userID): string
 	{
 		$user = $db->Query('SELECT * FROM bit_accounts WHERE id = ? LIMIT 1', $userID)->FetchArray();
 
@@ -191,7 +191,7 @@ class AccountController
      *
      * @return array 	An associative array containing account information.
      */
-	static public function GetAccountByLogin(Database $db, string $login): array
+	public static function GetAccountByLogin(Database $db, string $login): array
 	{
 		return $db->Query('SELECT * FROM bit_accounts WHERE username = ? OR email = ? LIMIT 1', $login, $login)->FetchArray();
 	}
@@ -199,7 +199,7 @@ class AccountController
 	/**
 	 * Get the timestamp used to decide whether an account is online.
 	 */
-	static public function OnlineCutoff(): string
+	public static function OnlineCutoff(): string
 	{
 		return date('Y-m-d H:i:s', time() - self::ONLINE_WINDOW_SECONDS);
 	}
@@ -207,7 +207,7 @@ class AccountController
 	/**
 	 * Count accounts active inside the online window.
 	 */
-	static public function CountOnline(Database $db): int
+	public static function CountOnline(Database $db): int
 	{
 		$count = $db->Query('SELECT COUNT(*) AS online_count FROM bit_accounts
 			WHERE is_system = 0 AND last_active >= ?', self::OnlineCutoff())->FetchArray();
@@ -224,7 +224,7 @@ class AccountController
 	 *
 	 * @return array The online account rows.
 	 */
-	static public function GetOnline(Database $db, int $offset, int $limit): array
+	public static function GetOnline(Database $db, int $offset, int $limit): array
 	{
 		return $db->Query('SELECT a.id, a.username, a.avatar, a.reg_date, a.reputation, a.last_active, r.rank_name, r.rank_format
 			FROM bit_accounts AS a
@@ -242,7 +242,7 @@ class AccountController
      *
      * @return void
      */
-    static public function UpdateLastActive(Database $db, int $userId): void
+    public static function UpdateLastActive(Database $db, int $userId): void
     {
         try
         {
@@ -267,7 +267,7 @@ class AccountController
      *
      * @return void
      */
-    static public function CreateTable(Database $db)
+    public static function CreateTable(Database $db)
     {
         $db->Query('CREATE TABLE IF NOT EXISTS bit_accounts ( id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, is_system TINYINT(1) NOT NULL DEFAULT 0, username VARCHAR(32) NOT NULL, pass VARCHAR(1024) NOT NULL, email VARCHAR(64) NOT NULL, email_verified_at TIMESTAMP NULL DEFAULT NULL, avatar VARCHAR(255) NULL DEFAULT NULL, bio VARCHAR(1000) NOT NULL DEFAULT \'\', signature VARCHAR(500) NOT NULL DEFAULT \'\', locale VARCHAR(8) NOT NULL DEFAULT \'\', timezone VARCHAR(64) NOT NULL DEFAULT \'\', notify_replies TINYINT(1) NOT NULL DEFAULT 1, notify_mentions TINYINT(1) NOT NULL DEFAULT 1, notify_reactions TINYINT(1) NOT NULL DEFAULT 1, viewing_type VARCHAR(16) NOT NULL DEFAULT \'\', viewing_id INT(6) UNSIGNED NOT NULL DEFAULT 0, reg_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP, reputation INT(6) NOT NULL DEFAULT 0, last_ip VARCHAR(64), last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP, last_login TIMESTAMP DEFAULT CURRENT_TIMESTAMP, rank_id INT(6) NOT NULL, UNIQUE KEY uniq_accounts_username (username), UNIQUE KEY uniq_accounts_email (email), KEY accounts_last_active (last_active), KEY accounts_system (is_system))');
     }
@@ -284,7 +284,7 @@ class AccountController
      *
      * @return void
      */
-    static public function Create(Database $db, string $username, string $hashedPassword, string $email, int $rankId, bool $isSystem = false)
+    public static function Create(Database $db, string $username, string $hashedPassword, string $email, int $rankId, bool $isSystem = false)
     {
         $db->Query('INSERT INTO bit_accounts (id,is_system,username,pass,email,avatar,reg_date,reputation,last_ip,last_active,last_login,rank_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [0, $isSystem ? 1 : 0, $username, $hashedPassword, $email, 'default.webp', date("Y-m-d H:i:s"), 0, ($_SERVER['REMOTE_ADDR'] ?? ''), date("Y-m-d H:i:s"), date("Y-m-d H:i:s"), $rankId]);
     }

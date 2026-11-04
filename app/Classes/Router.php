@@ -15,7 +15,7 @@ class Router
     public static function Segments(?string $action = null): array
     {
         if ($action === null)
-            $action = isset($_GET['action']) && is_string($_GET['action']) ? $_GET['action'] : '';
+            return Request::Segments();
 
         return $action === '' ? [] : explode('/', $action);
     }

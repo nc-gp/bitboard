@@ -8,6 +8,7 @@ use App\Classes\PageBase;
 use App\Classes\Database;
 use App\Classes\Permissions;
 use App\Classes\RelativeTime;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\State;
@@ -168,7 +169,7 @@ class AdminPage extends PageBase implements PageInterface
             }
             case 'categories':
             {
-                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+                if (Request::IsPost())
                     $this->HandleCategorySubmission();
 
                 $content = $this->BuildCategories();
@@ -176,7 +177,7 @@ class AdminPage extends PageBase implements PageInterface
             }
             case 'forums':
             {
-                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+                if (Request::IsPost())
                     $this->HandleForumSubmission();
 
                 $content = $this->BuildForums();
@@ -184,7 +185,7 @@ class AdminPage extends PageBase implements PageInterface
             }
             case 'ranks':
             {
-                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+                if (Request::IsPost())
                     $this->HandleRankSubmission();
 
                 $content = $this->BuildRanks();
@@ -192,7 +193,7 @@ class AdminPage extends PageBase implements PageInterface
             }
             case 'users':
             {
-                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+                if (Request::IsPost())
                     $this->HandleUserSubmission();
 
                 $content = $this->BuildUsers();
@@ -200,7 +201,7 @@ class AdminPage extends PageBase implements PageInterface
             }
             case 'bans':
             {
-                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+                if (Request::IsPost())
                     $this->HandleBanSubmission();
 
                 $content = $this->BuildBans();
@@ -208,7 +209,7 @@ class AdminPage extends PageBase implements PageInterface
             }
             case 'audit':
             {
-                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+                if (Request::IsPost())
                     $this->HandleAuditSubmission();
 
                 $content = $this->BuildAudit();
@@ -239,7 +240,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function HandleCategorySubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
@@ -409,7 +410,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function HandleForumSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
@@ -854,7 +855,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function HandleRankSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
@@ -1137,7 +1138,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function HandleUserSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
@@ -1331,7 +1332,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function HandleBanSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
@@ -2166,7 +2167,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function HandleAuditSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->AdminError(Translator::Get('admin.errors.invalid_request'));
             return;
@@ -2397,10 +2398,10 @@ class AdminPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->AdminUrl('themes'));
         }
 
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST')
+        if (!Request::IsPost())
             UrlManager::Redirect($this->AdminUrl('themes'));
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->ThemeFlash(Translator::Get('admin.errors.invalid_request'), false);
             UrlManager::Redirect($this->AdminUrl('themes'));
@@ -2413,8 +2414,8 @@ class AdminPage extends PageBase implements PageInterface
         }
         elseif ($action === 'create')
         {
-            $name = isset($_POST['theme_name']) && is_string($_POST['theme_name']) ? $_POST['theme_name'] : '';
-            $slug = isset($_POST['theme_slug']) && is_string($_POST['theme_slug']) ? $_POST['theme_slug'] : '';
+            $name = Request::Post('theme_name');
+            $slug = Request::Post('theme_slug');
 
             $result = ThemeController::Create(
                 $name,

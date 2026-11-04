@@ -6,9 +6,9 @@ use App\Classes\Database;
 use App\Classes\ErrorPage;
 use App\Classes\Log;
 use App\Classes\PageFactory;
-use App\Classes\Router;
+use App\Classes\Request;
 use App\Classes\File;
-Use App\Classes\UrlManager;
+use App\Classes\UrlManager;
 use App\Classes\AdminPath;
 use App\Classes\Migrator;
 use App\Classes\Permissions;
@@ -73,8 +73,10 @@ class BitBoard
 		if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
 			$locale = (string) ($_SESSION['bitboard_user']->locale ?? '');
 
-		if ($locale === '' && !SessionManager::IsLogged() && isset($_COOKIE[Translator::COOKIE]) && is_string($_COOKIE[Translator::COOKIE]))
-			$locale = trim($_COOKIE[Translator::COOKIE]);
+		$cookieLocale = Request::Cookie(Translator::COOKIE);
+
+		if ($locale === '' && !SessionManager::IsLogged() && $cookieLocale !== '')
+			$locale = trim($cookieLocale);
 
 		if ($locale === '')
 			$locale = (string) ($this->data->forum_locale ?? 'en');
@@ -103,9 +105,8 @@ class BitBoard
 	private function Do()
 	{
 		//SessionManager::Delete();
-		$actionParameters = isset($_GET['action']) && is_string($_GET['action']) ? $_GET['action'] : '';
-		$SplitedURL = Router::Segments($actionParameters);
-		$firstParameter = $SplitedURL[0] ?? '';
+		$segments = Request::Segments();
+		$firstParameter = Request::Segment(0);
 
 		if(!$this->IsOnline())
 		{
@@ -113,7 +114,7 @@ class BitBoard
 				|| SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED);
 			$publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true);
 
-			if((count($SplitedURL) > 1 || empty($SplitedURL)) && !$canBypassOffline && !$publicAuthRoute)
+			if((count($segments) > 1 || empty($segments)) && !$canBypassOffline && !$publicAuthRoute)
 				UrlManager::Redirect(UrlManager::GetPath() . 'offline');
 		}
 
@@ -141,11 +142,13 @@ class BitBoard
 			$viewingType = '';
 			$viewingID = 0;
 
-			if (isset($SplitedURL[1]) && is_numeric($SplitedURL[1])
-				&& in_array($SplitedURL[0] ?? '', ['forum', 'subforum', 'thread'], true))
+			$secondParameter = Request::Segment(1);
+
+			if ($secondParameter !== '' && ctype_digit($secondParameter)
+				&& in_array($firstParameter, ['forum', 'subforum', 'thread'], true))
 			{
-				$viewingType = (string) $SplitedURL[0];
-				$viewingID = (int) $SplitedURL[1];
+				$viewingType = $firstParameter;
+				$viewingID = (int) $secondParameter;
 			}
 
 			ViewingController::Track($this->database, (int) $_SESSION['bitboard_user']->id, $viewingType, $viewingID);
@@ -157,9 +160,9 @@ class BitBoard
 				UrlManager::Redirect(UrlManager::GetPath() . 'login');
 		}
 
-		if (!empty($SplitedURL))
+		if (!empty($segments))
 		{
-			$this->data->actionParameters = $SplitedURL;
+			$this->data->actionParameters = $segments;
 
 			$pageName = $firstParameter;
 			$adminPath = AdminPath::FromSettings($this->data);

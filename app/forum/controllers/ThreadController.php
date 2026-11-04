@@ -14,7 +14,7 @@ class ThreadController
      *
      * @return array    An associative array containing information about the last post.
      */
-    static public function GetLastPost(Database $db, int $threadID)
+    public static function GetLastPost(Database $db, int $threadID)
     {
         $lastPosts = self::GetLastPosts($db, [$threadID]);
 
@@ -29,7 +29,7 @@ class ThreadController
      *
      * @return array The last post rows keyed by thread ID.
      */
-    static public function GetLastPosts(Database $db, array $threadIDs): array
+    public static function GetLastPosts(Database $db, array $threadIDs): array
     {
         $threadIDs = array_values(array_unique(array_map('intval', $threadIDs)));
 
@@ -66,7 +66,7 @@ class ThreadController
      *
      * @return int The thread count.
      */
-    static public function CountThreads(Database $db, int $forumID, int $subforumID): int
+    public static function CountThreads(Database $db, int $forumID, int $subforumID): int
     {
         [$where, $params] = self::GetThreadFilter($forumID, $subforumID);
         $count = $db->Query('SELECT COUNT(*) AS thread_count FROM bit_threads WHERE ' . $where, $params)->FetchArray();
@@ -85,7 +85,7 @@ class ThreadController
      *
      * @return array The thread rows.
      */
-    static public function GetThreads(Database $db, int $forumID, int $subforumID, int $offset, int $limit): array
+    public static function GetThreads(Database $db, int $forumID, int $subforumID, int $offset, int $limit): array
     {
         [$where, $params] = self::GetThreadFilter($forumID, $subforumID);
         $params[] = $offset;
@@ -146,7 +146,7 @@ class ThreadController
      *
      * @return void
      */
-    static public function CreateTable(Database $db)
+    public static function CreateTable(Database $db)
     {
         $db->Query('CREATE TABLE IF NOT EXISTS bit_threads (
 			id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT(6) NOT NULL, thread_title VARCHAR(128) NOT NULL, thread_content VARCHAR(4096) NOT NULL, thread_likes INT(6) NOT NULL DEFAULT 0, thread_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP, thread_edited_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, forum_id INT(6) NOT NULL, subforum_id INT(6) NOT NULL, is_closed TINYINT(1) NOT NULL DEFAULT 0, is_pinned TINYINT(1) NOT NULL DEFAULT 0, prefix_id INT(6) NOT NULL DEFAULT 0, KEY threads_forum (forum_id, subforum_id), KEY threads_user (user_id), FULLTEXT KEY ft_thread_search (thread_title, thread_content))');
@@ -179,7 +179,7 @@ class ThreadController
      *
      * @return int The new thread ID.
      */
-    static public function Create(Database $db, int $authorID, string $threadTitle, string $threadContent, bool $isClosed = false, bool $isPinned = false, int $prefixID = 0, int $forumID = -1, int $subForumID = -1): int
+    public static function Create(Database $db, int $authorID, string $threadTitle, string $threadContent, bool $isClosed = false, bool $isPinned = false, int $prefixID = 0, int $forumID = -1, int $subForumID = -1): int
     {
         $db->Query('INSERT INTO bit_threads (id,user_id,thread_title,thread_content,thread_likes,thread_timestamp,thread_edited_timestamp,forum_id,subforum_id,is_closed,is_pinned,prefix_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [0, $authorID, $threadTitle, $threadContent, 0, date("Y-m-d H:i:s"), date("Y-m-d H:i:s"), $forumID, $subForumID, $isClosed ? 1 : 0, $isPinned ? 1 : 0, $prefixID]);
 

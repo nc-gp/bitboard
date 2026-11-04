@@ -450,13 +450,13 @@ work is finished.
 
 ### Code quality
 
-- [ ] Add `declare(strict_types=1);` and consistent typing across remaining classes; core
-  exception, logging, router, and timezone classes already use it.
-- [ ] Normalize code style (tabs vs spaces, brace placement, `static public` vs
-  `public static`).
+- [x] Add `declare(strict_types=1);` to all core classes in `app/Classes`.
+- [ ] Extend `declare(strict_types=1);` and consistent typing to controllers, pages, widgets, and structs.
+- [x] Normalize `static public` to `public static` across `app/` and `Api/`.
+- [ ] Normalize remaining tabs/spaces and brace placement in touched files.
 - [x] Remove unused imports and dead references from the main application and admin classes.
-- [ ] Add structured request/response objects instead of passing `$_GET`, `$_POST`, and
-  `$_SESSION` through page constructors.
+- [x] Add `App\Classes\Request` and use it in the front controller, account settings, notifications, and admin theme actions.
+- [ ] Replace remaining `$_GET`/`$_POST`/`$_SESSION` access with request/session objects and add response objects.
 - [ ] Extract shared page URL validation; a Router helper now handles front-controller segments,
   but `UrlHandler()` validation is still duplicated in pages.
 - [x] Add `NotFound` and `Forbidden` HTTP exceptions with themed 403/404 pages.

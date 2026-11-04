@@ -95,7 +95,7 @@ class RankController
      *
      * @return string   The name of the rank.
      */
-    static public function GetRankNameByID(Database $db, int $rankID): string
+    public static function GetRankNameByID(Database $db, int $rankID): string
     {
         return $db->Query('SELECT rank_name FROM bit_ranks WHERE id = ?', $rankID)->FetchArray()['rank_name'];
     }
@@ -107,7 +107,7 @@ class RankController
      *
      * @return void
      */
-    static public function CreateTable(Database $db)
+    public static function CreateTable(Database $db)
     {
         $db->Query('CREATE TABLE IF NOT EXISTS bit_ranks (
             id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -129,7 +129,7 @@ class RankController
      *
      * @return void
      */
-    static public function Create(Database $db, string $rankName, string $rankFormat, int $rankFlags = 0, int $rankPosition = 0)
+    public static function Create(Database $db, string $rankName, string $rankFormat, int $rankFlags = 0, int $rankPosition = 0)
     {
         $db->Query("INSERT INTO bit_ranks (id,rank_name,rank_format,rank_flags,rank_position) VALUES (?,?,?,?,?)", [0, $rankName, $rankFormat, $rankFlags, $rankPosition]);
     }

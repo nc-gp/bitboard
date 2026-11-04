@@ -6,6 +6,7 @@ use App\Classes\Database;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\RelativeTime;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -33,8 +34,7 @@ class NotificationsPage extends PageBase implements PageInterface
 
     private function IsAjax(): bool
     {
-        return strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest'
-            || (isset($_GET['ajax']) && $_GET['ajax'] === '1');
+        return Request::IsAjax() || Request::Input('ajax') === '1';
     }
 
     private function Json(array $data, int $status = 200): void

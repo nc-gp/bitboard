@@ -15,7 +15,7 @@ class PostController
      *
      * @return void
      */
-    static public function CreateTable(Database $db)
+    public static function CreateTable(Database $db)
     {
         $db->Query('CREATE TABLE IF NOT EXISTS bit_posts (id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT(6) NOT NULL, thread_id INT(6) NOT NULL, post_content VARCHAR(4096) NOT NULL, post_likes INT(6) NOT NULL DEFAULT 0, post_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP, post_edited_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, KEY posts_thread (thread_id), KEY posts_user (user_id), FULLTEXT KEY ft_post_search (post_content))');
 
@@ -41,7 +41,7 @@ class PostController
      *
      * @return int The new post ID.
      */
-    static public function Create(Database $db, int $authorID, int $threadID, string $postContent): int
+    public static function Create(Database $db, int $authorID, int $threadID, string $postContent): int
     {
         $db->Query('INSERT INTO bit_posts (id,user_id,thread_id,post_content,post_likes,post_timestamp,post_edited_timestamp) VALUES (?,?,?,?,?,?,?)', array(0, $authorID, $threadID, $postContent, 0, date("Y-m-d H:i:s"), date("Y-m-d H:i:s")));
 

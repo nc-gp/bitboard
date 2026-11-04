@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Classes;
+
+/**
+ * Read-only access to the current HTTP request.
+ *
+ * Pages still receive route segments through ForumDataStruct, but new code
+ * should use this class instead of reading superglobals directly.
+ */
+final class Request
+{
+    public static function Method(): string
+    {
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+        return is_string($method) ? strtoupper($method) : 'GET';
+    }
+
+    public static function IsPost(): bool
+    {
+        return self::Method() === 'POST';
+    }
+
+    /**
+     * Read a trimmed query or form value.
+     */
+    public static function Input(string $key, string $default = ''): string
+    {
+        $value = $_GET[$key] ?? $_POST[$key] ?? null;
+
+        return is_string($value) ? trim($value) : $default;
+    }
+
+    /**
+     * Read a trimmed POST value.
+     */
+    public static function Post(string $key, string $default = ''): string
+    {
+        $value = $_POST[$key] ?? null;
+
+        return is_string($value) ? trim($value) : $default;
+    }
+
+    /**
+     * Read a raw POST value without trimming. Use for passwords and tokens.
+     */
+    public static function RawPost(string $key, string $default = ''): string
+    {
+        $value = $_POST[$key] ?? null;
+
+        return is_string($value) ? $value : $default;
+    }
+
+    public static function HasPost(string $key): bool
+    {
+        return isset($_POST[$key]);
+    }
+
+    public static function Cookie(string $key, string $default = ''): string
+    {
+        $value = $_COOKIE[$key] ?? null;
+
+        return is_string($value) ? $value : $default;
+    }
+
+    /**
+     * Raw route action string from the query string.
+     */
+    public static function Action(): string
+    {
+        $value = $_GET['action'] ?? null;
+
+        return is_string($value) ? $value : '';
+    }
+
+    /**
+     * @return string[]
+     */
+    public static function Segments(): array
+    {
+        return Router::Segments(self::Action());
+    }
+
+    public static function Segment(int $index, string $default = ''): string
+    {
+        $segments = self::Segments();
+
+        return isset($segments[$index]) && is_string($segments[$index])
+            ? $segments[$index]
+            : $default;
+    }
+
+    public static function Header(string $name): string
+    {
+        $key = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
+        $value = $_SERVER[$key] ?? null;
+
+        return is_string($value) ? $value : '';
+    }
+
+    public static function IsAjax(): bool
+    {
+        return strcasecmp(self::Header('X-Requested-With'), 'xmlhttprequest') === 0;
+    }
+
+    public static function CsrfToken(): string
+    {
+        $value = $_POST['csrf_token'] ?? self::Header('X-CSRF-Token');
+
+        return is_string($value) ? $value : '';
+    }
+}
+
+?>

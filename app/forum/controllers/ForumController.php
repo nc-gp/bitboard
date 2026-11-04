@@ -14,7 +14,7 @@ class ForumController
      *
      * @return array    An associative array containing information about the last post in the forum.
      */
-    static public function GetLastPost(Database $db, int $forumID)
+    public static function GetLastPost(Database $db, int $forumID)
     {
         $lastPosts = self::GetLastPosts($db, [$forumID]);
 
@@ -29,7 +29,7 @@ class ForumController
      *
      * @return array The last post rows keyed by forum ID.
      */
-    static public function GetLastPosts(Database $db, array $forumIDs): array
+    public static function GetLastPosts(Database $db, array $forumIDs): array
     {
         $forumIDs = array_values(array_unique(array_map('intval', $forumIDs)));
 
@@ -66,7 +66,7 @@ class ForumController
      *
      * @return void
      */
-    static public function CreateTable(Database $db)
+    public static function CreateTable(Database $db)
     {
         $db->Query('CREATE TABLE IF NOT EXISTS bit_forums (id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, category_id INT(6) NOT NULL, forum_name VARCHAR(128) NOT NULL, forum_desc VARCHAR(1024) NOT NULL, forum_icon VARCHAR(512) NOT NULL, forum_position INT(6) NOT NULL, is_locked TINYINT(1) NOT NULL)');
     }
@@ -84,7 +84,7 @@ class ForumController
      *
      * @return void
      */
-    static public function Create(Database $db, int $categoryID, string $forumName, string $forumDesc, string $forumIcon = '', int $forumPosition = 1, bool $isLocked = false)
+    public static function Create(Database $db, int $categoryID, string $forumName, string $forumDesc, string $forumIcon = '', int $forumPosition = 1, bool $isLocked = false)
     {
         $db->Query('INSERT INTO bit_forums (id,category_id,forum_name,forum_desc,forum_icon,forum_position,is_locked) VALUES (?,?,?,?,?,?,?)', [0, $categoryID, $forumName, $forumDesc, $forumIcon, $forumPosition, $isLocked ? 1 : 0]);
     }

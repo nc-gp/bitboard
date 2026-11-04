@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Classes;
 
 /**
@@ -13,7 +15,7 @@ class UrlManager
      * @param int $time The time in seconds before the page should refresh.
      * @return bool True if the refresh header was set successfully, false otherwise.
      */
-    static public function Refresh(int $time = 0): bool
+    public static function Refresh(int $time = 0): bool
     {
         header('Refresh:' . $time);
         return true;
@@ -26,7 +28,7 @@ class UrlManager
      * @param array  $params An associative array of query parameters (optional).
      * @return bool True if the redirect header was set successfully, false otherwise.
      */
-    static public function Redirect(string $url = './', array $params = array()): void
+    public static function Redirect(string $url = './', array $params = array()): void
     {
         header('Location: ' . $url . (!empty($params) ? ('?' . http_build_query($params)) : ''));
         die();
@@ -39,7 +41,7 @@ class UrlManager
      * @param string $url The URL to redirect to.
      * @return void
      */
-    static public function RedirectPermanent(string $url): void
+    public static function RedirectPermanent(string $url): void
     {
         header('Location: ' . $url, true, 301);
         die();
@@ -54,7 +56,7 @@ class UrlManager
      *
      * @return string The absolute thread URL.
      */
-    static public function ThreadUrl(int $threadID, string $slug, int $page = 1): string
+    public static function ThreadUrl(int $threadID, string $slug, int $page = 1): string
     {
         if ($slug === '')
             $slug = 'thread';
@@ -70,7 +72,7 @@ class UrlManager
      *
      * @return string The base URL (e.g., "https://example.com/myapp/").
      */
-    static public function GetPath(): string
+    public static function GetPath(): string
     {
         $protocol = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';

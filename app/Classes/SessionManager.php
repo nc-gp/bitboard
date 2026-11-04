@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Classes;
 
 use App\Forum\Structs\AccountStruct;
@@ -22,7 +24,7 @@ class SessionManager
     /**
      * Start the session with hardened cookie settings.
      */
-    static public function Start(): void
+    public static function Start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE)
         {
@@ -110,7 +112,7 @@ class SessionManager
      *
      * @return bool True if a user is logged in; false otherwise.
      */
-    static public function IsLogged(): bool
+    public static function IsLogged(): bool
     {
         return isset($_SESSION['bitboard_logged']);
     }
@@ -121,7 +123,7 @@ class SessionManager
      * @param int $permission The permission bit to check.
      * @return bool True when a logged-in user has the permission.
      */
-    static public function HasPermission(int $permission): bool
+    public static function HasPermission(int $permission): bool
     {
         return self::IsLogged()
             && isset($_SESSION['bitboard_user'])
@@ -133,7 +135,7 @@ class SessionManager
     /**
      * Check whether the current user has moderator or administrator permissions.
      */
-    static public function IsStaff(): bool
+    public static function IsStaff(): bool
     {
         return self::IsLogged()
             && isset($_SESSION['bitboard_user'])
@@ -147,7 +149,7 @@ class SessionManager
      *
      * @return string The session CSRF token.
      */
-    static public function CsrfToken(): string
+    public static function CsrfToken(): string
     {
         if (session_status() !== PHP_SESSION_ACTIVE)
             self::Start();
@@ -164,7 +166,7 @@ class SessionManager
      * @param mixed $token The token submitted by the client.
      * @return bool True when the token is valid.
      */
-    static public function ValidateCsrfToken(mixed $token): bool
+    public static function ValidateCsrfToken(mixed $token): bool
     {
         if (session_status() !== PHP_SESSION_ACTIVE)
             return false;
@@ -178,7 +180,7 @@ class SessionManager
     /**
      * Replace the CSRF token with a fresh one.
      */
-    static public function RotateCsrfToken(): void
+    public static function RotateCsrfToken(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE)
             self::Start();
@@ -191,7 +193,7 @@ class SessionManager
      *
      * @param array $userData Account data.
      */
-    static public function Login(array $userData): void
+    public static function Login(array $userData): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE)
             self::Start();
@@ -212,7 +214,7 @@ class SessionManager
      *
      * @param array $userData Account data.
      */
-    static public function Set(array $userData): void
+    public static function Set(array $userData): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE)
             self::Start();
@@ -231,7 +233,7 @@ class SessionManager
     /**
      * Deletes the user session. (logout)
      */
-    static public function Delete(): void
+    public static function Delete(): void
     {
         $_SESSION = [];
 
@@ -263,7 +265,7 @@ class SessionManager
      * @param bool        $instantSave        Saves and closes the seession instantly. (default: false)
      * @param string|null $rgb                Optional notification color.
      */
-    static public function AddInformation(string $informationType, mixed $informationMessage, bool $instantSave = false, ?string $rgb = null): void
+    public static function AddInformation(string $informationType, mixed $informationMessage, bool $instantSave = false, ?string $rgb = null): void
     {
         $info = 'bb-info-' . $informationType;
         $_SESSION[$info]['msg'] = $informationMessage;
@@ -280,7 +282,7 @@ class SessionManager
      *
      * @param string $informationType The type of information to remove.
      */
-    static public function RemoveInformation(string $informationType): void
+    public static function RemoveInformation(string $informationType): void
     {
         unset($_SESSION['bb-info-' . $informationType]);
     }
