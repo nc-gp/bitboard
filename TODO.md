@@ -388,7 +388,8 @@ Items marked **good first issue** are small and self-contained.
   it in the current admin session, activate it, and delete non-active themes. Includes metadata
   cards, screenshot support, template fallback, theme-relative `{theme_url}` assets, and archive
   path/extension validation.
-- [ ] Child themes and a documented template variable reference.
+- [x] Document theme structure, placeholders, and the full template variable reference in
+  `docs/THEMES.md`.
 - [x] Consistent dark/light/auto handling: removed the remaining hardcoded
   `data-theme="dark"` layouts so every page uses the shared theme switcher.
 - [x] Responsive pass for mobile and tablet: header/nav wrapping, index forum rows,
@@ -467,7 +468,7 @@ work is finished.
 - [ ] Extend `.gitignore` with `.env`, IDE/OS files, and log files (avatars, install
   controls, and `dumps/` are already ignored).
 - [ ] Add issue and pull-request templates.
-- [ ] Document the database schema (ER diagram) and template variables.
+- [ ] Document the database schema (ER diagram).
 - [ ] Add screenshots or a short GIF to the README.
 - [x] Keep the README feature list honest: the README now reflects the implemented features,
   pending work, dependency-free constraint, and current installation flow.

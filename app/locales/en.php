@@ -991,7 +991,7 @@ return [
             'username_format' => 'Username format',
             'create_rank' => 'Create rank',
             'rank_hint' => 'Use {username} where the username should appear. HTML is allowed and is rendered for this rank. Positions must be between 1 and {max}; higher values have more authority.',
-            'themes_desc' => 'Install, preview, activate, or remove public themes. The admin panel always uses the default theme.',
+            'themes_desc' => 'Install, preview, activate, or remove public themes. The admin panel always uses its own interface theme.',
             'install_theme_heading' => 'Install a theme',
             'create_from_default_heading' => 'Create from default',
             'install_theme' => 'Install theme',

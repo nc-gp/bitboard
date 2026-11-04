@@ -991,7 +991,7 @@ return [
             'username_format' => 'Format nazwy użytkownika',
             'create_rank' => 'Utwórz rangę',
             'rank_hint' => 'Użyj {username} w miejscu nazwy użytkownika. HTML jest dozwolony i renderowany dla tej rangi. Pozycje muszą mieścić się między 1 a {max}; wyższe wartości mają większe uprawnienia.',
-            'themes_desc' => 'Instaluj, podglądaj, aktywuj lub usuwaj motywy publiczne. Panel administracji zawsze używa domyślnego motywu.',
+            'themes_desc' => 'Instaluj, podglądaj, aktywuj lub usuwaj motywy publiczne. Panel administracji zawsze używa własnego motywu interfejsu.',
             'install_theme_heading' => 'Zainstaluj motyw',
             'create_from_default_heading' => 'Utwórz na podstawie domyślnego',
             'install_theme' => 'Zainstaluj motyw',

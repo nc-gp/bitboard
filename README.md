@@ -200,6 +200,8 @@ images/                   Theme images (logo.webp for the default header/footer)
 screenshot.webp           Admin preview image (optional)
 ```
 
+See [docs/THEMES.md](docs/THEMES.md) for theme structure and the full template variable reference.
+
 Templates that a theme does not override fall back to the default theme. Use `{theme_url}` in
 templates and stylesheets for theme-relative assets.
 
@@ -237,6 +239,7 @@ app/storage/              Private attachments, mail logs, backups, and applicati
 themes/default/           Templates, styles, and images for the default theme
 themes/_admin/            Reserved admin-panel shell, templates, and styles
 tools/bitboard.php        CLI health check, backup, and restore commands
+docs/                     Theme and template documentation
 ```
 
 ## Operations
