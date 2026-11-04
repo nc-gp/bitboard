@@ -14,6 +14,14 @@
     </select>
     <p id="settings-forum-locale-hint" class="admin-field-hint">{t:admin.forum_locale_hint}</p>
 
+    <label for="settings-forum-timezone">{t:admin.settings.timezone}</label>
+    <input id="settings-forum-timezone" type="text" name="forum_timezone" list="settings-timezone-list"
+        value="{forum_timezone}" autocomplete="off" required aria-describedby="settings-forum-timezone-hint">
+    <datalist id="settings-timezone-list">
+        {forum_timezone_options}
+    </datalist>
+    <p id="settings-forum-timezone-hint" class="admin-field-hint">{t:admin.settings.timezone_hint}</p>
+
     <input type="text" id="settings-forum-offline" name="forumonline" placeholder="{t:admin.settings.forum_offline_placeholder}"
         aria-label="{t:admin.settings.forum_offline}" aria-describedby="settings-forum-offline-hint" value="{forum_online_msg}">
     <p id="settings-forum-offline-hint" class="admin-field-hint">{t:admin.settings.forum_offline_hint}</p>

@@ -121,6 +121,7 @@ class Step_3 extends StepBase implements StepInterface
 				forum_online_msg VARCHAR(1024) NOT NULL,
 				forum_theme VARCHAR(64) NOT NULL,
 				forum_locale VARCHAR(8) NOT NULL DEFAULT \'en\',
+				forum_timezone VARCHAR(64) NOT NULL DEFAULT \'UTC\',
 				forum_force_login TINYINT(1) NOT NULL,
 				forum_credits TINYINT(1) NOT NULL,
 				avatar_uploads TINYINT(1) NOT NULL DEFAULT 1,
@@ -145,10 +146,10 @@ class Step_3 extends StepBase implements StepInterface
 				mail_from_email VARCHAR(128) NOT NULL DEFAULT \'\'
 			)');
 
-			$InstallDatabase->Query('INSERT INTO bit_settings 
-				(settings_key,forum_name,forum_description,forum_online,forum_online_msg,forum_theme,forum_force_login,forum_credits) 
-				VALUES (\'core\',?,?,?,?,?,?,?)', 
-				array('Forum', 'Your awesome forum', 1, 'Back soon.', 'default', 0, 1)
+			$InstallDatabase->Query('INSERT INTO bit_settings
+				(settings_key,forum_name,forum_description,forum_online,forum_online_msg,forum_theme,forum_force_login,forum_credits,forum_timezone)
+				VALUES (\'core\',?,?,?,?,?,?,?,?)',
+				array('Forum', 'Your awesome forum', 1, 'Back soon.', 'default', 0, 1, date_default_timezone_get())
 			);
 
 			CategoryController::CreateTable($InstallDatabase);

@@ -67,7 +67,7 @@ npm, or build step. Tabler Icons is the only external front-end asset and is pin
 - SEO slugs and canonical URLs, OpenGraph/Twitter metadata, `/sitemap.xml`, and `/feed.xml`.
 - Responsive layouts for desktop, tablet, and phone.
 
-Thread merges/splits, two-factor authentication, and the public API are not implemented yet.
+Thread merges/splits and two-factor authentication are not implemented yet.
 See [TODO.md](TODO.md) for details.
 
 ### Content format
@@ -252,7 +252,7 @@ Members choose a language in account settings; guests use the footer language sw
 and direction in `app/Classes/Translator.php`.
 
 English and Polish currently cover the public forum, authentication, account settings, search,
-posting/editing, reports, notifications, emails, relative dates, JavaScript messages, and the admin
+posting/editing, reports, notifications, emails, relative and timezone-aware dates, JavaScript messages, and the admin
 shell, dashboard, settings, categories, forums, prefixes, users, bans, themes, and audit controls.
 Remaining untranslated strings are historical audit-log entries written before localization was
 added. Custom/test themes are intentionally left to theme authors.
@@ -265,8 +265,8 @@ JavaScript reads a generated `window.BB_I18N` object emitted with the footer scr
 The full backlog lives in [TODO.md](TODO.md). Next up:
 
 - Thread merge/split and optional two-factor authentication.
-- Public API v1 and an event/hook system.
-- Remaining translation coverage, timezone-aware dates, RTL support, and an expanded test suite.
+- An event/hook system.
+- Remaining translation coverage, RTL support, and an expanded test suite.
 
 ## Contributing
 

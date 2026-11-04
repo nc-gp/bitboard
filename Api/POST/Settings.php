@@ -6,6 +6,7 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 
@@ -25,14 +26,22 @@ class Settings
         $forumForceLogin = $this->ReadBoolean($data, 'forum_force_login', Translator::Get('admin.api.labels.force_login_flag'));
         $forumCredits = $this->ReadBoolean($data, 'forum_credits', Translator::Get('admin.api.labels.credits_flag'));
 
-        $existing = $db->Query("SELECT forum_locale FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+        $existing = $db->Query("SELECT forum_locale, forum_timezone FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
         $defaultLocale = (string) ($existing['forum_locale'] ?? 'en');
         $forumLocale = array_key_exists('forum_locale', $data) && is_string($data['forum_locale'])
             ? trim($data['forum_locale'])
             : $defaultLocale;
 
+        $defaultTimezone = (string) ($existing['forum_timezone'] ?? 'UTC');
+        $forumTimezone = array_key_exists('forum_timezone', $data) && is_string($data['forum_timezone'])
+            ? trim($data['forum_timezone'])
+            : $defaultTimezone;
+
         if (!Translator::Exists($forumLocale))
             $this->errors['forum_locale'] = Translator::Get('admin.api.unsupported_language');
+
+        if (!Timezone::IsValid($forumTimezone))
+            $this->errors['forum_timezone'] = Translator::Get('admin.api.invalid_timezone');
 
         if(!empty($this->errors))
         {
@@ -42,14 +51,15 @@ class Settings
         }
 
         $db->Query(
-            "UPDATE bit_settings SET forum_name = ?, forum_description = ?, forum_online_msg = ?, forum_online = ?, forum_force_login = ?, forum_credits = ?, forum_locale = ? WHERE settings_key = 'core'",
+            "UPDATE bit_settings SET forum_name = ?, forum_description = ?, forum_online_msg = ?, forum_online = ?, forum_force_login = ?, forum_credits = ?, forum_locale = ?, forum_timezone = ? WHERE settings_key = 'core'",
             $forumName,
             $forumDesc,
             $forumOnlineMsg,
             $forumOnline,
             $forumForceLogin,
             $forumCredits,
-            $forumLocale
+            $forumLocale,
+            $forumTimezone
         );
 
         AuditController::Log(

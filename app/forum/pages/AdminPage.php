@@ -15,6 +15,7 @@ use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Interfaces\PageInterface;
 use App\Classes\Template;
+use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\AttachmentController;
@@ -1431,6 +1432,21 @@ class AdminPage extends PageBase implements PageInterface
         return $options;
     }
 
+    private function BuildTimezoneOptions(string $selected): string
+    {
+        $options = '';
+
+        foreach (Timezone::Available() as $timezone)
+        {
+            $option = new Template('admin/main/settings', 'timezone_option');
+            $option->AddEscapedEntry('{value}', $timezone);
+            $option->Replace();
+            $options .= $option->template;
+        }
+
+        return $options;
+    }
+
     private function BuildMailTransportOptions(string $selected): string
     {
         $options = '';
@@ -2540,6 +2556,8 @@ class AdminPage extends PageBase implements PageInterface
             $content->AddEntry('{forum_force_login}', $this->forumData->forum_force_login ? 'checked' : '');
             $content->AddEntry('{forum_credits}', $this->forumData->forum_credits ? 'checked' : '');
             $content->AddEntry('{forum_locale_options}', $this->BuildLocaleOptions((string) ($this->forumData->forum_locale ?? 'en')));
+            $content->AddEntry('{forum_timezone_options}', $this->BuildTimezoneOptions((string) ($this->forumData->forum_timezone ?? 'UTC')));
+            $content->AddEscapedEntry('{forum_timezone}', (string) ($this->forumData->forum_timezone ?? 'UTC'));
         }
         elseif ($tab === 'avatars')
         {

@@ -63,12 +63,12 @@ class ApiMain
             ApiResponse::Generate(ApiCodes::METHOD_NOT_ALLOWED, ['message' => 'Method not allowed']);
 
         if(!$this->IsAuthenticated())
-            ApiResponse::Generate(ApiCodes::UNAUTHORIZED, ['message' => 'Unauthorized']);
+            ApiResponse::Generate(ApiCodes::UNAUTHORIZED, ['message' => Translator::Get('api.unauthorized')]);
 
         $this->HandleURL();
 
         if(!$this->HasRequiredPermission())
-            ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => 'Forbidden']);
+            ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('api.forbidden')]);
 
         $this->HandleData();
 
@@ -77,32 +77,21 @@ class ApiMain
             $this->data = array_merge($this->data, $this->routeParameters);
 
         if($this->req_method === 'POST' && !$this->IsCsrfTokenValid())
-            ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => 'Invalid CSRF token']);
+            ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('api.invalid_csrf')]);
 
         $className = '\Api\\' . $this->req_method . '\\' . $this->for;
 
         try
         {
             if(!class_exists($className))
-                ApiResponse::Generate(ApiCodes::BAD_REQUEST, ['message' => 'Bad request']);
+                ApiResponse::Generate(ApiCodes::BAD_REQUEST, ['message' => Translator::Get('api.bad_request')]);
 
             require_once './app/config.php';
             $db = new Database($config['host'], $config['user'], $config['pass']);
             $db->SelectDatabase($config['name']);
             Migrator::Run($db);
 
-            $locale = '';
-
-            if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']->locale))
-                $locale = (string) $_SESSION['bitboard_user']->locale;
-
-            if ($locale === '')
-            {
-                $settings = $db->Query("SELECT forum_locale FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
-                $locale = (string) ($settings['forum_locale'] ?? 'en');
-            }
-
-            Translator::Init($locale, 'en');
+            $this->InitTranslator($db);
 
             $api = new $className($db, $this->data);
             $api->Response();
@@ -111,8 +100,24 @@ class ApiMain
         catch (\Throwable $e)
         {
             error_log('BitBoard API error: ' . $e->getMessage());
-            ApiResponse::Generate(ApiCodes::INTERNAL_SERVER_ERROR, ['message' => 'Internal server error']);
+            ApiResponse::Generate(ApiCodes::INTERNAL_SERVER_ERROR, ['message' => Translator::Get('api.internal_error')]);
         }
+    }
+
+    private function InitTranslator(Database $db): void
+    {
+        $locale = '';
+
+        if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']->locale))
+            $locale = (string) $_SESSION['bitboard_user']->locale;
+
+        if ($locale === '')
+        {
+            $settings = $db->Query("SELECT forum_locale FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+            $locale = (string) ($settings['forum_locale'] ?? 'en');
+        }
+
+        Translator::Init($locale, 'en');
     }
 
     private function IsCsrfTokenValid(): bool

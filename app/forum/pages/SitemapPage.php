@@ -4,6 +4,7 @@ namespace App\Forum\Pages;
 
 use App\Classes\Database;
 use App\Classes\Slug;
+use App\Classes\Timezone;
 use App\Classes\UrlManager;
 use App\Classes\Xml;
 use App\Interfaces\PageInterface;
@@ -31,7 +32,7 @@ class SitemapPage implements PageInterface
                 $latest = $time;
         }
 
-        return $latest > 0 ? date('c', $latest) : '';
+        return $latest > 0 ? Timezone::IsoTimestamp($latest) : '';
     }
 
     public function Do()

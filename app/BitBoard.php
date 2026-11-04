@@ -11,6 +11,7 @@ use App\Classes\Migrator;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\BanController;
@@ -53,6 +54,7 @@ class BitBoard
 		define('BB_THEME', ThemeController::ResolveTheme($this->database, (string) $this->data->forum_theme));
 
 		$this->InitLocale();
+		Timezone::Initialize((string) ($this->data->forum_timezone ?? ''));
 
 		$this->Do();
 		$this->database->Close();

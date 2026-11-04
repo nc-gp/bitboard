@@ -365,12 +365,8 @@ Items marked **good first issue** are small and self-contained.
   `/sitemap.xml` lists public content, and `/feed.xml` provides an Atom feed of recent
   threads.
 
-### API and integrations
+### Integrations and plugins
 
-- [ ] API v1 with explicit routes, versioning, token auth, scopes/rate limits, and OpenAPI
-  documentation.
-- [ ] Read endpoints for forums, threads, posts, members, and stats.
-- [ ] Write endpoints for posting/editing with the same permission checks as the UI.
 - [ ] Webhooks or an event/hook system for plugins. Optional features such as polls should
   live here rather than in the core.
 - [ ] Web push/email notification channel.
@@ -432,6 +428,8 @@ Items marked **good first issue** are small and self-contained.
 Not needed for the first public release. Revisit these after the core moderation and UX
 work is finished.
 
+- [x] Add configurable site timezone handling, with stored timestamps converted for display in
+  posts, profiles, admin tables, charts, feeds, sitemaps, and relative dates.
 - [ ] Account settings for timezone and notification preferences.
 - [x] Account deletion with password confirmation and explicit content policy: authored
   threads/posts, edits, attachments, reports, and audit references move to a hidden system
@@ -445,19 +443,8 @@ work is finished.
 
 ### Tooling
 
-- [ ] Add dependency-free test scripts for `PasswordUtils`, `EmailUtils`, `UsernameUtils`,
-  `RelativeTime`, `Permissions`, `Template`, and `PaginationWidget`.
-- [ ] Add a template icon audit that verifies every `ti-*` class exists in the pinned Tabler
-  release.
-- [ ] Add dependency-free integration scripts for installer, login, permissions, routing, and
-  API auth.
-- [ ] Add GitHub Actions to lint on PHP 8.0-8.3 and run the smoke scripts against MySQL/MariaDB.
-- [ ] Add `config.example.php` (also listed under good first issues) and optional `.env`
-  support using `getenv()`, without extra libraries.
 - [ ] Add a small logging helper and an error handler that renders a friendly 500 page.
 - [ ] Add database backup/restore and health-check commands.
-- [ ] Add a CLI installer for automated deployments.
-- [ ] Add `CHANGELOG.md`, semantic version tags, and release notes.
 
 ### Code quality
 
@@ -500,7 +487,6 @@ work is finished.
 - [x] Fix `Step_5` `strlen($value <= 0)` validation.
 - [x] Fix `RankController::Create()` default flags (`0000000000` is octal zero; use `0`).
 - [x] Remove the leftover `{top_stats}` placeholder.
-- [ ] Add `config.example.php`.
 - [x] Replace the four "Test" footer links.
 - [x] Remove `Console::Log()` debug calls from `ThreadPage` and `Setup`.
 
@@ -515,4 +501,4 @@ Before calling a release "stable":
 - [ ] Automated tests pass on PHP 8.0, 8.1, 8.2, and 8.3 with MySQL and MariaDB.
 - [ ] Fresh install and upgrade migration both verified on Linux and Windows.
 - [ ] No PHP warnings/notices with `error_reporting(E_ALL)`.
-- [ ] README, installation guide, and API docs match the shipped behavior.
+- [ ] README and installation guide match the shipped behavior.

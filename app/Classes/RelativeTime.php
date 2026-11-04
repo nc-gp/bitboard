@@ -59,7 +59,7 @@ class RelativeTime
      */
     public static function Format($timestamp, $full = true): string
     {
-        $datetime = new DateTime($timestamp);
+        $datetime = Timezone::DateTime($timestamp);
         $month = (int) $datetime->format('n');
         $months = Translator::GetArray($full ? 'time.months_full' : 'time.months_short');
         $monthName = $months[$month - 1] ?? $datetime->format($full ? 'F' : 'M');
@@ -83,7 +83,7 @@ class RelativeTime
      */
     public static function MonthDay(string $timestamp): string
     {
-        $datetime = new DateTime($timestamp);
+        $datetime = Timezone::DateTime($timestamp);
         $months = Translator::GetArray('time.months_short');
         $monthName = $months[(int) $datetime->format('n') - 1] ?? $datetime->format('M');
 
@@ -119,11 +119,11 @@ class RelativeTime
     {
         try
         {
-            return (new DateTime($timestamp))->format(DATE_ATOM);
+            return Timezone::Iso($timestamp);
         }
         catch (\Exception $e)
         {
-            return (new DateTime())->format(DATE_ATOM);
+            return Timezone::Now()->format(DATE_ATOM);
         }
     }
 }

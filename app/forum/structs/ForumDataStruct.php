@@ -40,6 +40,11 @@ class ForumDataStruct
     public string $forum_locale = 'en';
 
     /**
+     * @var string IANA timezone used for displayed dates and times.
+     */
+    public string $forum_timezone = 'UTC';
+
+    /**
      * @var bool Force visitors to login before view the forum.
      */
     public bool $forum_force_login;

@@ -6,6 +6,7 @@ use App\Classes\Database;
 use App\Classes\RelativeTime;
 use App\Classes\Slug;
 use App\Classes\Text;
+use App\Classes\Timezone;
 use App\Classes\UrlManager;
 use App\Classes\Xml;
 use App\Interfaces\PageInterface;
@@ -36,7 +37,7 @@ class FeedPage implements PageInterface
                 $latest = $lastPost;
         }
 
-        return $latest > 0 ? date('c', $latest) : RelativeTime::Iso($thread['thread_timestamp']);
+        return $latest > 0 ? Timezone::IsoTimestamp($latest) : RelativeTime::Iso($thread['thread_timestamp']);
     }
 
     public function Do()
@@ -89,7 +90,7 @@ class FeedPage implements PageInterface
             $entries[] = $entry;
         }
 
-        $updated = $latest > 0 ? date('c', $latest) : date('c');
+        $updated = $latest > 0 ? Timezone::IsoTimestamp($latest) : Timezone::Now()->format(DATE_ATOM);
 
         header('Content-Type: application/atom+xml; charset=UTF-8');
         header_remove('Pragma');

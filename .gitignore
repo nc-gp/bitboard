@@ -5,6 +5,7 @@
 !/app/storage/attachments/.gitkeep
 /app/storage/mail/*
 !/app/storage/mail/.gitkeep
+/install-preview.php
 /dumps/*
 /assets/images/avatars/*
 !/assets/images/avatars/.gitkeep
