@@ -347,6 +347,11 @@ a.admin-stat:hover {
     stroke-width: 1;
 }
 
+.admin-chart-empty-text {
+    fill: var(--muted-text);
+    font-size: 11px;
+}
+
 .admin-chart-axis {
     display: flex;
     justify-content: space-between;

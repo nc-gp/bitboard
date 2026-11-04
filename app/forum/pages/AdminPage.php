@@ -10,6 +10,7 @@ use App\Classes\Permissions;
 use App\Classes\RelativeTime;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
+use App\Classes\State;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Interfaces\PageInterface;
@@ -109,11 +110,34 @@ class AdminPage extends PageBase implements PageInterface
         if ($option === 'themes')
             $this->HandleThemeRequest();
 
+        try
+        {
+            $this->content = $this->BuildPageContent($option);
+        }
+        catch (Throwable $e)
+        {
+            error_log('BitBoard admin page build failed: ' . $e->getMessage());
+            $this->content = State::Error(
+                Translator::Get('admin.errors.page_failed_title'),
+                Translator::Get('admin.errors.page_failed_message'),
+                'alert-triangle',
+                'admin-page-state'
+            );
+        }
+    }
+
+    /**
+     * Build the requested admin page content.
+     */
+    private function BuildPageContent(string $option): string
+    {
+        $content = '';
+
         switch($option)
         {
             case 'settings':
             {
-                $this->content = $this->BuildSettings();
+                $content = $this->BuildSettings();
                 break;
             }
             case 'prefixes':
@@ -137,9 +161,9 @@ class AdminPage extends PageBase implements PageInterface
                     }
                 }
 
-                $this->content = new Template('admin/main', 'prefixes');
-                $this->content->AddEntry('{prefixes}', $prefixes);
-                $this->content->Replace();
+                $content = new Template('admin/main', 'prefixes');
+                $content->AddEntry('{prefixes}', $prefixes);
+                $content->Replace();
                 break;
             }
             case 'categories':
@@ -147,7 +171,7 @@ class AdminPage extends PageBase implements PageInterface
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
                     $this->HandleCategorySubmission();
 
-                $this->content = $this->BuildCategories();
+                $content = $this->BuildCategories();
                 break;
             }
             case 'forums':
@@ -155,7 +179,7 @@ class AdminPage extends PageBase implements PageInterface
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
                     $this->HandleForumSubmission();
 
-                $this->content = $this->BuildForums();
+                $content = $this->BuildForums();
                 break;
             }
             case 'ranks':
@@ -163,7 +187,7 @@ class AdminPage extends PageBase implements PageInterface
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
                     $this->HandleRankSubmission();
 
-                $this->content = $this->BuildRanks();
+                $content = $this->BuildRanks();
                 break;
             }
             case 'users':
@@ -171,7 +195,7 @@ class AdminPage extends PageBase implements PageInterface
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
                     $this->HandleUserSubmission();
 
-                $this->content = $this->BuildUsers();
+                $content = $this->BuildUsers();
                 break;
             }
             case 'bans':
@@ -179,7 +203,7 @@ class AdminPage extends PageBase implements PageInterface
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
                     $this->HandleBanSubmission();
 
-                $this->content = $this->BuildBans();
+                $content = $this->BuildBans();
                 break;
             }
             case 'audit':
@@ -187,23 +211,25 @@ class AdminPage extends PageBase implements PageInterface
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
                     $this->HandleAuditSubmission();
 
-                $this->content = $this->BuildAudit();
+                $content = $this->BuildAudit();
                 break;
             }
             case 'themes':
             {
-                $this->content = $this->BuildThemes();
+                $content = $this->BuildThemes();
                 break;
             }
             default:
             {
-                $this->content = $this->BuildDashboard();
+                $content = $this->BuildDashboard();
                 break;
             }
         }
 
-        if ($this->content instanceof Template)
-            $this->content = $this->content->template;
+        if ($content instanceof Template)
+            $content = $content->template;
+
+        return (string) $content;
     }
 
     private function AdminError(string $message): void
@@ -1871,6 +1897,10 @@ class AdminPage extends PageBase implements PageInterface
         $template->AddEscapedEntry('{trend_class}', $trend['class'] ?? 'is-flat');
         $template->AddEscapedEntry('{trend_label}', $trend['label'] ?? '');
         $template->AddEntry('{bars}', $bars);
+        $template->AddEntry('{chart_message}', $total === 0
+            ? '<text x="140" y="42" text-anchor="middle" class="admin-chart-empty-text">'
+                . htmlspecialchars(Translator::Get('admin.home.no_activity'), ENT_QUOTES, 'UTF-8') . '</text>'
+            : '');
         $template->AddEscapedEntry('{first_label}', $labels[0] ?? '');
         $template->AddEscapedEntry('{last_label}', $labels[$count - 1] ?? '');
         $template->Replace();
@@ -2192,7 +2222,17 @@ class AdminPage extends PageBase implements PageInterface
         $actor = isset($_GET['actor']) && is_string($_GET['actor']) ? trim($_GET['actor']) : '';
         $actor = mb_substr($actor, 0, 64);
 
-        $entries = AuditController::GetForExport($this->database, $event, $actor);
+        try
+        {
+            $entries = AuditController::GetForExport($this->database, $event, $actor);
+        }
+        catch (Throwable $e)
+        {
+            error_log('BitBoard audit export query failed: ' . $e->getMessage());
+            SessionManager::AddInformation('settings', Translator::Get('admin.errors.export_failed'), true);
+            UrlManager::Redirect($this->AdminUrl('audit'));
+        }
+
         $filename = 'audit-log-' . date('Y-m-d') . '.csv';
 
         header('Content-Type: text/csv; charset=UTF-8');
@@ -2203,7 +2243,11 @@ class AdminPage extends PageBase implements PageInterface
         $output = fopen('php://output', 'w');
 
         if ($output === false)
-            return;
+        {
+            error_log('BitBoard audit export failed: unable to open the output stream.');
+            SessionManager::AddInformation('settings', Translator::Get('admin.errors.export_failed'), true);
+            UrlManager::Redirect($this->AdminUrl('audit'));
+        }
 
         fwrite($output, "\xEF\xBB\xBF");
         fputcsv($output, ['ID', 'Created', 'Actor', 'Action', 'Target type', 'Target ID', 'Details', 'IP']);
@@ -2403,6 +2447,9 @@ class AdminPage extends PageBase implements PageInterface
 
         foreach (ThemeController::ListThemes($this->database) as $theme)
             $cards .= $this->BuildThemeCard($theme);
+
+        if ($cards === '')
+            $cards = '<p class="admin-category-empty">' . htmlspecialchars(Translator::Get('admin.pages.no_themes'), ENT_QUOTES, 'UTF-8') . '</p>';
 
         $content = new Template('admin/main', 'themes');
         $content->AddEntry('{themes}', $cards);

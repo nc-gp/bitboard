@@ -46,6 +46,10 @@ class IndexPage extends PageBase implements PageInterface
     private function FetchLastAccount()
     {
         $this->lastAccount = $this->database->Query('SELECT a.*, r.rank_format FROM bit_accounts AS a JOIN bit_ranks AS r ON a.rank_id = r.id WHERE a.is_system = 0 ORDER BY a.reg_date DESC LIMIT 1')->FetchArray();
+
+        if (empty($this->lastAccount))
+            return;
+
         $this->lastAccount['avatar'] = AvatarUtils::GetPath($this->lastAccount['avatar']);
         $this->lastAccount['formatted_username'] = UsernameUtils::Format($this->lastAccount['rank_format'], $this->lastAccount['username']);
     }
@@ -234,11 +238,16 @@ class IndexPage extends PageBase implements PageInterface
         $this->FetchStats();
         $this->FetchOnline();
 
-        $lastRegistered = new Template('index/stats', 'last_registered');
-        $lastRegistered->AddEscapedEntry('{id}', $this->lastAccount['id']);
-        $lastRegistered->AddEntry('{avatar}', $this->lastAccount['avatar']);
-        $lastRegistered->AddEntry('{username}', $this->lastAccount['formatted_username']);
-        $lastRegistered->AddEscapedEntry('{regdate}', RelativeTime::Convert($this->lastAccount['reg_date']));
+        $lastRegistered = new Template('index/stats', empty($this->lastAccount) ? 'no_last_registered' : 'last_registered');
+
+        if (!empty($this->lastAccount))
+        {
+            $lastRegistered->AddEscapedEntry('{id}', $this->lastAccount['id']);
+            $lastRegistered->AddEntry('{avatar}', $this->lastAccount['avatar']);
+            $lastRegistered->AddEntry('{username}', $this->lastAccount['formatted_username']);
+            $lastRegistered->AddEscapedEntry('{regdate}', RelativeTime::Convert($this->lastAccount['reg_date']));
+        }
+
         $lastRegistered->Replace();
 
         $statsTemplate = new Template('index', 'stats');

@@ -400,7 +400,9 @@ Items marked **good first issue** are small and self-contained.
   contrast-safe theme tokens for links, muted text, ranks, prefixes, badges, and active admin tabs.
 - [x] Shared empty and error states for index categories, forum/subforum threads, members, online,
   profile activity, and a themed 500 page. Normal forms now show a busy state while submitting.
-- [ ] Audit remaining admin and edge-case pages for dedicated loading, empty, and error coverage.
+- [x] Audit remaining admin and edge-case pages for dedicated loading, empty, and error coverage.
+  Added admin prefixes/themes/chart empty states, an inline admin page error state, a retryable
+  notification error state, a consistent 404 page, and a no-members index guard.
 - [x] Add English/Polish locale files, a dependency-free translator, `{t:key}` template support,
   `{locale}`/`{direction}` document attributes, member and site locale storage, account and footer
   language switchers, and locale-aware activation/password-reset emails.
@@ -436,7 +438,6 @@ work is finished.
   threads/posts, edits, attachments, reports, and audit references move to a hidden system
   "Deleted user" account; likes, subscriptions, reads, and notifications are removed.
 - [x] Audit log pruning with a configurable retention window and filtered CSV export.
-- [ ] Optional server-side draft sync across devices (drafts are currently browser-local).
 
 ---
 
@@ -467,14 +468,11 @@ work is finished.
 
 - [ ] Extend `.gitignore` with `.env`, IDE/OS files, and log files (avatars, install
   controls, and `dumps/` are already ignored).
-- [ ] Add issue and pull-request templates.
-- [ ] Document the database schema (ER diagram).
 - [ ] Add screenshots or a short GIF to the README.
 - [x] Keep the README feature list honest: the README now reflects the implemented features,
   pending work, dependency-free constraint, and current installation flow.
 - [ ] Remove the unused `-m` README updater from `cntlines.py`; the README no longer includes
   a generated line-count marker.
-- [ ] Add a small script-based task runner for lint, test, and line-count commands.
 
 ---
 

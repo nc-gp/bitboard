@@ -3,15 +3,18 @@
 {head}
 <body>
 	<div class="bit-container">
-		<main>
-            <header>
-                <h1>404</h1>
-                <p>{t:errors.not_found}</p>
-            </header>
-            <form action="{server_url}">
-                <button type="submit">{t:errors.go_back}</button>
-            </form>
-		</main>
+		{header}
+
+		<div id="content" role="main">
+			<div class="error-page">
+				{state}
+				<div class="error-page-actions">
+					<a class="button" href="{server_url}">{t:errors.back_to_forum}</a>
+				</div>
+			</div>
+		</div>
+
+		{footer}
 	</div>
 	{scripts}
 </body>

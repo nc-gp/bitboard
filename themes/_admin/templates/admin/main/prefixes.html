@@ -60,6 +60,11 @@
             if (deleteModal !== null)
                 deleteModal.remove();
 
+            // Refresh once the last visible row is gone so the server-rendered
+            // empty state appears instead of a blank container.
+            if (document.querySelectorAll('#preprefixes .prefix').length === 0)
+                setTimeout(() => window.location.reload(), 500);
+
             return;
         }
 

@@ -172,6 +172,34 @@
         return loading;
     };
 
+    const errorState = () => {
+        const error = document.createElement('div');
+        error.className = 'notification-panel-empty is-error';
+        error.setAttribute('role', 'alert');
+
+        const icon = document.createElement('i');
+        icon.className = 'ti ti-alert-triangle';
+        icon.setAttribute('aria-hidden', 'true');
+
+        const title = document.createElement('strong');
+        title.textContent = i18n.notificationsErrorTitle || 'Could not load notifications';
+
+        const text = document.createElement('span');
+        text.textContent = i18n.notificationsError || 'Check your connection and try again.';
+
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'notification-retry';
+        retry.textContent = i18n.notificationsRetry || 'Try again';
+        retry.addEventListener('click', () => {
+            list.replaceChildren(loadingState());
+            load(false);
+        });
+
+        error.append(icon, title, text, retry);
+        return error;
+    };
+
     const renderItems = items => {
         list.replaceChildren();
 
@@ -251,7 +279,10 @@
             if (animate && added > 0 && panel.hidden)
                 playChime();
         } catch (error) {
-            // Keep the last known state when polling fails.
+            // Keep the last successful list when polling fails, but replace a
+            // first-load spinner with a retryable error state.
+            if (!loaded && !panel.hidden)
+                list.replaceChildren(errorState());
         } finally {
             loading = false;
         }

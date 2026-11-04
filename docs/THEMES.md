@@ -30,14 +30,14 @@ theme.
 
 Global placeholders:
 
-- `{server_url}` — application base URL
-- `{theme_url}` — active theme asset URL
-- `{admin_url}` — configured admin panel URL
-- `{locale}` — current locale code
-- `{direction}` — `ltr` or `rtl`
-- `{csrf_token}` — session CSRF token
-- `{t:key}` — translated string from `app/locales/`
-- `{head}` / `{header}` / `{footer}` / `{scripts}` — shared page regions
+- `{server_url}` â€” application base URL
+- `{theme_url}` â€” active theme asset URL
+- `{admin_url}` â€” configured admin panel URL
+- `{locale}` â€” current locale code
+- `{direction}` â€” `ltr` or `rtl`
+- `{csrf_token}` â€” session CSRF token
+- `{t:key}` â€” translated string from `app/locales/`
+- `{head}` / `{header}` / `{footer}` / `{scripts}` â€” shared page regions
 
 Page and widget templates use additional placeholders such as `{content}`, `{threads}`,
 `{pagination}`, `{avatar}`, `{username}`, and `{error}`. Placeholders that do not apply to the
@@ -50,8 +50,10 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 `{direction}`, and shared URL variables are omitted here.
 
 | Template | Variables |
+| Template | Variables |
 | --- | --- |
 | `403/403.html` | `{state}` |
+| `404/404.html` | `{state}` |
 | `500/500.html` | `{state}` |
 | `attachment/item.html` | `{icon}`, `{name}`, `{size}`, `{url}` |
 | `attachment/list.html` | `{items}` |
@@ -143,7 +145,8 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `search/search.html` | `{author}`, `{date_options}`, `{forum_options}`, `{pagination}`, `{prefix_options}`, `{query}`, `{results}`, `{sort_options}`, `{summary}` |
 | `settings/avatar_upload.html` | `{accept}`, `{hint}` |
 | `settings/language_option.html` | `{checked}`, `{label}`, `{value}` |
-| `settings/settings.html` | `{avatar}`, `{avatar_remove}`, `{avatar_upload_controls}`, `{bio}`, `{email}`, `{language_options}`, `{signature}`, `{username}` |
+| `settings/settings.html` | `{avatar}`, `{avatar_remove}`, `{avatar_upload_controls}`, `{bio}`, `{email}`, `{language_options}`, `{notify_mentions_checked}`, `{notify_reactions_checked}`, `{notify_replies_checked}`, `{signature}`, `{timezone_options}`, `{username}` |
+| `settings/timezone_option.html` | `{label}`, `{selected}`, `{value}` |
 | `state/state.html` | `{class}`, `{icon}`, `{message}`, `{role}`, `{title}` |
 | `subforum/subforum.html` | `{new_thread_button}`, `{pagination}`, `{threads}`, `{viewing}`, `{watch_button}` |
 | `subforum/thread/thread.html` | `{closed_prefix}`, `{custom_prefix}`, `{pinned_prefix}`, `{thread_author_id}`, `{thread_author_username}`, `{thread_date}`, `{thread_lastpost}`, `{thread_replies}`, `{thread_title}`, `{thread_url}`, `{unread_link}` |
