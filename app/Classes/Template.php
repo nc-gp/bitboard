@@ -3,7 +3,6 @@
 namespace App\Classes;
 
 use Error;
-use App\BB;
 
 class Template
 {

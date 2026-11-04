@@ -448,17 +448,16 @@ work is finished.
 
 ### Code quality
 
-- [ ] Add `declare(strict_types=1);` and consistent typing across classes.
+- [ ] Add `declare(strict_types=1);` and consistent typing across remaining classes; core
+  exception, logging, router, and timezone classes already use it.
 - [ ] Normalize code style (tabs vs spaces, brace placement, `static public` vs
   `public static`).
-- [ ] Remove unused imports and dead references (for example `use App\BB;` in
-  `Template.php` and `use App\Classes\Avatar;` in `ForumPage.php`).
+- [x] Remove unused imports and dead references from the main application and admin classes.
 - [ ] Add structured request/response objects instead of passing `$_GET`, `$_POST`, and
   `$_SESSION` through page constructors.
-- [ ] Extract a router and shared URL validation; the `UrlHandler()` logic is duplicated in
-  every page.
-- [ ] Add `NotFound`/`Forbidden`/`BadRequest` HTTP exceptions and map them centrally; the 404
-  path exists, but 403 responses are still hand-rolled in several pages.
+- [ ] Extract shared page URL validation; a Router helper now handles front-controller segments,
+  but `UrlHandler()` validation is still duplicated in pages.
+- [x] Add `NotFound` and `Forbidden` HTTP exceptions with themed 403/404 pages.
 - [ ] Add pagination and query-count tests; expose `Database::$query_count` in debug mode.
 - [ ] Add validation for struct construction (reject unknown keys, avoid dynamic properties
   on PHP 8.2+).

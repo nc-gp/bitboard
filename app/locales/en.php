@@ -394,6 +394,7 @@ return [
         'edit_denied' => 'Unable to edit',
         'post_denied' => 'Unable to post',
         'forbidden' => 'Forbidden',
+        'forbidden_message' => 'You do not have permission to view this page.',
     ],
     'search' => [
         'page_title' => 'Search',

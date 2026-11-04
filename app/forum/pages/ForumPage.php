@@ -7,7 +7,6 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Template;
 use App\Classes\Translator;
-use App\Classes\Avatar;
 use App\Classes\AvatarUtils;
 use App\Classes\UsernameUtils;
 use App\Classes\RelativeTime;

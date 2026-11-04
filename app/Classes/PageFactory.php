@@ -1,34 +1,44 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Classes;
 
-class PageFactory 
+use App\Forum\Pages\_403Page;
+use App\Forum\Pages\_404Page;
+
+class PageFactory
 {
     /**
      * Create a page instance based on the given page name.
-     *
-     * @param string $pageName  The name of the page to create.
-     * @param mixed $database   The database connection or data needed for the page.
-     * @param mixed $data       Additional data to pass to the page.
-     *
-     * @return object|null      An instance of the created page class.
      */
-    public static function CreatePage($pageName, $database, $data) 
+    public static function CreatePage(string $pageName, Database $database, object $data): object
     {
         $className = 'App\Forum\Pages\\' . ucfirst($pageName) . 'Page';
-        // implement cache here
 
-        if (class_exists($className)) {
-            try {
+        if (class_exists($className))
+        {
+            try
+            {
                 $page = new $className($database, $data);
                 $page->Do();
                 return $page;
-            } catch (PageNotFoundException $e) {
-                // Fall through to the shared 404 page.
+            }
+            catch (ForbiddenException $e)
+            {
+                return self::RenderErrorPage(new _403Page($database, $data));
+            }
+            catch (PageNotFoundException $e)
+            {
+                return self::RenderErrorPage(new _404Page($database, $data));
             }
         }
 
-        $page = new \App\Forum\Pages\_404Page($database, $data);
+        return self::RenderErrorPage(new _404Page($database, $data));
+    }
+
+    private static function RenderErrorPage(object $page): object
+    {
         $page->Do();
         return $page;
     }

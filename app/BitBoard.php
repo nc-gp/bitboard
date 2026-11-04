@@ -6,6 +6,7 @@ use App\Classes\Database;
 use App\Classes\ErrorPage;
 use App\Classes\Log;
 use App\Classes\PageFactory;
+use App\Classes\Router;
 use App\Classes\File;
 Use App\Classes\UrlManager;
 use App\Classes\AdminPath;
@@ -85,7 +86,7 @@ class BitBoard
 	{
 		//SessionManager::Delete();
 		$actionParameters = isset($_GET['action']) && is_string($_GET['action']) ? $_GET['action'] : '';
-		$SplitedURL = $actionParameters !== '' ? explode('/', $actionParameters) : array();
+		$SplitedURL = Router::Segments($actionParameters);
 		$firstParameter = $SplitedURL[0] ?? '';
 
 		if(!$this->IsOnline())

@@ -4,7 +4,6 @@ namespace App\Forum\Pages;
 
 use App\Classes\AvatarUtils;
 use App\Classes\AdminPath;
-use App\Classes\Console;
 use App\Classes\PageBase;
 use App\Classes\Database;
 use App\Classes\Permissions;

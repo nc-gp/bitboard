@@ -3,6 +3,7 @@
 namespace App\Forum\Pages;
 
 use App\Classes\Database;
+use App\Classes\ForbiddenException;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
@@ -35,10 +36,7 @@ class ModeratePage extends PageBase implements PageInterface
 
     private function Forbidden(): void
     {
-        http_response_code(403);
-        header('Content-Type: text/plain; charset=UTF-8');
-        echo 'Forbidden';
-        exit;
+        throw new ForbiddenException();
     }
 
     private function UrlHandler(): void

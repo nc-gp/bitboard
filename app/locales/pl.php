@@ -394,6 +394,7 @@ return [
         'edit_denied' => 'Nie można edytować',
         'post_denied' => 'Nie można opublikować',
         'forbidden' => 'Brak dostępu',
+        'forbidden_message' => 'Nie masz uprawnień do wyświetlenia tej strony.',
     ],
     'search' => [
         'page_title' => 'Szukaj',

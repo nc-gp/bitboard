@@ -2,8 +2,6 @@
 
 namespace App\Forum\Controllers;
 
-use App\Classes\Database;
-
 /**
  * Forum settings helpers, including avatar upload limits.
  */
