@@ -47,7 +47,7 @@ npm, or build step. Tabler Icons is the only external front-end asset and is pin
 - Thread and reply reporting with a staff queue (open, resolved, dismissed).
 - Search with forum, prefix, author, and date filters.
 - Member directory, online list, and public profiles with avatar, bio, and signature.
-- Account settings for email, password, bio, signature, and avatar uploads with admin limits.
+- Account settings for email, password, bio, signature, avatar uploads, language, timezone, and notification preferences, with admin limits.
 - Email activation and password reset with expiring, single-use tokens, automatic activation
   resend on unverified login, email-change re-verification, and log-file or PHP mail() delivery.
 - Account deletion with password confirmation; authored threads/posts, edits, attachments, and

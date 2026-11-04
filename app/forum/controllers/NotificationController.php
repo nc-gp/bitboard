@@ -41,6 +41,9 @@ class NotificationController
         string $url
     ): void
     {
+        if (!self::Allows($db, $userID, $type))
+            return;
+
         $db->Query('INSERT INTO bit_notifications
             (id,user_id,actor_id,type,thread_id,post_id,message,url,is_read,created_at)
             VALUES (?,?,?,?,?,?,?,?,?,?)',
@@ -133,6 +136,33 @@ class NotificationController
         {
             error_log('BitBoard reply notification failed: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Check whether a member wants a given notification type.
+     */
+    public static function Allows(Database $db, int $userID, string $type): bool
+    {
+        switch ($type)
+        {
+            case 'thread_reply':
+            case 'forum_thread':
+                $column = 'notify_replies';
+                break;
+            case 'mention':
+                $column = 'notify_mentions';
+                break;
+            case 'thread_like':
+            case 'post_like':
+                $column = 'notify_reactions';
+                break;
+            default:
+                return true;
+        }
+
+        $row = $db->Query('SELECT ' . $column . ' AS enabled FROM bit_accounts WHERE id = ? LIMIT 1', $userID)->FetchArray();
+
+        return (int) ($row['enabled'] ?? 1) === 1;
     }
 
     /**

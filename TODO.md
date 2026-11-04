@@ -431,7 +431,7 @@ work is finished.
 
 - [x] Add configurable site timezone handling, with stored timestamps converted for display in
   posts, profiles, admin tables, charts, feeds, sitemaps, and relative dates.
-- [ ] Account settings for timezone and notification preferences.
+- [x] Account settings for timezone and notification preferences.
 - [x] Account deletion with password confirmation and explicit content policy: authored
   threads/posts, edits, attachments, reports, and audit references move to a hidden system
   "Deleted user" account; likes, subscriptions, reads, and notifications are removed.

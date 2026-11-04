@@ -57,7 +57,7 @@ class BitBoard
 		define('BB_THEME', ThemeController::ResolveTheme($this->database, (string) $this->data->forum_theme));
 
 		$this->InitLocale();
-		Timezone::Initialize((string) ($this->data->forum_timezone ?? ''));
+		$this->InitTimezone();
 
 		$this->Do();
 		$this->database->Close();
@@ -80,6 +80,24 @@ class BitBoard
 			$locale = (string) ($this->data->forum_locale ?? 'en');
 
 		Translator::Init($locale, 'en');
+	}
+
+	/**
+	 * Resolve the request timezone: member preference, then site default.
+	 */
+	private function InitTimezone(): void
+	{
+		$timezone = (string) ($this->data->forum_timezone ?? '');
+
+		if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
+		{
+			$preference = (string) ($_SESSION['bitboard_user']->timezone ?? '');
+
+			if (Timezone::IsValid($preference))
+				$timezone = $preference;
+		}
+
+		Timezone::Initialize($timezone);
 	}
 
 	private function Do()

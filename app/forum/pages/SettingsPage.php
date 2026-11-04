@@ -11,6 +11,7 @@ use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
 
@@ -61,9 +62,16 @@ class SettingsPage extends PageBase implements PageInterface
         $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
         $passwordConfirm = isset($_POST['password_confirm']) && is_string($_POST['password_confirm']) ? $_POST['password_confirm'] : '';
         $locale = isset($_POST['locale']) && is_string($_POST['locale']) ? trim($_POST['locale']) : '';
+        $timezone = isset($_POST['timezone']) && is_string($_POST['timezone']) ? trim($_POST['timezone']) : '';
+        $notifyReplies = isset($_POST['notify_replies']) ? 1 : 0;
+        $notifyMentions = isset($_POST['notify_mentions']) ? 1 : 0;
+        $notifyReactions = isset($_POST['notify_reactions']) ? 1 : 0;
 
         if ($locale !== '' && !Translator::Exists($locale))
             $this->Fail(Translator::Get('settings.language_invalid'));
+
+        if ($timezone !== '' && !Timezone::IsValid($timezone))
+            $this->Fail(Translator::Get('settings.timezone_invalid'));
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
             $this->Fail(Translator::Get('auth.invalid_email'));
@@ -160,13 +168,13 @@ class SettingsPage extends PageBase implements PageInterface
 
             if ($password === '')
             {
-                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, locale = ?' . $verificationSql . ' WHERE id = ?',
-                    $email, $bio, $signature, $locale, $userId);
+                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, locale = ?, timezone = ?, notify_replies = ?, notify_mentions = ?, notify_reactions = ?' . $verificationSql . ' WHERE id = ?',
+                    $email, $bio, $signature, $locale, $timezone, $notifyReplies, $notifyMentions, $notifyReactions, $userId);
             }
             else
             {
-                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, locale = ?, pass = ?' . $verificationSql . ' WHERE id = ?',
-                    $email, $bio, $signature, $locale, PasswordUtils::GetHash($password), $userId);
+                $this->database->Query('UPDATE bit_accounts SET email = ?, bio = ?, signature = ?, locale = ?, timezone = ?, notify_replies = ?, notify_mentions = ?, notify_reactions = ?, pass = ?' . $verificationSql . ' WHERE id = ?',
+                    $email, $bio, $signature, $locale, $timezone, $notifyReplies, $notifyMentions, $notifyReactions, PasswordUtils::GetHash($password), $userId);
             }
 
             if ($avatarName !== null)
@@ -356,6 +364,38 @@ class SettingsPage extends PageBase implements PageInterface
         return $html;
     }
 
+    private function BuildTimezoneOptions(): string
+    {
+        $selected = (string) ($_SESSION['bitboard_user']->timezone ?? '');
+        $siteTimezone = (string) ($this->forumData->forum_timezone ?? 'UTC');
+
+        $option = new Template('settings', 'timezone_option');
+        $option->AddEscapedEntry('{value}', '');
+        $option->AddEscapedEntry('{label}', Translator::Get('settings.timezone_site_default', [
+            'timezone' => $siteTimezone,
+        ]));
+        $option->AddEntry('{selected}', $selected === '' ? ' selected' : '');
+        $option->Replace();
+        $html = $option->template;
+
+        foreach (Timezone::Available() as $timezone)
+        {
+            $option = new Template('settings', 'timezone_option');
+            $option->AddEscapedEntry('{value}', $timezone);
+            $option->AddEscapedEntry('{label}', $timezone);
+            $option->AddEntry('{selected}', $timezone === $selected ? ' selected' : '');
+            $option->Replace();
+            $html .= $option->template;
+        }
+
+        return $html;
+    }
+
+    private function CheckedPreference(string $property): string
+    {
+        return ((int) ($_SESSION['bitboard_user']->{$property} ?? 1)) === 1 ? ' checked' : '';
+    }
+
     public function Do(): void
     {
         $this->CheckError();
@@ -366,6 +406,10 @@ class SettingsPage extends PageBase implements PageInterface
         $this->template->AddEscapedEntry('{bio}', $_SESSION['bitboard_user']->bio ?? '');
         $this->template->AddEscapedEntry('{signature}', $_SESSION['bitboard_user']->signature ?? '');
         $this->template->AddEntry('{language_options}', $this->BuildLanguageOptions());
+        $this->template->AddEntry('{timezone_options}', $this->BuildTimezoneOptions());
+        $this->template->AddEntry('{notify_replies_checked}', $this->CheckedPreference('notify_replies'));
+        $this->template->AddEntry('{notify_mentions_checked}', $this->CheckedPreference('notify_mentions'));
+        $this->template->AddEntry('{notify_reactions_checked}', $this->CheckedPreference('notify_reactions'));
         $this->template->AddEntry('{avatar}', AvatarUtils::GetPath((string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp')));
         $this->template->AddEntry('{avatar_upload_controls}', $this->BuildAvatarControls());
         $this->template->AddEntry('{avatar_remove}', $this->BuildAvatarRemove());

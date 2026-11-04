@@ -75,6 +75,26 @@ class AccountStruct
     public $locale;
 
     /**
+     * @var string The member's preferred timezone, or empty to follow the site default.
+     */
+    public $timezone;
+
+    /**
+     * @var int Whether replies and new subscribed threads create notifications.
+     */
+    public $notify_replies;
+
+    /**
+     * @var int Whether mentions create notifications.
+     */
+    public $notify_mentions;
+
+    /**
+     * @var int Whether reactions create notifications.
+     */
+    public $notify_reactions;
+
+    /**
      * AccountStruct constructor.
      *
      * @param array $accountData An associative array containing category data.

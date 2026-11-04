@@ -33,6 +33,10 @@
 								<i class="ti ti-language" aria-hidden="true"></i>
 								<span>{t:settings.language}</span>
 							</a>
+							<a href="#settings-preferences">
+								<i class="ti ti-adjustments" aria-hidden="true"></i>
+								<span>{t:settings.preferences}</span>
+							</a>
 							<a href="#settings-security">
 								<i class="ti ti-lock" aria-hidden="true"></i>
 								<span>{t:settings.password}</span>
@@ -115,6 +119,53 @@
 									</div>
 									<p class="settings-hint">{t:settings.language_hint}</p>
 								</div>
+							</section>
+
+							<section class="settings-card" id="settings-preferences" aria-labelledby="settings-preferences-heading">
+								<header class="settings-card-head">
+									<span class="settings-card-icon"><i class="ti ti-adjustments" aria-hidden="true"></i></span>
+									<div>
+										<h2 id="settings-preferences-heading">{t:settings.preferences}</h2>
+										<p>{t:settings.preferences_desc}</p>
+									</div>
+								</header>
+
+								<div class="settings-field">
+									<label for="settings-timezone">{t:settings.timezone_label}</label>
+									<select id="settings-timezone" name="timezone">
+										{timezone_options}
+									</select>
+									<p class="settings-hint">{t:settings.timezone_hint}</p>
+								</div>
+
+								<fieldset class="settings-preferences-group">
+									<legend>{t:settings.notification_preferences}</legend>
+									<p class="settings-hint">{t:settings.notification_preferences_desc}</p>
+
+									<label class="settings-check">
+										<input type="checkbox" name="notify_replies" value="1"{notify_replies_checked}>
+										<span>
+											<strong>{t:settings.notify_replies}</strong>
+											<small>{t:settings.notify_replies_hint}</small>
+										</span>
+									</label>
+
+									<label class="settings-check">
+										<input type="checkbox" name="notify_mentions" value="1"{notify_mentions_checked}>
+										<span>
+											<strong>{t:settings.notify_mentions}</strong>
+											<small>{t:settings.notify_mentions_hint}</small>
+										</span>
+									</label>
+
+									<label class="settings-check">
+										<input type="checkbox" name="notify_reactions" value="1"{notify_reactions_checked}>
+										<span>
+											<strong>{t:settings.notify_reactions}</strong>
+											<small>{t:settings.notify_reactions_hint}</small>
+										</span>
+									</label>
+								</fieldset>
 							</section>
 
 							<section class="settings-card" id="settings-security" aria-labelledby="settings-security-heading">
