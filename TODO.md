@@ -443,8 +443,8 @@ work is finished.
 
 ### Tooling
 
-- [ ] Add a small logging helper and an error handler that renders a friendly 500 page.
-- [ ] Add database backup/restore and health-check commands.
+- [x] Add a small logging helper and an error handler that renders a friendly 500 page.
+- [x] Add database backup/restore and health-check commands.
 
 ### Code quality
 

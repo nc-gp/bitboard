@@ -233,9 +233,25 @@ app/
   migrations/             Numbered database upgrades, applied automatically
 Api/                      API bootstrap and POST endpoints
 assets/                   Global CSS/JS and installer assets
+app/storage/              Private attachments, mail logs, backups, and application logs
 themes/default/           Templates, styles, and images for the default theme
 themes/_admin/            Reserved admin-panel shell, templates, and styles
+tools/bitboard.php        CLI health check, backup, and restore commands
 ```
+
+## Operations
+
+```bash
+php tools/bitboard.php health
+php tools/bitboard.php backup
+php tools/bitboard.php backup /path/to/backup.sql
+php tools/bitboard.php restore /path/to/backup.sql --force
+```
+
+Backups default to `app/storage/backups/`. Restoring into a non-empty database requires
+`--force`; take a fresh backup first. Application errors and warnings are written as JSON lines to
+`app/storage/logs/bitboard.log` and rotate at 5 MB. If bootstrap fails before the normal error page
+can load, a standalone 500 page is rendered.
 
 ## Localization
 

@@ -5,6 +5,10 @@
 !/app/storage/attachments/.gitkeep
 /app/storage/mail/*
 !/app/storage/mail/.gitkeep
+/app/storage/logs/*
+!/app/storage/logs/.gitkeep
+/app/storage/backups/*
+!/app/storage/backups/.gitkeep
 /install-preview.php
 /dumps/*
 /assets/images/avatars/*

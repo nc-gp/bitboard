@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Classes\Database;
+use App\Classes\ErrorPage;
+use App\Classes\Log;
 use App\Classes\PageFactory;
 use App\Classes\File;
 Use App\Classes\UrlManager;
@@ -164,7 +166,7 @@ class BitBoard
 		}
 		catch (Throwable $e)
 		{
-			error_log('BitBoard page error: ' . $e->getMessage());
+			Log::Exception($e, 'BitBoard page error');
 
 			try
 			{
@@ -173,9 +175,8 @@ class BitBoard
 			}
 			catch (Throwable $fallback)
 			{
-				error_log('BitBoard error page failed: ' . $fallback->getMessage());
-				http_response_code(500);
-				echo 'Internal Server Error';
+				Log::Exception($fallback, 'BitBoard error page failed');
+				ErrorPage::Render();
 			}
 		}
 	}

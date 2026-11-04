@@ -8,6 +8,7 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Log;
 use App\Classes\Migrator;
 use App\Classes\Translator;
 
@@ -99,7 +100,7 @@ class ApiMain
         }
         catch (\Throwable $e)
         {
-            error_log('BitBoard API error: ' . $e->getMessage());
+            Log::Exception($e, 'BitBoard API error');
             ApiResponse::Generate(ApiCodes::INTERNAL_SERVER_ERROR, ['message' => Translator::Get('api.internal_error')]);
         }
     }

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{locale}" dir="{direction}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{t:errors.wrong_title}</title>
+    <link rel="stylesheet" href="{server_url}assets/stylesheets/fatal.css">
+</head>
+<body>
+    <main class="fatal-card">
+        <span class="fatal-mark" aria-hidden="true">500</span>
+        <h1>{t:errors.wrong_title}</h1>
+        <p>{t:errors.wrong_message}</p>
+        <a class="fatal-link" href="{server_url}">{t:errors.back_to_forum}</a>
+    </main>
+</body>
+</html>
