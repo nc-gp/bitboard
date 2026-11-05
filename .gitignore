@@ -18,3 +18,25 @@
 /themes/*
 !/themes/default/
 !/themes/_admin/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and OS metadata
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+__pycache__/
+*.py[cod]

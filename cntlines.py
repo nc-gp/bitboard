@@ -31,8 +31,7 @@ dir_filter = (
 # settings and their explanation
 settings = {
     '-v': "enables verbose mode", 
-    '-f': "dumps to a file elegantly",
-    '-m': "Automatically modifies README.md"
+    '-f': "dumps to a file elegantly"
 }
 
 def print_settings():
@@ -45,7 +44,6 @@ def print_settings():
 # settings
 verbs           = False
 dump_to_file    = False
-modify_files   = False
 
 # sum of all lines
 total_lines = 0
@@ -114,10 +112,6 @@ def parse_settings():
         global dump_to_file
         dump_to_file = True
 
-    if '-m' in arguments:
-        global modify_files
-        modify_files = True
-
 # check parameters
 def check_params() -> bool:
     if len(arguments) <= 1:
@@ -128,32 +122,7 @@ def check_params() -> bool:
         parse_settings()
         return True
 
-# automatically modify README.md with linecount
-def modify_readme_fn():
-    try:
-        file = open(r"README.md", "r", encoding="utf8")
-    except OSError as e:
-        print(f"OSError: {e}")
-        sys.exit()
-    
-    contents = file.read()
-    token = 'Written in '
-    ending_token = '</h4>'
-    pos = contents.find(token)
-    ending_pos = contents.find(ending_token, pos)
-
-    to_replace_with = "Written in {:,} lines of code in {:,} files.".format(count_data.total_lines, len(count_data.files))
-
-    final_contents = contents[:pos] + to_replace_with + contents[ending_pos:]
-    file.close()
-
-    # reopen the file and write to it
-    file = open(r"README.md", "w", encoding="utf8")
-    file.write(final_contents)
-
-    print("wrote new README.md!")
-
-# check directory
+# object to hold counted data
 def check_directory() -> bool:
     if os.path.exists(final_directory):
         return True
@@ -266,9 +235,6 @@ def script():
     count_lines()
 
     process_result()
-
-    if modify_files:
-        modify_readme_fn()
 
     # close the file if opened
     if dump_to_file:

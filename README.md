@@ -19,12 +19,20 @@
 
 <p align="center">
   <a href="#features">Features</a> •
+  <a href="#screenshots">Screenshots</a> •
   <a href="#requirements">Requirements</a> •
   <a href="#installation">Installation</a> •
   <a href="#project-structure">Project Structure</a> •
   <a href="#roadmap">Roadmap</a> •
   <a href="#contributing">Contributing</a> •
   <a href="#license">License</a>
+</p>
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.webp" alt="BitBoard forum home page" width="49%">
+  <img src="docs/screenshots/thread.webp" alt="BitBoard thread view" width="49%">
 </p>
 
 ## Features

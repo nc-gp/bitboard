@@ -471,12 +471,11 @@ work is finished.
 
 ### Repository hygiene
 
-- [ ] Extend `.gitignore` with `.env`, IDE/OS files, and log files (avatars, install
-  controls, and `dumps/` are already ignored).
-- [ ] Add screenshots or a short GIF to the README.
+- [x] Extend `.gitignore` with `.env`, IDE/OS files, log/temp files, and Python caches.
+- [x] Add home and thread screenshots to the README.
 - [x] Keep the README feature list honest: the README now reflects the implemented features,
   pending work, dependency-free constraint, and current installation flow.
-- [ ] Remove the unused `-m` README updater from `cntlines.py`; the README no longer includes
+- [x] Remove the unused `-m` README updater from `cntlines.py`; the README no longer includes
   a generated line-count marker.
 
 ---
