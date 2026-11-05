@@ -7,6 +7,7 @@ namespace App\Forum\Pages;
 use App\Classes\Database;
 use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Translator;
@@ -43,17 +44,17 @@ class ResetPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath . 'forgot');
         }
 
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST')
+        if (!Request::IsPost())
             return;
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->error = Translator::Get('auth.invalid_request');
             return;
         }
 
-        $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
-        $confirm = isset($_POST['password_confirm']) && is_string($_POST['password_confirm']) ? $_POST['password_confirm'] : '';
+        $password = Request::RawPost('password');
+        $confirm = Request::RawPost('password_confirm');
 
         if (!PasswordUtils::IsValid($password))
         {

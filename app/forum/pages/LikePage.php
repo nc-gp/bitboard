@@ -11,6 +11,8 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\Reactions;
+use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\UrlManager;
@@ -35,15 +37,12 @@ class LikePage extends PageBase implements PageInterface
 
     private function Json(array $data, int $status = 200): void
     {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode($data);
-        exit;
+        Response::Json($data, $status);
     }
 
     private function UrlHandler(): void
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST')
+        if (!Request::IsPost())
             throw new PageNotFoundException();
 
         if (!SessionManager::IsLogged())
@@ -54,7 +53,7 @@ class LikePage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             if ($this->isAjax)
                 $this->Json(['error' => 'invalid_request'], 403);
@@ -62,13 +61,9 @@ class LikePage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath);
         }
 
-        $type = isset($_POST['type']) && is_string($_POST['type']) ? $_POST['type'] : '';
-        $id = isset($_POST['id']) && is_string($_POST['id']) && ctype_digit($_POST['id'])
-            ? (int) $_POST['id']
-            : 0;
-        $page = isset($_POST['page']) && is_string($_POST['page']) && ctype_digit($_POST['page'])
-            ? max(1, (int) $_POST['page'])
-            : 1;
+        $type = Request::Post('type');
+        $id = Request::PostInt('id', 0) ?? 0;
+        $page = max(1, Request::PostInt('page', 1) ?? 1);
 
         if (!in_array($type, ['thread', 'post'], true) || $id <= 0)
         {
@@ -119,12 +114,10 @@ class LikePage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath);
         }
 
-        $userId = (int) $_SESSION['bitboard_user']->id;
+        $userId = SessionManager::UserId();
         $threadUrl = UrlManager::ThreadUrl($threadID, Slug::FromTitle($target['thread_title']), $page);
 
-        $reaction = isset($_POST['reaction']) && is_string($_POST['reaction'])
-            ? $_POST['reaction']
-            : '';
+        $reaction = Request::Post('reaction');
 
         if (!Reactions::IsValid($reaction))
         {
@@ -161,7 +154,7 @@ class LikePage extends PageBase implements PageInterface
             NotificationController::NotifyReaction(
                 $this->database,
                 $userId,
-                (string) $_SESSION['bitboard_user']->username,
+                SessionManager::UserValue('username', ''),
                 (int) $target['author_id'],
                 $notificationType,
                 $threadID,

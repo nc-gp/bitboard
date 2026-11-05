@@ -82,11 +82,8 @@ class AuditController
         {
             $actorID = 0;
 
-            if (SessionManager::IsLogged()
-                && isset($_SESSION['bitboard_user'])
-                && is_object($_SESSION['bitboard_user'])
-                && isset($_SESSION['bitboard_user']->id))
-                $actorID = (int) $_SESSION['bitboard_user']->id;
+            if (SessionManager::IsLogged())
+                $actorID = SessionManager::UserId();
 
             $ip = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])
                 ? mb_substr($_SERVER['REMOTE_ADDR'], 0, 64)

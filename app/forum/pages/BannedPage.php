@@ -27,10 +27,10 @@ class BannedPage extends PageBase implements PageInterface
 
     private function UrlHandler()
     {
-        if(!SessionManager::IsLogged() || !isset($_SESSION['bitboard_user']))
+        if(!SessionManager::IsLogged() || SessionManager::User() === null)
             UrlManager::Redirect(UrlManager::GetPath());
 
-        $this->ban = BanController::GetActiveForUser($this->database, (int) $_SESSION['bitboard_user']->id);
+        $this->ban = BanController::GetActiveForUser($this->database, SessionManager::UserId());
 
         // Legacy Banned-rank accounts have no record but also no forum permission.
         if(empty($this->ban) && SessionManager::HasPermission(Permissions::VIEWING_FORUM))

@@ -87,7 +87,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function UrlHandler()
     {
-        if(!SessionManager::IsLogged() || !$_SESSION['bitboard_user']->HasPermission(Permissions::ADMIN_PANEL_ACCESS))
+        if(!SessionManager::IsLogged() || !SessionManager::HasPermission(Permissions::ADMIN_PANEL_ACCESS))
             UrlManager::Redirect($this->serverPath);
 
         $option = isset($this->forumData->actionParameters[1]) && is_string($this->forumData->actionParameters[1])
@@ -250,10 +250,8 @@ class AdminPage extends PageBase implements PageInterface
             return;
         }
 
-        $action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
-        $categoryID = isset($_POST['category_id']) && is_string($_POST['category_id']) && ctype_digit($_POST['category_id'])
-            ? (int) $_POST['category_id']
-            : 0;
+        $action = Request::Post('action');
+        $categoryID = $this->PostedID('category_id');
 
         try
         {
@@ -290,18 +288,10 @@ class AdminPage extends PageBase implements PageInterface
                 return;
             }
 
-            $name = isset($_POST['category_name']) && is_string($_POST['category_name'])
-                ? trim($_POST['category_name'])
-                : '';
-            $description = isset($_POST['category_desc']) && is_string($_POST['category_desc'])
-                ? trim($_POST['category_desc'])
-                : '';
-            $icon = isset($_POST['category_icon']) && is_string($_POST['category_icon'])
-                ? trim($_POST['category_icon'])
-                : '';
-            $position = isset($_POST['category_position']) && is_string($_POST['category_position']) && ctype_digit($_POST['category_position'])
-                ? (int) $_POST['category_position']
-                : 0;
+            $name = $this->PostedString('category_name');
+            $description = $this->PostedString('category_desc');
+            $icon = $this->PostedString('category_icon');
+            $position = $this->PostedID('category_position');
 
             if (mb_strlen($name) < 1 || mb_strlen($name) > 128)
             {
@@ -400,16 +390,12 @@ class AdminPage extends PageBase implements PageInterface
 
     private function PostedID(string $field): int
     {
-        return isset($_POST[$field]) && is_string($_POST[$field]) && ctype_digit($_POST[$field])
-            ? (int) $_POST[$field]
-            : 0;
+        return Request::PostInt($field, 0) ?? 0;
     }
 
     private function PostedString(string $field): string
     {
-        return isset($_POST[$field]) && is_string($_POST[$field])
-            ? trim($_POST[$field])
-            : '';
+        return Request::Post($field);
     }
 
     private function HandleForumSubmission(): void
@@ -479,7 +465,7 @@ class AdminPage extends PageBase implements PageInterface
         $description = $this->PostedString('forum_desc');
         $icon = $this->PostedString('forum_icon');
         $position = $this->PostedID('forum_position');
-        $isLocked = isset($_POST['is_locked']);
+        $isLocked = Request::HasPost('is_locked');
 
         if (mb_strlen($name) < 1 || mb_strlen($name) > 128)
         {
@@ -578,7 +564,7 @@ class AdminPage extends PageBase implements PageInterface
 
         $name = $this->PostedString('subforum_name');
         $description = $this->PostedString('subforum_desc');
-        $isLocked = isset($_POST['is_locked']);
+        $isLocked = Request::HasPost('is_locked');
 
         if (mb_strlen($name) < 1 || mb_strlen($name) > 128)
         {
@@ -772,7 +758,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function ActorAuthority(): array
     {
-        $rank = RankController::GetByID($this->database, (int) $_SESSION['bitboard_user']->rank_id);
+        $rank = RankController::GetByID($this->database, (int) SessionManager::UserValue('rank_id', 0));
         $position = (int) ($rank['rank_position'] ?? 0);
         $maximum = RankController::MaxPosition($this->database);
 
@@ -798,9 +784,11 @@ class AdminPage extends PageBase implements PageInterface
 
         $flags = 0;
 
-        if (isset($_POST['permissions']) && is_array($_POST['permissions']))
+        $permissions = Request::PostArray('permissions');
+
+        if (!empty($permissions))
         {
-            foreach ($_POST['permissions'] as $value)
+            foreach ($permissions as $value)
             {
                 if (!is_string($value) || !ctype_digit($value))
                     continue;
@@ -993,7 +981,7 @@ class AdminPage extends PageBase implements PageInterface
                 return;
             }
 
-            if ($action === 'edit' && $rankID === (int) $_SESSION['bitboard_user']->rank_id)
+            if ($action === 'edit' && $rankID === (int) SessionManager::UserValue('rank_id', 0))
             {
                 $required = Permissions::ADMIN_PANEL_ACCESS | Permissions::MANAGING_ROLES;
 
@@ -1172,7 +1160,7 @@ class AdminPage extends PageBase implements PageInterface
                 return;
             }
 
-            $currentUserID = (int) $_SESSION['bitboard_user']->id;
+            $currentUserID = SessionManager::UserId();
             [$actorPosition] = $this->ActorAuthority();
 
             if (
@@ -1293,9 +1281,7 @@ class AdminPage extends PageBase implements PageInterface
                 return;
             }
 
-            $reputationValue = isset($_POST['reputation']) && is_string($_POST['reputation'])
-                ? trim($_POST['reputation'])
-                : '';
+            $reputationValue = Request::Post('reputation');
 
             if ($reputationValue === '' || !preg_match('/^-?\d+$/', $reputationValue))
             {
@@ -1373,7 +1359,7 @@ class AdminPage extends PageBase implements PageInterface
             return;
         }
 
-        $currentUserID = (int) $_SESSION['bitboard_user']->id;
+        $currentUserID = SessionManager::UserId();
         [$actorPosition] = $this->ActorAuthority();
 
         if (
@@ -1623,12 +1609,9 @@ class AdminPage extends PageBase implements PageInterface
 
     private function BuildUsers(): string
     {
-        $search = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
-        $search = mb_substr($search, 0, 64);
+        $search = mb_substr(Request::Input('q'), 0, 64);
 
-        $rankFilter = isset($_GET['rank']) && is_string($_GET['rank']) && ctype_digit($_GET['rank'])
-            ? (int) $_GET['rank']
-            : 0;
+        $rankFilter = Request::IntInput('rank', 0) ?? 0;
 
         $page = 1;
         $parameters = $this->forumData->actionParameters;
@@ -1676,7 +1659,7 @@ class AdminPage extends PageBase implements PageInterface
             $rows .= $this->BuildUserRow(
                 $user,
                 $ranks,
-                (int) $_SESSION['bitboard_user']->id,
+                SessionManager::UserId(),
                 $actorPosition
             );
 
@@ -2003,10 +1986,8 @@ class AdminPage extends PageBase implements PageInterface
 
         $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_online'), number_format($online), 'user-check', $this->serverPath . 'online');
 
-        $days = 14;
-
-        if (isset($_GET['days']) && is_string($_GET['days']) && in_array($_GET['days'], ['7', '14', '30'], true))
-            $days = (int) $_GET['days'];
+        $days = Request::Input('days');
+        $days = in_array($days, ['7', '14', '30'], true) ? (int) $days : 14;
 
         $threadCounts = $this->GetDailyCounts('bit_threads', 'thread_timestamp', $days);
         $postCounts = $this->GetDailyCounts('bit_posts', 'post_timestamp', $days);
@@ -2038,8 +2019,8 @@ class AdminPage extends PageBase implements PageInterface
             : '';
 
         $content = new Template('admin/main', 'home');
-        $content->AddEscapedEntry('{username}', $_SESSION['bitboard_user']->username);
-        $content->AddEscapedEntry('{rankname}', RankController::GetRankNameByID($this->database, $_SESSION['bitboard_user']->rank_id));
+        $content->AddEscapedEntry('{username}', SessionManager::UserValue('username', ''));
+        $content->AddEscapedEntry('{rankname}', RankController::GetRankNameByID($this->database, (int) SessionManager::UserValue('rank_id', 0)));
         $content->AddEntry('{stats}', $cards);
         $content->AddEntry('{charts}', $charts);
         $content->AddEscapedEntry('{days}', $days);
@@ -2056,7 +2037,7 @@ class AdminPage extends PageBase implements PageInterface
 
     private function BuildBans(): string
     {
-        $status = isset($_GET['status']) && is_string($_GET['status']) ? $_GET['status'] : 'all';
+        $status = Request::Input('status', 'all');
         $status = in_array($status, ['active', 'expired', 'lifted'], true) ? $status : 'all';
 
         $page = 1;
@@ -2074,7 +2055,7 @@ class AdminPage extends PageBase implements PageInterface
             $page = 1;
 
         [$actorPosition] = $this->ActorAuthority();
-        $currentUserID = (int) $_SESSION['bitboard_user']->id;
+        $currentUserID = SessionManager::UserId();
         $perPage = 20;
         $total = BanController::Count($this->database, $status);
         $totalPages = max(1, (int) ceil($total / $perPage));
@@ -2222,10 +2203,8 @@ class AdminPage extends PageBase implements PageInterface
 
     private function ExportAudit(): void
     {
-        $event = isset($_GET['event']) && is_string($_GET['event']) ? trim($_GET['event']) : '';
-        $event = mb_substr($event, 0, 64);
-        $actor = isset($_GET['actor']) && is_string($_GET['actor']) ? trim($_GET['actor']) : '';
-        $actor = mb_substr($actor, 0, 64);
+        $event = mb_substr(Request::Input('event'), 0, 64);
+        $actor = mb_substr(Request::Input('actor'), 0, 64);
 
         try
         {
@@ -2284,10 +2263,8 @@ class AdminPage extends PageBase implements PageInterface
 
     private function BuildAudit(): string
     {
-        $event = isset($_GET['event']) && is_string($_GET['event']) ? trim($_GET['event']) : '';
-        $event = mb_substr($event, 0, 64);
-        $actor = isset($_GET['actor']) && is_string($_GET['actor']) ? trim($_GET['actor']) : '';
-        $actor = mb_substr($actor, 0, 64);
+        $event = mb_substr(Request::Input('event'), 0, 64);
+        $actor = mb_substr(Request::Input('actor'), 0, 64);
 
         $page = 1;
         $parameters = $this->forumData->actionParameters;
@@ -2424,7 +2401,7 @@ class AdminPage extends PageBase implements PageInterface
             $result = ThemeController::Create(
                 $name,
                 $slug,
-                (string) ($_SESSION['bitboard_user']->username ?? '')
+                (string) SessionManager::UserValue('username', '')
             );
         }
         elseif ($action === 'activate')
@@ -2753,7 +2730,7 @@ class AdminPage extends PageBase implements PageInterface
     {
         $this->CheckError();
         $this->template = new Template('admin', 'admin');
-        $this->template->AddEscapedEntry('{admin_username}', $_SESSION['bitboard_user']->username);
+        $this->template->AddEscapedEntry('{admin_username}', SessionManager::UserValue('username', ''));
         $this->template->AddEntry('{admin_nav}', $this->BuildAdminNav());
         $this->template->AddEntry('{content}', $this->content);
         $this->template->AddEntry('{error}', $this->error);

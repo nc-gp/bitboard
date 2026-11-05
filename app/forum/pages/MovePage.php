@@ -9,6 +9,7 @@ use App\Classes\ForbiddenException;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
@@ -59,12 +60,9 @@ class MovePage extends PageBase implements PageInterface
         if (!$this->CanMove())
             $this->Forbidden();
 
-        $isSubmission = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-        $source = $isSubmission ? $_POST : $_GET;
+        $isSubmission = Request::IsPost();
 
-        $this->threadID = isset($source['thread']) && is_string($source['thread']) && ctype_digit($source['thread'])
-            ? (int) $source['thread']
-            : 0;
+        $this->threadID = Request::IntInput('thread', 0) ?? 0;
 
         if ($this->threadID <= 0)
             throw new PageNotFoundException();
@@ -139,15 +137,13 @@ class MovePage extends PageBase implements PageInterface
 
     private function HandleSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->error = Translator::Get('move.invalid_request');
             return;
         }
 
-        $destination = isset($_POST['destination']) && is_string($_POST['destination'])
-            ? $_POST['destination']
-            : '';
+        $destination = Request::Post('destination');
 
         [$forumID, $subforumID] = $this->ParseDestination($destination);
 

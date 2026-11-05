@@ -9,6 +9,7 @@ use App\Classes\ForbiddenException;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Translator;
@@ -42,7 +43,7 @@ class SubscribePage extends PageBase implements PageInterface
 
     private function UrlHandler(): void
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST')
+        if (!Request::IsPost())
             throw new PageNotFoundException();
 
         if (count($this->forumData->actionParameters) !== 1)
@@ -51,13 +52,9 @@ class SubscribePage extends PageBase implements PageInterface
         if (!SessionManager::IsLogged())
             UrlManager::Redirect($this->serverPath . 'login');
 
-        $this->threadID = isset($_POST['thread']) && is_string($_POST['thread']) && ctype_digit($_POST['thread'])
-            ? (int) $_POST['thread']
-            : 0;
-        $this->page = isset($_POST['page']) && is_string($_POST['page']) && ctype_digit($_POST['page'])
-            ? max(1, (int) $_POST['page'])
-            : 1;
-        $this->action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
+        $this->threadID = Request::PostInt('thread', 0) ?? 0;
+        $this->page = max(1, Request::PostInt('page', 1) ?? 1);
+        $this->action = Request::Post('action');
 
         if ($this->threadID <= 0)
             throw new PageNotFoundException();
@@ -76,10 +73,10 @@ class SubscribePage extends PageBase implements PageInterface
         if ($locked && !SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED))
             $this->Forbidden();
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Forbidden();
 
-        $userID = (int) $_SESSION['bitboard_user']->id;
+        $userID = SessionManager::UserId();
 
         if ($this->action === 'subscribe')
             SubscriptionController::Subscribe($this->database, $userID, $this->threadID);

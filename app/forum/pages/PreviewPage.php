@@ -8,6 +8,7 @@ use App\Classes\Database;
 use App\Classes\HtmlSanitizer;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Text;
 use App\Classes\Translator;
@@ -43,24 +44,21 @@ class PreviewPage extends PageBase implements PageInterface
 
     private function UrlHandler(): void
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST')
+        if (!Request::IsPost())
             throw new PageNotFoundException();
 
         if (!SessionManager::IsLogged())
         {
-            if (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest')
+            if (Request::IsAjax())
                 $this->Json(['error' => 'login_required'], 401);
 
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
-        $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-        if (!SessionManager::ValidateCsrfToken($token) && !SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Json(['error' => 'invalid_request'], 403);
 
-        $content = isset($_POST['content']) && is_string($_POST['content'])
-            ? trim($_POST['content'])
-            : '';
+        $content = Request::Post('content');
 
         if (mb_strlen($content) > self::MAX_CONTENT_LENGTH)
             $this->Json(['error' => 'too_long', 'message' => Translator::Get('post.message_long')], 422);

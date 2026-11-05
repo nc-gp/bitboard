@@ -41,15 +41,17 @@ class LocalePage extends PageBase implements PageInterface
             'samesite' => 'Lax',
         ]);
 
-        if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
+        $user = SessionManager::User();
+
+        if ($user !== null)
         {
             $this->database->Query(
                 'UPDATE bit_accounts SET locale = ? WHERE id = ?',
                 $locale,
-                (int) $_SESSION['bitboard_user']->id
+                $user->id
             );
 
-            $_SESSION['bitboard_user']->locale = $locale;
+            $user->locale = $locale;
         }
 
         Translator::Init($locale, 'en');

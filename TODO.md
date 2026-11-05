@@ -456,11 +456,13 @@ work is finished.
 - [ ] Normalize remaining tabs/spaces and brace placement in touched files.
 - [x] Remove unused imports and dead references from the main application and admin classes.
 - [x] Add `App\Classes\Request` and use it in the front controller, account settings, notifications, and admin theme actions.
-- [ ] Replace remaining `$_GET`/`$_POST`/`$_SESSION` access with request/session objects and add response objects.
-- [ ] Extract shared page URL validation; a Router helper now handles front-controller segments,
-  but `UrlHandler()` validation is still duplicated in pages.
+- [x] Replace page-level `$_GET`/`$_POST` and account `$_SESSION` access with `Request` and
+  `SessionManager`, and add a shared `Response` helper.
+- [x] Extract shared page URL validation into `Router::PositiveInt()` / `Router::PageNumber()`;
+  paginated routes use the helpers.
 - [x] Add `NotFound` and `Forbidden` HTTP exceptions with themed 403/404 pages.
-- [ ] Add pagination and query-count tests; expose `Database::$query_count` in debug mode.
+- [x] Expose `Database::$query_count` as an HTML comment when `$config['debug']` is enabled.
+- [ ] Add pagination and query-count tests.
 - [x] Add a `Struct` base class that casts values to declared property types and ignores
   unknown keys instead of creating dynamic properties.
 - [ ] Reject unknown struct keys for untrusted input paths.
@@ -496,9 +498,11 @@ work is finished.
 Before calling a release "stable":
 
 - [ ] All P0 items closed, with manual security review of login and admin API.
-- [ ] Registration, login, logout, thread creation, replies, and moderation work end-to-end.
+- [x] Registration, activation, login, logout, password reset, thread creation, replies, edits,
+  reports, and moderation verified end-to-end on an isolated install.
 - [ ] Automated tests pass on PHP 8.0, 8.1, 8.2, and 8.3 with MySQL and MariaDB.
 - [ ] Fresh install and upgrade migration both verified on Linux and Windows.
 - [x] No PHP warnings/notices with `error_reporting(E_ALL)` across public pages, admin pages,
   key POST flows, and the installer/upgrade checks on PHP 8.2.
-- [ ] README and installation guide match the shipped behavior.
+- [x] README and installation guide match the shipped behavior, including first-admin verification
+  and installer defaults.

@@ -9,6 +9,8 @@ use App\Classes\PageBase;
 use App\Classes\Template;
 use App\Classes\Permissions;
 use App\Classes\RelativeTime;
+use App\Classes\Request;
+use App\Classes\Router;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Text;
@@ -68,11 +70,11 @@ class SearchPage extends PageBase implements PageInterface
 
     private function UrlHandler(): void
     {
-        $query = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
-        $author = isset($_GET['author']) && is_string($_GET['author']) ? trim($_GET['author']) : '';
-        $date = isset($_GET['date']) && is_string($_GET['date']) ? $_GET['date'] : 'any';
-        $sort = isset($_GET['sort']) && is_string($_GET['sort']) ? $_GET['sort'] : 'relevance';
-        $prefix = isset($_GET['prefix']) && is_string($_GET['prefix']) ? $_GET['prefix'] : '';
+        $query = Request::Input('q');
+        $author = Request::Input('author');
+        $date = Request::Input('date', 'any');
+        $sort = Request::Input('sort', 'relevance');
+        $prefix = Request::Input('prefix');
 
         $this->query = mb_substr($query, 0, 128);
         $this->author = mb_substr($author, 0, 32);
@@ -87,20 +89,17 @@ class SearchPage extends PageBase implements PageInterface
                 $this->prefixID = $prefixID;
         }
 
-        if (isset($_GET['forum']) && is_string($_GET['forum']) && ctype_digit($_GET['forum']))
-            $this->forumID = (int) $_GET['forum'];
+        $forum = Request::Input('forum');
 
-        if (
-            count($this->forumData->actionParameters) < 3 ||
-            ($this->forumData->actionParameters[1] ?? '') !== 'page' ||
-            !is_numeric($this->forumData->actionParameters[2] ?? '')
-        )
+        if ($forum !== '' && ctype_digit($forum))
+            $this->forumID = (int) $forum;
+
+        $page = Router::PageNumber($this->forumData->actionParameters, 2);
+
+        if ($page === null)
             UrlManager::Redirect($this->BuildUrl(1));
 
-        $this->page = (int) $this->forumData->actionParameters[2];
-
-        if ($this->page <= 0)
-            UrlManager::Redirect($this->BuildUrl(1));
+        $this->page = $page;
     }
 
     private function FilterParameters(): array

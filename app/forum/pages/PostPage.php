@@ -11,6 +11,7 @@ use App\Classes\HtmlSanitizer;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
@@ -75,27 +76,15 @@ class PostPage extends PageBase implements PageInterface
         if (!empty($this->forumData->actionParameters[1]))
             throw new PageNotFoundException();
 
-        $isSubmission = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-        $source = $isSubmission ? $_POST : $_GET;
+        $isSubmission = Request::IsPost();
 
-        $this->ajax = $isSubmission && (
-            (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest')
-            || (isset($_POST['ajax']) && $_POST['ajax'] === '1')
-        );
+        $this->ajax = $isSubmission && (Request::IsAjax() || Request::Post('ajax') === '1');
 
-        $threadID = isset($source['thread']) && is_string($source['thread']) && ctype_digit($source['thread'])
-            ? (int) $source['thread']
-            : 0;
-        $forumID = isset($source['forum']) && is_string($source['forum']) && ctype_digit($source['forum'])
-            ? (int) $source['forum']
-            : 0;
-        $subforumID = isset($source['subforum']) && is_string($source['subforum']) && ctype_digit($source['subforum'])
-            ? (int) $source['subforum']
-            : 0;
-        $page = isset($source['page']) && is_string($source['page']) && ctype_digit($source['page'])
-            ? (int) $source['page']
-            : 1;
-        $quote = isset($source['quote']) && is_string($source['quote']) ? $source['quote'] : '';
+        $threadID = Request::IntInput('thread', 0) ?? 0;
+        $forumID = Request::IntInput('forum', 0) ?? 0;
+        $subforumID = Request::IntInput('subforum', 0) ?? 0;
+        $page = Request::IntInput('page', 1) ?? 1;
+        $quote = Request::Input('quote');
 
         if ($threadID <= 0 && $forumID <= 0)
             throw new PageNotFoundException();
@@ -272,25 +261,21 @@ class PostPage extends PageBase implements PageInterface
 
     private function HandleSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->error = Translator::Get('post.invalid_request');
             return;
         }
 
-        $content = isset($_POST['content']) && is_string($_POST['content']) ? trim($_POST['content']) : '';
+        $content = Request::Post('content');
         $this->contentValue = $content;
 
         if ($this->mode === 'thread')
         {
-            $title = isset($_POST['thread_title']) && is_string($_POST['thread_title'])
-                ? trim($_POST['thread_title'])
-                : '';
+            $title = Request::Post('thread_title');
             $this->titleValue = $title;
 
-            $prefixID = isset($_POST['prefix_id']) && is_string($_POST['prefix_id']) && ctype_digit($_POST['prefix_id'])
-                ? (int) $_POST['prefix_id']
-                : 0;
+            $prefixID = Request::PostInt('prefix_id', 0) ?? 0;
 
             if ($prefixID !== 0 && !$this->IsAllowedPrefix($prefixID))
             {
@@ -354,7 +339,7 @@ class PostPage extends PageBase implements PageInterface
 
         try
         {
-            $userId = (int) $_SESSION['bitboard_user']->id;
+            $userId = SessionManager::UserId();
 
             if ($this->mode === 'thread')
             {
@@ -401,7 +386,7 @@ class PostPage extends PageBase implements PageInterface
                     $newThreadID,
                     $this->titleValue,
                     $userId,
-                    (string) $_SESSION['bitboard_user']->username,
+                    SessionManager::UserValue('username', ''),
                     $this->targetForumName,
                     $this->subforumName,
                     $threadUrl
@@ -410,7 +395,7 @@ class PostPage extends PageBase implements PageInterface
                 MentionController::NotifyMentions(
                     $this->database,
                     $userId,
-                    (string) $_SESSION['bitboard_user']->username,
+                    SessionManager::UserValue('username', ''),
                     $content,
                     $newThreadID,
                     0,
@@ -459,7 +444,7 @@ class PostPage extends PageBase implements PageInterface
             MentionController::NotifyMentions(
                 $this->database,
                 $userId,
-                (string) $_SESSION['bitboard_user']->username,
+                SessionManager::UserValue('username', ''),
                 $content,
                 $this->threadID,
                 $newPostID,
@@ -472,7 +457,7 @@ class PostPage extends PageBase implements PageInterface
                 $this->threadID,
                 $newPostID,
                 $userId,
-                (string) $_SESSION['bitboard_user']->username,
+                SessionManager::UserValue('username', ''),
                 $this->thread['thread_title'],
                 $postUrl
             );
@@ -569,7 +554,7 @@ class PostPage extends PageBase implements PageInterface
 
     private function BuildDraftKey(): string
     {
-        $userID = (int) ($_SESSION['bitboard_user']->id ?? 0);
+        $userID = SessionManager::UserId();
 
         if ($this->mode === 'thread')
             return 'u' . $userID . '-thread-' . $this->forumID . '-' . max(0, $this->subforumID);

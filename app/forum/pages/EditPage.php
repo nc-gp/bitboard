@@ -12,6 +12,7 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\RelativeTime;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
@@ -70,13 +71,10 @@ class EditPage extends PageBase implements PageInterface
         if (!empty($this->forumData->actionParameters[1]))
             throw new PageNotFoundException();
 
-        $isSubmission = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-        $source = $isSubmission ? $_POST : $_GET;
+        $isSubmission = Request::IsPost();
 
-        $this->type = isset($source['type']) && is_string($source['type']) ? $source['type'] : '';
-        $this->id = isset($source['id']) && is_string($source['id']) && ctype_digit($source['id'])
-            ? (int) $source['id']
-            : 0;
+        $this->type = Request::Input('type');
+        $this->id = Request::IntInput('id', 0) ?? 0;
 
         if (!in_array($this->type, ['thread', 'post'], true) || $this->id <= 0)
             throw new PageNotFoundException();
@@ -183,13 +181,13 @@ class EditPage extends PageBase implements PageInterface
 
     private function HandleSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->error = Translator::Get('edit.invalid_request');
             return;
         }
 
-        $action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : 'save';
+        $action = Request::Post('action', 'save');
 
         if ($action === 'delete')
         {
@@ -257,19 +255,15 @@ class EditPage extends PageBase implements PageInterface
             return;
         }
 
-        $content = isset($_POST['content']) && is_string($_POST['content']) ? trim($_POST['content']) : '';
+        $content = Request::Post('content');
         $this->contentValue = $content;
 
         if ($this->type === 'thread')
         {
-            $title = isset($_POST['thread_title']) && is_string($_POST['thread_title'])
-                ? trim($_POST['thread_title'])
-                : '';
+            $title = Request::Post('thread_title');
             $this->titleValue = $title;
 
-            $prefixID = isset($_POST['prefix_id']) && is_string($_POST['prefix_id']) && ctype_digit($_POST['prefix_id'])
-                ? (int) $_POST['prefix_id']
-                : 0;
+            $prefixID = Request::PostInt('prefix_id', 0) ?? 0;
 
             if ($prefixID !== 0 && !$this->IsAllowedPrefix($prefixID))
             {
@@ -331,9 +325,11 @@ class EditPage extends PageBase implements PageInterface
 
         $removeIDs = [];
 
-        if (isset($_POST['remove_attachments']) && is_array($_POST['remove_attachments']))
+        $removeAttachments = Request::PostArray('remove_attachments');
+
+        if (!empty($removeAttachments))
         {
-            foreach ($_POST['remove_attachments'] as $attachmentID)
+            foreach ($removeAttachments as $attachmentID)
             {
                 if (is_string($attachmentID) && ctype_digit($attachmentID) && (int) $attachmentID > 0)
                     $removeIDs[] = (int) $attachmentID;
@@ -356,7 +352,7 @@ class EditPage extends PageBase implements PageInterface
 
         try
         {
-            $editorID = (int) $_SESSION['bitboard_user']->id;
+            $editorID = SessionManager::UserId();
 
             if ($this->type === 'thread')
             {
@@ -465,7 +461,7 @@ class EditPage extends PageBase implements PageInterface
         $form->AddEscapedEntry('{id}', $this->id);
         $form->AddEscapedEntry('{content}', $this->contentValue);
         $form->AddEscapedEntry('{cancel_url}', $this->cancelUrl);
-        $form->AddEscapedEntry('{draft_key}', 'u' . (int) ($_SESSION['bitboard_user']->id ?? 0) . '-edit-' . $this->type . '-' . $this->id);
+        $form->AddEscapedEntry('{draft_key}', 'u' . SessionManager::UserId() . '-edit-' . $this->type . '-' . $this->id);
         $form->AddEntry('{editor_toolbar}', (new EditorWidget())->Template);
         $form->AddEntry('{title_field}', $titleField);
         $form->AddEntry('{prefix_field}', $this->BuildPrefixField());

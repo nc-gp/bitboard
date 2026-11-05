@@ -49,6 +49,8 @@ class BitBoard
 
 		require_once './app/config.php';
 
+		define('BB_DEBUG', (bool) ($config['debug'] ?? false));
+
 		$this->database = new Database($config['host'], $config['user'], $config['pass']);
 		$this->database->SelectDatabase($config['name']);
 		Migrator::Run($this->database);

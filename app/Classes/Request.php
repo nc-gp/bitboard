@@ -59,6 +59,42 @@ final class Request
         return isset($_POST[$key]);
     }
 
+    /**
+     * Read a positive integer POST value.
+     */
+    public static function PostInt(string $key, ?int $default = null): ?int
+    {
+        $value = $_POST[$key] ?? null;
+
+        if (!is_string($value) || $value === '' || !ctype_digit($value))
+            return $default;
+
+        return (int) $value;
+    }
+
+    /**
+     * Read a positive integer from the query string or POST body.
+     */
+    public static function IntInput(string $key, ?int $default = null): ?int
+    {
+        $value = $_POST[$key] ?? $_GET[$key] ?? null;
+
+        if (!is_string($value) || $value === '' || !ctype_digit($value))
+            return $default;
+
+        return (int) $value;
+    }
+
+    /**
+     * Read a POST array, returning an empty array when it is absent or malformed.
+     */
+    public static function PostArray(string $key): array
+    {
+        $value = $_POST[$key] ?? null;
+
+        return is_array($value) ? $value : [];
+    }
+
     public static function Cookie(string $key, string $default = ''): string
     {
         $value = $_COOKIE[$key] ?? null;

@@ -11,6 +11,7 @@ use App\Classes\PageBase;
 use App\Classes\SessionManager;
 use App\Classes\PasswordUtils;
 use App\Classes\LoginThrottle;
+use App\Classes\Request;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\MailController;
@@ -35,17 +36,17 @@ class LoginPage extends PageBase implements PageInterface
         if(!empty($this->forumData->actionParameters[1]) && $this->forumData->actionParameters[1] !== 'process')
             UrlManager::Redirect($this->serverPath . 'login');
 
-        if(!isset($_POST['username']))
+        if(!Request::HasPost('username'))
             return;
 
-        if(!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if(!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             SessionManager::AddInformation('login', Translator::Get('auth.invalid_request'), true);
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
-        $login = isset($_POST['username']) && is_string($_POST['username']) ? trim($_POST['username']) : '';
-        $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+        $login = Request::Post('username');
+        $password = Request::RawPost('password');
 
         $throttle = new LoginThrottle($this->database, $login, (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
 

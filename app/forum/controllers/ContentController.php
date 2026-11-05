@@ -43,9 +43,7 @@ class ContentController
     private static function IsAuthor(int $authorID): bool
     {
         return SessionManager::IsLogged()
-            && isset($_SESSION['bitboard_user'])
-            && is_object($_SESSION['bitboard_user'])
-            && (int) $_SESSION['bitboard_user']->id === $authorID;
+            && SessionManager::UserId() === $authorID;
     }
 
     public static function UpdateThread(Database $db, int $threadID, int $editorID, string $title, string $content, int $prefixID = 0): void

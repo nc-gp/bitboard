@@ -10,6 +10,7 @@ use App\Classes\Database;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
@@ -58,16 +59,11 @@ class ReportPage extends PageBase implements PageInterface
         if (!SessionManager::IsLogged())
             UrlManager::Redirect($this->serverPath . 'login');
 
-        $isSubmission = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-        $source = $isSubmission ? $_POST : $_GET;
+        $isSubmission = Request::IsPost();
 
-        $this->type = isset($source['type']) && is_string($source['type']) ? $source['type'] : '';
-        $this->id = isset($source['id']) && is_string($source['id']) && ctype_digit($source['id'])
-            ? (int) $source['id']
-            : 0;
-        $this->page = isset($source['page']) && is_string($source['page']) && ctype_digit($source['page'])
-            ? max(1, (int) $source['page'])
-            : 1;
+        $this->type = Request::Input('type');
+        $this->id = Request::IntInput('id', 0) ?? 0;
+        $this->page = max(1, Request::IntInput('page', 1) ?? 1);
 
         if (!in_array($this->type, ['thread', 'post'], true) || $this->id <= 0)
             throw new PageNotFoundException();
@@ -77,14 +73,14 @@ class ReportPage extends PageBase implements PageInterface
         else
             $this->LoadPost();
 
-        if (SessionManager::IsLogged() && (int) $_SESSION['bitboard_user']->id === $this->authorID)
+        if (SessionManager::IsLogged() && SessionManager::UserId() === $this->authorID)
         {
             $this->blocked = true;
             $this->notice = Translator::Get('report.own_content');
             return;
         }
 
-        $userID = (int) $_SESSION['bitboard_user']->id;
+        $userID = SessionManager::UserId();
         $postID = $this->type === 'post' ? $this->id : 0;
 
         if (ReportController::HasOpenReport($this->database, $userID, $this->threadID, $postID))
@@ -158,14 +154,14 @@ class ReportPage extends PageBase implements PageInterface
 
     private function HandleSubmission(int $userID, int $postID): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->error = Translator::Get('reports.invalid_request');
             return;
         }
 
-        $this->reason = isset($_POST['reason']) && is_string($_POST['reason']) ? $_POST['reason'] : '';
-        $this->details = isset($_POST['details']) && is_string($_POST['details']) ? trim($_POST['details']) : '';
+        $this->reason = Request::Post('reason');
+        $this->details = Request::Post('details');
 
         if (!array_key_exists($this->reason, ReportController::REASONS))
         {

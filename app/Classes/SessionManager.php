@@ -118,6 +118,34 @@ class SessionManager
     }
 
     /**
+     * Current account object, or null when the session is not authenticated.
+     */
+    public static function User(): ?AccountStruct
+    {
+        $user = $_SESSION['bitboard_user'] ?? null;
+
+        return $user instanceof AccountStruct ? $user : null;
+    }
+
+    public static function UserId(): int
+    {
+        return self::User()?->id ?? 0;
+    }
+
+    /**
+     * Read a property from the current account without exposing the session shape.
+     */
+    public static function UserValue(string $property, mixed $default = null): mixed
+    {
+        $user = self::User();
+
+        if ($user === null || !property_exists($user, $property))
+            return $default;
+
+        return $user->{$property};
+    }
+
+    /**
      * Check whether the current session belongs to a user with a permission.
      *
      * @param int $permission The permission bit to check.

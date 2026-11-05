@@ -31,7 +31,7 @@ class WatchWidget
 
         $watching = ForumSubscriptionController::IsWatching(
             $db,
-            (int) $_SESSION['bitboard_user']->id,
+            SessionManager::UserId(),
             $forumID,
             $subforumID
         );

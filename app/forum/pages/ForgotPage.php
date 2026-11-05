@@ -7,6 +7,7 @@ namespace App\Forum\Pages;
 use App\Classes\Database;
 use App\Classes\EmailUtils;
 use App\Classes\PageBase;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Translator;
@@ -34,13 +35,13 @@ class ForgotPage extends PageBase implements PageInterface
         if (!empty($this->forumData->actionParameters[1]))
             UrlManager::Redirect($this->serverPath . 'forgot');
 
-        if (!isset($_POST['email']))
+        if (!Request::HasPost('email'))
             return;
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Fail(Translator::Get('auth.invalid_request'));
 
-        $email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
+        $email = Request::Post('email');
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
             $this->Fail(Translator::Get('auth.invalid_email'));

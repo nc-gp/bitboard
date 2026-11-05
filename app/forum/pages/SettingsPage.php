@@ -38,7 +38,7 @@ class SettingsPage extends PageBase implements PageInterface
 
     private function UrlHandler(): void
     {
-        if (!SessionManager::IsLogged() || !isset($_SESSION['bitboard_user']) || !is_object($_SESSION['bitboard_user']))
+        if (!SessionManager::IsLogged() || SessionManager::User() === null)
             UrlManager::Redirect($this->serverPath . 'login');
 
         if (!empty($this->forumData->actionParameters[1]))
@@ -58,7 +58,7 @@ class SettingsPage extends PageBase implements PageInterface
         if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Fail(Translator::Get('auth.invalid_request'));
 
-        $userId = (int) $_SESSION['bitboard_user']->id;
+        $userId = SessionManager::UserId();
         $email = Request::Post('email');
         $bio = Request::Post('bio');
         $signature = Request::Post('signature');
@@ -80,7 +80,7 @@ class SettingsPage extends PageBase implements PageInterface
             $this->Fail(Translator::Get('auth.invalid_email'));
 
         $avatarName = null;
-        $oldAvatar = (string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp');
+        $oldAvatar = (string) (SessionManager::UserValue('avatar') ?? 'default.webp');
         $removeAvatar = Request::HasPost('remove_avatar');
         $file = $_FILES['avatar'] ?? null;
 
@@ -153,7 +153,7 @@ class SettingsPage extends PageBase implements PageInterface
         if (!empty($existing))
             $this->Fail(Translator::Get('auth.email_exists_in_use'));
 
-        $oldEmail = (string) ($_SESSION['bitboard_user']->email ?? '');
+        $oldEmail = (string) (SessionManager::UserValue('email', '') ?? '');
         $emailChanged = strcasecmp($oldEmail, $email) !== 0;
 
         if ($password !== '' || $passwordConfirm !== '')
@@ -193,7 +193,7 @@ class SettingsPage extends PageBase implements PageInterface
                 }
             }
 
-            $_SESSION['bitboard_user']->Update($this->database);
+            SessionManager::User()?->Update($this->database);
 
             if ($emailChanged)
             {
@@ -228,13 +228,13 @@ class SettingsPage extends PageBase implements PageInterface
 
         $password = Request::RawPost('delete_password');
 
-        if (!PasswordUtils::Verify($password, (string) ($_SESSION['bitboard_user']->pass ?? '')))
+        if (!PasswordUtils::Verify($password, (string) SessionManager::UserValue('pass', '')))
             $this->Fail(Translator::Get('auth.password_incorrect'));
 
         if (!Request::HasPost('confirm_delete'))
             $this->Fail(Translator::Get('auth.confirm_delete'));
 
-        $userId = (int) $_SESSION['bitboard_user']->id;
+        $userId = SessionManager::UserId();
 
         if (AccountController::CountWithAdminAccessExcept($this->database, $userId) === 0)
             $this->Fail(Translator::Get('auth.last_admin'));
@@ -327,7 +327,7 @@ class SettingsPage extends PageBase implements PageInterface
 
     private function BuildAvatarRemove(): string
     {
-        $avatar = (string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp');
+        $avatar = (string) (SessionManager::UserValue('avatar') ?? 'default.webp');
 
         if ($avatar === '' || $avatar === 'default.webp')
             return '';
@@ -340,7 +340,7 @@ class SettingsPage extends PageBase implements PageInterface
 
     private function BuildLanguageOptions(): string
     {
-        $selected = (string) ($_SESSION['bitboard_user']->locale ?? '');
+        $selected = (string) SessionManager::UserValue('locale', '');
         $siteLocale = Translator::Normalize((string) ($this->forumData->forum_locale ?? 'en'));
 
         $options = new Template('settings', 'language_option');
@@ -367,7 +367,7 @@ class SettingsPage extends PageBase implements PageInterface
 
     private function BuildTimezoneOptions(): string
     {
-        $selected = (string) ($_SESSION['bitboard_user']->timezone ?? '');
+        $selected = (string) SessionManager::UserValue('timezone', '');
         $siteTimezone = (string) ($this->forumData->forum_timezone ?? 'UTC');
 
         $option = new Template('settings', 'timezone_option');
@@ -394,7 +394,7 @@ class SettingsPage extends PageBase implements PageInterface
 
     private function CheckedPreference(string $property): string
     {
-        return ((int) ($_SESSION['bitboard_user']->{$property} ?? 1)) === 1 ? ' checked' : '';
+        return ((int) SessionManager::UserValue($property, 1)) === 1 ? ' checked' : '';
     }
 
     public function Do(): void
@@ -402,16 +402,16 @@ class SettingsPage extends PageBase implements PageInterface
         $this->CheckError();
 
         $this->template = new Template('settings', 'settings');
-        $this->template->AddEscapedEntry('{username}', $_SESSION['bitboard_user']->username);
-        $this->template->AddEscapedEntry('{email}', $_SESSION['bitboard_user']->email);
-        $this->template->AddEscapedEntry('{bio}', $_SESSION['bitboard_user']->bio ?? '');
-        $this->template->AddEscapedEntry('{signature}', $_SESSION['bitboard_user']->signature ?? '');
+        $this->template->AddEscapedEntry('{username}', SessionManager::UserValue('username', ''));
+        $this->template->AddEscapedEntry('{email}', SessionManager::UserValue('email', ''));
+        $this->template->AddEscapedEntry('{bio}', SessionManager::UserValue('bio', '') ?? '');
+        $this->template->AddEscapedEntry('{signature}', SessionManager::UserValue('signature', '') ?? '');
         $this->template->AddEntry('{language_options}', $this->BuildLanguageOptions());
         $this->template->AddEntry('{timezone_options}', $this->BuildTimezoneOptions());
         $this->template->AddEntry('{notify_replies_checked}', $this->CheckedPreference('notify_replies'));
         $this->template->AddEntry('{notify_mentions_checked}', $this->CheckedPreference('notify_mentions'));
         $this->template->AddEntry('{notify_reactions_checked}', $this->CheckedPreference('notify_reactions'));
-        $this->template->AddEntry('{avatar}', AvatarUtils::GetPath((string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp')));
+        $this->template->AddEntry('{avatar}', AvatarUtils::GetPath((string) (SessionManager::UserValue('avatar') ?? 'default.webp')));
         $this->template->AddEntry('{avatar_upload_controls}', $this->BuildAvatarControls());
         $this->template->AddEntry('{avatar_remove}', $this->BuildAvatarRemove());
         $this->template->AddEntry('{error}', $this->error);

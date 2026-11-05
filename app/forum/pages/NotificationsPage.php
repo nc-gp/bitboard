@@ -9,6 +9,7 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\RelativeTime;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -41,11 +42,7 @@ class NotificationsPage extends PageBase implements PageInterface
 
     private function Json(array $data, int $status = 200): void
     {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=UTF-8');
-        header('Cache-Control: no-store');
-        echo json_encode($data);
-        exit;
+        Response::Json($data, $status);
     }
 
     private function UrlHandler(): void
@@ -77,10 +74,10 @@ class NotificationsPage extends PageBase implements PageInterface
         if (count($parameters) > 1)
             throw new PageNotFoundException();
 
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+        if (Request::IsPost())
             $this->HandleSubmission();
 
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET')
+        if (Request::Method() !== 'GET')
             throw new PageNotFoundException();
 
         // Keep /notifications as an internal JSON endpoint only.
@@ -95,7 +92,7 @@ class NotificationsPage extends PageBase implements PageInterface
      */
     private function Open(int $id): void
     {
-        $userID = (int) $_SESSION['bitboard_user']->id;
+        $userID = SessionManager::UserId();
         $notification = NotificationController::GetForUserByID($this->database, $id, $userID);
 
         if (empty($notification))
@@ -124,17 +121,17 @@ class NotificationsPage extends PageBase implements PageInterface
 
     private function HandleSubmission(): void
     {
-        $token = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        $token = Request::CsrfToken();
 
         if (!SessionManager::ValidateCsrfToken($token))
             $this->Json(['error' => 'invalid_request'], 403);
 
-        $action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
+        $action = Request::Post('action');
 
         if ($action !== 'read_all')
             $this->Json(['error' => 'invalid_action'], 400);
 
-        NotificationController::MarkAllRead($this->database, (int) $_SESSION['bitboard_user']->id);
+        NotificationController::MarkAllRead($this->database, SessionManager::UserId());
 
         $this->Json($this->Payload());
     }
@@ -144,7 +141,7 @@ class NotificationsPage extends PageBase implements PageInterface
      */
     private function Payload(): array
     {
-        $userID = (int) $_SESSION['bitboard_user']->id;
+        $userID = SessionManager::UserId();
         $rows = NotificationController::GetForUser($this->database, $userID, 0, self::PANEL_LIMIT);
         $items = [];
 

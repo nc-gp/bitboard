@@ -124,7 +124,13 @@ class PageBase
         $i18nTemplate->Replace();
 
         $globalJS = new Template('footer', 'end');
-        $this->template->AddEntry('{scripts}', $i18nTemplate->template . $globalJS->template);
+        $scripts = $i18nTemplate->template . $globalJS->template;
+
+        // Expose the query count only when the optional debug flag is enabled.
+        if (defined('BB_DEBUG') && BB_DEBUG)
+            $scripts .= "\n<!-- queries: " . (int) $this->database->query_count . " -->";
+
+        $this->template->AddEntry('{scripts}', $scripts);
     }
 }
 

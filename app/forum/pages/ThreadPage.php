@@ -212,7 +212,7 @@ class ThreadPage extends PageBase implements PageInterface
         {
             $subscribed = SubscriptionController::IsSubscribed(
                 $this->database,
-                (int) $_SESSION['bitboard_user']->id,
+                SessionManager::UserId(),
                 $this->threadID
             );
 
@@ -235,7 +235,7 @@ class ThreadPage extends PageBase implements PageInterface
             (int) $thread['user_id']
         ));
 
-        $userId = $this->canLike ? (int) $_SESSION['bitboard_user']->id : null;
+        $userId = $this->canLike ? SessionManager::UserId() : null;
         [$threadReactionCounts, $threadUserReaction, $threadReactionTotal] = LikeController::GetThreadReactions(
             $this->database,
             $this->threadID,
@@ -286,7 +286,7 @@ class ThreadPage extends PageBase implements PageInterface
             return;
 
         $postIDs = array_map('intval', array_column($posts, 'id'));
-        $userId = $this->canLike ? (int) $_SESSION['bitboard_user']->id : null;
+        $userId = $this->canLike ? SessionManager::UserId() : null;
         [$reactionCounts, $userReactions] = LikeController::GetPostReactions($this->database, $postIDs, $userId);
 
         $userIds = [];
@@ -390,8 +390,7 @@ class ThreadPage extends PageBase implements PageInterface
     private function BuildReportLink(string $type, int $id, int $page, int $authorID): string
     {
         if (!SessionManager::IsLogged()
-            || !isset($_SESSION['bitboard_user']->id)
-            || (int) $_SESSION['bitboard_user']->id === $authorID)
+            || SessionManager::UserId() === $authorID)
         {
             return '';
         }
@@ -553,7 +552,7 @@ class ThreadPage extends PageBase implements PageInterface
         {
             ThreadReadController::MarkRead(
                 $this->database,
-                (int) $_SESSION['bitboard_user']->id,
+                SessionManager::UserId(),
                 $this->threadID,
                 $this->lastPostID
             );
@@ -571,7 +570,7 @@ class ThreadPage extends PageBase implements PageInterface
             $replyTemplate = new Template('thread', 'fast_reply');
             $replyTemplate->AddEscapedEntry('{thread_id}', $this->threadID);
             $replyTemplate->AddEscapedEntry('{return_page}', $this->threadPage);
-            $replyTemplate->AddEscapedEntry('{draft_key}', 'u' . (int) ($_SESSION['bitboard_user']->id ?? 0) . '-reply-' . $this->threadID);
+            $replyTemplate->AddEscapedEntry('{draft_key}', 'u' . SessionManager::UserId() . '-reply-' . $this->threadID);
             $replyTemplate->AddEntry('{editor_toolbar}', (new EditorWidget())->Template);
             $replyTemplate->AddEntry('{attachments_field}', AttachmentWidget::UploadField(
                 'fast-reply-attachments',

@@ -9,6 +9,7 @@ use App\Classes\PageBase;
 use App\Classes\Template;
 use App\Classes\AvatarUtils;
 use App\Classes\RelativeTime;
+use App\Classes\Router;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
@@ -36,18 +37,12 @@ class OnlinePage extends PageBase implements PageInterface
 
     private function UrlHandler(): void
     {
-        if (
-            count($this->forumData->actionParameters) < 3 ||
-            ($this->forumData->actionParameters[1] ?? '') !== 'page' ||
-            !is_numeric($this->forumData->actionParameters[2] ?? '')
-        )
+        $page = Router::PageNumber($this->forumData->actionParameters, 2);
+
+        if ($page === null)
             UrlManager::Redirect($this->serverPath . 'online/page/1');
 
-        $this->page = (int) $this->forumData->actionParameters[2];
-
-        if ($this->page <= 0)
-            UrlManager::Redirect($this->serverPath . 'online/page/1');
-
+        $this->page = $page;
         $this->canonicalUrl = $this->serverPath . 'online/page/' . $this->page;
     }
 

@@ -111,6 +111,9 @@ BitBoard runs on Windows and Linux. Root and subdirectory installs are both supp
 The admin panel route is chosen in installer step 5 (default `/admin`). Pick a non-obvious path
 before exposing the forum publicly.
 
+The installer creates the first administrator with a verified email address, so that account can
+sign in immediately. Later registrations still require email activation.
+
 Installing or deleting themes from the admin panel requires write access to `themes/`. Leave it
 writable if you manage themes from the browser; otherwise remove write access after copying the
 theme folder in manually.
@@ -160,6 +163,9 @@ $config['host'] = 'localhost';
 $config['user'] = 'bitboard';
 $config['pass'] = 'change-me';
 $config['name'] = 'bitboard';
+
+// Optional: append the per-page query count as an HTML comment.
+$config['debug'] = false;
 ```
 
 `app/config.php` is git-ignored. Never commit real credentials.

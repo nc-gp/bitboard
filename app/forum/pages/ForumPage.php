@@ -15,6 +15,7 @@ use App\Classes\RelativeTime;
 use App\Classes\Slug;
 use App\Classes\UrlManager;
 use App\Classes\Permissions;
+use App\Classes\Router;
 use App\Classes\SessionManager;
 
 use App\Interfaces\PageInterface;
@@ -50,19 +51,15 @@ class ForumPage extends PageBase implements PageInterface
 
     private function UrlHandler()
     {
-        if (
-            (count($this->forumData->actionParameters) < 4) || // Check if the URL has enough segments
-            ($this->forumData->actionParameters[2] !== 'page') || // Check if the segment after 'forum' is 'page'
-            !is_numeric($this->forumData->actionParameters[1]) || // Check if the second segment is a numeric forum ID
-            !is_numeric($this->forumData->actionParameters[3]) // Check if the fourth segment is a numeric page number
-        )
+        $segments = $this->forumData->actionParameters;
+        $forumID = Router::PositiveInt($segments, 1);
+        $page = Router::PageNumber($segments, 3);
+
+        if (count($segments) < 4 || $forumID === null || $page === null)
             throw new PageNotFoundException();
 
-        $this->forumPage = (int) $this->forumData->actionParameters[3];
-        $this->forumID = (int) $this->forumData->actionParameters[1];
-
-        if ($this->forumPage <= 0 || $this->forumID <= 0)
-            throw new PageNotFoundException();
+        $this->forumID = $forumID;
+        $this->forumPage = $page;
 
         $forum = $this->database->Query('SELECT id, is_locked FROM bit_forums WHERE id = ?', $this->forumID)->FetchArray();
         if (empty($forum))
@@ -156,7 +153,7 @@ class ForumPage extends PageBase implements PageInterface
         {
             $readData = ThreadReadController::GetReadData(
                 $this->database,
-                (int) $_SESSION['bitboard_user']->id,
+                SessionManager::UserId(),
                 array_column($threads, 'id')
             );
         }

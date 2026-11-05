@@ -10,6 +10,7 @@ use App\Classes\Database;
 use App\Classes\EmailUtils;
 use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Translator;
@@ -53,14 +54,14 @@ class RegisterPage extends PageBase implements PageInterface
         if (!empty($this->forumData->actionParameters[1]))
             UrlManager::Redirect($this->serverPath . 'register');
 
-        if (!isset($_POST['username']))
+        if (!Request::HasPost('username'))
             return;
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Fail(Translator::Get('auth.invalid_request'));
 
-        $honeypot = isset($_POST['bb_website']) && is_string($_POST['bb_website']) ? trim($_POST['bb_website']) : '';
-        $nonce = isset($_POST['form_nonce']) && is_string($_POST['form_nonce']) ? $_POST['form_nonce'] : '';
+        $honeypot = Request::Post('bb_website');
+        $nonce = Request::RawPost('form_nonce');
         $expectedNonce = $_SESSION['bb_register_nonce'] ?? '';
         $startedAt = isset($_SESSION['bb_register_started']) ? (int) $_SESSION['bb_register_started'] : 0;
 
@@ -87,10 +88,10 @@ class RegisterPage extends PageBase implements PageInterface
 
         RegistrationController::RecordAttempt($this->database, $ipAddress);
 
-        $username = isset($_POST['username']) && is_string($_POST['username']) ? trim($_POST['username']) : '';
-        $email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
-        $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
-        $passwordConfirm = isset($_POST['password_confirm']) && is_string($_POST['password_confirm']) ? $_POST['password_confirm'] : '';
+        $username = Request::Post('username');
+        $email = Request::Post('email');
+        $password = Request::RawPost('password');
+        $passwordConfirm = Request::RawPost('password_confirm');
 
         if (!UsernameUtils::Validate($username) || mb_strlen($username) > 32)
             $this->Fail(Translator::Get('auth.username_invalid'));
@@ -104,7 +105,7 @@ class RegisterPage extends PageBase implements PageInterface
         if ($password !== $passwordConfirm)
             $this->Fail(Translator::Get('auth.password_mismatch'));
 
-        if (!isset($_POST['terms']))
+        if (!Request::HasPost('terms'))
             $this->Fail(Translator::Get('auth.terms_required'));
 
         $emailMode = (string) ($this->forumData->registration_email_mode ?? 'off');
@@ -193,7 +194,7 @@ class RegisterPage extends PageBase implements PageInterface
             return;
         }
 
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST')
+        if (!Request::IsPost())
         {
             $_SESSION['bb_register_nonce'] = bin2hex(random_bytes(16));
             $_SESSION['bb_register_started'] = time();

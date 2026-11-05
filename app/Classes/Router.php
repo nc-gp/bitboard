@@ -40,6 +40,36 @@ class Router
 
         return $value !== '' && ctype_digit($value) ? (int) $value : null;
     }
+
+    /**
+     * Read a positive integer from an explicit segment list.
+     *
+     * @param string[] $segments
+     */
+    public static function PositiveInt(array $segments, int $index): ?int
+    {
+        $value = $segments[$index] ?? null;
+
+        if (!is_string($value) || $value === '' || !ctype_digit($value))
+            return null;
+
+        $number = (int) $value;
+
+        return $number > 0 ? $number : null;
+    }
+
+    /**
+     * Read a page number from a `.../page/{number}` route.
+     *
+     * @param string[] $segments
+     */
+    public static function PageNumber(array $segments, int $pageIndex, string $marker = 'page'): ?int
+    {
+        if (($segments[$pageIndex - 1] ?? '') !== $marker)
+            return null;
+
+        return self::PositiveInt($segments, $pageIndex);
+    }
 }
 
 ?>

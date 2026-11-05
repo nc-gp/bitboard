@@ -9,6 +9,7 @@ use App\Classes\ForbiddenException;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -43,7 +44,7 @@ class WatchPage extends PageBase implements PageInterface
 
     private function UrlHandler(): void
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST')
+        if (!Request::IsPost())
             throw new PageNotFoundException();
 
         if (count($this->forumData->actionParameters) !== 1)
@@ -52,16 +53,11 @@ class WatchPage extends PageBase implements PageInterface
         if (!SessionManager::IsLogged())
             UrlManager::Redirect($this->serverPath . 'login');
 
-        $this->forumID = isset($_POST['forum']) && is_string($_POST['forum']) && ctype_digit($_POST['forum'])
-            ? (int) $_POST['forum']
-            : 0;
-        $this->subforumID = isset($_POST['subforum']) && is_string($_POST['subforum']) && preg_match('/^-?\d+$/', $_POST['subforum'])
-            ? (int) $_POST['subforum']
-            : -1;
-        $this->page = isset($_POST['page']) && is_string($_POST['page']) && ctype_digit($_POST['page'])
-            ? max(1, (int) $_POST['page'])
-            : 1;
-        $this->action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
+        $this->forumID = Request::PostInt('forum', 0) ?? 0;
+        $subforum = Request::Post('subforum');
+        $this->subforumID = preg_match('/^-?\d+$/', $subforum) ? (int) $subforum : -1;
+        $this->page = max(1, Request::PostInt('page', 1) ?? 1);
+        $this->action = Request::Post('action');
 
         if ($this->forumID <= 0)
             throw new PageNotFoundException();
@@ -93,10 +89,10 @@ class WatchPage extends PageBase implements PageInterface
         if ($locked && !SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED))
             $this->Forbidden();
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Forbidden();
 
-        $userID = (int) $_SESSION['bitboard_user']->id;
+        $userID = SessionManager::UserId();
 
         if ($this->action === 'subscribe')
             ForumSubscriptionController::Watch($this->database, $userID, $this->forumID, $this->subforumID);

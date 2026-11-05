@@ -9,6 +9,8 @@ use App\Classes\PageBase;
 use App\Classes\Template;
 use App\Classes\AvatarUtils;
 use App\Classes\RelativeTime;
+use App\Classes\Request;
+use App\Classes\Router;
 use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -47,23 +49,18 @@ class MembersPage extends PageBase implements PageInterface
 
     private function UrlHandler(): void
     {
-        $search = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
-        $sort = isset($_GET['sort']) && is_string($_GET['sort']) ? $_GET['sort'] : 'newest';
+        $search = Request::Input('q');
+        $sort = Request::Input('sort', 'newest');
 
         $this->search = mb_substr($search, 0, 64);
         $this->sort = array_key_exists($sort, self::SORT_OPTIONS) ? $sort : 'newest';
 
-        if (
-            count($this->forumData->actionParameters) < 3 ||
-            ($this->forumData->actionParameters[1] ?? '') !== 'page' ||
-            !is_numeric($this->forumData->actionParameters[2] ?? '')
-        )
+        $page = Router::PageNumber($this->forumData->actionParameters, 2);
+
+        if ($page === null)
             UrlManager::Redirect($this->BuildUrl(1));
 
-        $this->page = (int) $this->forumData->actionParameters[2];
-
-        if ($this->page <= 0)
-            UrlManager::Redirect($this->BuildUrl(1));
+        $this->page = $page;
     }
 
     private function FilterParameters(): array

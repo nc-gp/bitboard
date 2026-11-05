@@ -104,15 +104,15 @@ class HeaderWidget
         $userOptions = '';
 
         $userTemplate = new Template('header/nav', 'user');
-        $userTemplate->AddEntry('{avatar}', AvatarUtils::GetPath((string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp')));
-        $userTemplate->AddEscapedEntry('{username}', $_SESSION['bitboard_user']->username);
+        $userTemplate->AddEntry('{avatar}', AvatarUtils::GetPath((string) (SessionManager::UserValue('avatar') ?? 'default.webp')));
+        $userTemplate->AddEscapedEntry('{username}', SessionManager::UserValue('username', ''));
         $userTemplate->AddEntry('{notification_bell}', $this->BuildNotificationBell());
         $userTemplate->Replace();
 
         $userMenuTemplate = new Template('header/nav', 'user_menu');
 
         $reportsOption = '';
-        if ($_SESSION['bitboard_user']->HasPermission(Permissions::VIEWING_REPORTS))
+        if (SessionManager::HasPermission(Permissions::VIEWING_REPORTS))
         {
             try
             {
@@ -129,7 +129,7 @@ class HeaderWidget
                 . Template::Escape($label) . '</a></li>';
         }
 
-        if($_SESSION['bitboard_user']->HasPermission(Permissions::ADMIN_PANEL_ACCESS))
+        if(SessionManager::HasPermission(Permissions::ADMIN_PANEL_ACCESS))
         {
             $userOptions = new Template('header/nav', 'user_menu_admin_panel');
             $userOptions->AddEscapedEntry('{admin_url}', UrlManager::GetPath() . AdminPath::FromDatabase($this->database));
@@ -151,7 +151,7 @@ class HeaderWidget
     {
         try
         {
-            $userID = (int) $_SESSION['bitboard_user']->id;
+            $userID = SessionManager::UserId();
             $unread = NotificationController::CountUnread($this->database, $userID);
         }
         catch (Throwable $e)

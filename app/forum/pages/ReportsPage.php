@@ -12,6 +12,8 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\RelativeTime;
+use App\Classes\Request;
+use App\Classes\Router;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
@@ -66,20 +68,24 @@ class ReportsPage extends PageBase implements PageInterface
 
         $parameters = $this->forumData->actionParameters;
 
-        if (count($parameters) === 3 && ($parameters[1] ?? '') === 'page' && ctype_digit((string) ($parameters[2] ?? '')))
-            $this->page = max(1, (int) $parameters[2]);
+        if (count($parameters) === 3)
+        {
+            $page = Router::PageNumber($parameters, 2);
+
+            if ($page === null)
+                throw new PageNotFoundException();
+
+            $this->page = $page;
+        }
         elseif (count($parameters) !== 1)
             throw new PageNotFoundException();
 
-        $source = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? $_POST : $_GET;
-        $status = isset($source['status']) && is_string($source['status'])
-            ? $source['status']
-            : (isset($source['status_filter']) && is_string($source['status_filter']) ? $source['status_filter'] : 'open');
+        $status = Request::Input('status', Request::Input('status_filter', 'open'));
 
         if (array_key_exists($status, self::STATUS_LABELS))
             $this->status = $status;
 
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST')
+        if (Request::IsPost())
             $this->HandleSubmission();
 
         $this->canonicalUrl = $this->serverPath . 'reports/page/' . $this->page . ($this->status !== 'open' ? '?status=' . $this->status : '');
@@ -87,21 +93,17 @@ class ReportsPage extends PageBase implements PageInterface
 
     private function HandleSubmission(): void
     {
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? ''))
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
             $this->error = Translator::Get('reports.invalid_request');
             return;
         }
 
-        $reportID = isset($_POST['report_id']) && is_string($_POST['report_id']) && ctype_digit($_POST['report_id'])
-            ? (int) $_POST['report_id']
-            : 0;
-        $decision = isset($_POST['decision']) && is_string($_POST['decision']) ? $_POST['decision'] : '';
-        $note = isset($_POST['note']) && is_string($_POST['note']) ? trim($_POST['note']) : '';
-        $filter = isset($_POST['status_filter']) && is_string($_POST['status_filter']) ? $_POST['status_filter'] : 'open';
-        $page = isset($_POST['page']) && is_string($_POST['page']) && ctype_digit($_POST['page'])
-            ? max(1, (int) $_POST['page'])
-            : 1;
+        $reportID = Request::PostInt('report_id', 0) ?? 0;
+        $decision = Request::Post('decision');
+        $note = Request::Post('note');
+        $filter = Request::Post('status_filter', 'open');
+        $page = max(1, Request::PostInt('page', 1) ?? 1);
 
         if (!array_key_exists($filter, self::STATUS_LABELS))
             $filter = 'open';
@@ -130,7 +132,7 @@ class ReportsPage extends PageBase implements PageInterface
             ReportController::Resolve(
                 $this->database,
                 $reportID,
-                (int) $_SESSION['bitboard_user']->id,
+                SessionManager::UserId(),
                 $decision,
                 $note
             );
