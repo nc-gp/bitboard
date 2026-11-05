@@ -8,6 +8,8 @@ use App\Classes\Struct;
 
 class ForumStruct extends Struct
 {
+    protected bool $rejectUnknownKeys = true;
+
     /**
      * @var int The unique identifier of the forum.
      */

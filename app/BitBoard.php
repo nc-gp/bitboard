@@ -30,190 +30,190 @@ SessionManager::Start();
 
 class BitBoard
 {
-	private File $lock;
-	private ForumDataStruct $data;
-	private Database $database;
+    private File $lock;
+    private ForumDataStruct $data;
+    private Database $database;
 
-	public function __construct()
-	{
-		$this->lock = new File('./app/install/lock');
-	}
+    public function __construct()
+    {
+        $this->lock = new File('./app/install/lock');
+    }
 
-	public function Run(): void
-	{
-		if (!$this->IsInstalled())
-		{
-			new \App\Install\Setup();
-			return;
-		}
+    public function Run(): void
+    {
+        if (!$this->IsInstalled())
+        {
+            new \App\Install\Setup();
+            return;
+        }
 
-		require_once './app/config.php';
+        require_once './app/config.php';
 
-		define('BB_DEBUG', (bool) ($config['debug'] ?? false));
+        define('BB_DEBUG', (bool) ($config['debug'] ?? false));
 
-		$this->database = new Database($config['host'], $config['user'], $config['pass']);
-		$this->database->SelectDatabase($config['name']);
-		Migrator::Run($this->database);
-		$this->data = new ForumDataStruct($this->database->Query("SELECT * FROM bit_settings WHERE settings_key = 'core'")->FetchArray());
+        $this->database = new Database($config['host'], $config['user'], $config['pass']);
+        $this->database->SelectDatabase($config['name']);
+        Migrator::Run($this->database);
+        $this->data = new ForumDataStruct($this->database->Query("SELECT * FROM bit_settings WHERE settings_key = 'core'")->FetchArray());
 
-		define('BB_THEME', ThemeController::ResolveTheme($this->database, (string) $this->data->forum_theme));
+        define('BB_THEME', ThemeController::ResolveTheme($this->database, (string) $this->data->forum_theme));
 
-		$this->InitLocale();
-		$this->InitTimezone();
+        $this->InitLocale();
+        $this->InitTimezone();
 
-		$this->Do();
-		$this->database->Close();
-	}
+        $this->Do();
+        $this->database->Close();
+    }
 
-	/**
-	 * Resolve the request locale: member preference, guest cookie, site default.
-	 */
-	private function InitLocale(): void
-	{
-		$locale = '';
+    /**
+     * Resolve the request locale: member preference, guest cookie, site default.
+     */
+    private function InitLocale(): void
+    {
+        $locale = '';
 
-		if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
-			$locale = (string) ($_SESSION['bitboard_user']->locale ?? '');
+        if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
+            $locale = (string) ($_SESSION['bitboard_user']->locale ?? '');
 
-		$cookieLocale = Request::Cookie(Translator::COOKIE);
+        $cookieLocale = Request::Cookie(Translator::COOKIE);
 
-		if ($locale === '' && !SessionManager::IsLogged() && $cookieLocale !== '')
-			$locale = trim($cookieLocale);
+        if ($locale === '' && !SessionManager::IsLogged() && $cookieLocale !== '')
+            $locale = trim($cookieLocale);
 
-		if ($locale === '')
-			$locale = (string) ($this->data->forum_locale ?? 'en');
+        if ($locale === '')
+            $locale = (string) ($this->data->forum_locale ?? 'en');
 
-		Translator::Init($locale, 'en');
-	}
+        Translator::Init($locale, 'en');
+    }
 
-	/**
-	 * Resolve the request timezone: member preference, then site default.
-	 */
-	private function InitTimezone(): void
-	{
-		$timezone = (string) ($this->data->forum_timezone ?? '');
+    /**
+     * Resolve the request timezone: member preference, then site default.
+     */
+    private function InitTimezone(): void
+    {
+        $timezone = (string) ($this->data->forum_timezone ?? '');
 
-		if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
-		{
-			$preference = (string) ($_SESSION['bitboard_user']->timezone ?? '');
+        if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
+        {
+            $preference = (string) ($_SESSION['bitboard_user']->timezone ?? '');
 
-			if (Timezone::IsValid($preference))
-				$timezone = $preference;
-		}
+            if (Timezone::IsValid($preference))
+                $timezone = $preference;
+        }
 
-		Timezone::Initialize($timezone);
-	}
+        Timezone::Initialize($timezone);
+    }
 
-	private function Do()
-	{
-		//SessionManager::Delete();
-		$segments = Request::Segments();
-		$firstParameter = Request::Segment(0);
+    private function Do()
+    {
+        //SessionManager::Delete();
+        $segments = Request::Segments();
+        $firstParameter = Request::Segment(0);
 
-		if(!$this->IsOnline())
-		{
-			$canBypassOffline = SessionManager::IsStaff()
-				|| SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED);
-			$publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true);
+        if(!$this->IsOnline())
+        {
+            $canBypassOffline = SessionManager::IsStaff()
+                || SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED);
+            $publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true);
 
-			if((count($segments) > 1 || empty($segments)) && !$canBypassOffline && !$publicAuthRoute)
-				UrlManager::Redirect(UrlManager::GetPath() . 'offline');
-		}
+            if((count($segments) > 1 || empty($segments)) && !$canBypassOffline && !$publicAuthRoute)
+                UrlManager::Redirect(UrlManager::GetPath() . 'offline');
+        }
 
-		if(SessionManager::IsLogged())
-		{
-			// Last-active only needs minute-level accuracy. Avoid a write on every request.
-			$now = time();
-			if(!isset($_SESSION['bb_last_active_update']) || ($now - $_SESSION['bb_last_active_update']) >= 60)
-			{
-				AccountController::UpdateLastActive($this->database, $_SESSION['bitboard_user']->id);
-				$_SESSION['bb_last_active_update'] = $now;
-			}
+        if(SessionManager::IsLogged())
+        {
+            // Last-active only needs minute-level accuracy. Avoid a write on every request.
+            $now = time();
+            if(!isset($_SESSION['bb_last_active_update']) || ($now - $_SESSION['bb_last_active_update']) >= 60)
+            {
+                AccountController::UpdateLastActive($this->database, $_SESSION['bitboard_user']->id);
+                $_SESSION['bb_last_active_update'] = $now;
+            }
 
-			$_SESSION['bitboard_user']->Update($this->database);
-			
-			// Bans are stored as records so reasons and expiry survive rank changes.
-			// Legacy Banned-rank accounts are still caught by the permission check.
-			$activeBan = BanController::GetActiveForUser($this->database, (int) $_SESSION['bitboard_user']->id);
-			$isBanned = !empty($activeBan) || !SessionManager::HasPermission(Permissions::VIEWING_FORUM);
+            $_SESSION['bitboard_user']->Update($this->database);
 
-			if($isBanned && $firstParameter !== 'banned' && $firstParameter !== 'logout')
-				UrlManager::Redirect(UrlManager::GetPath() . 'banned');
+            // Bans are stored as records so reasons and expiry survive rank changes.
+            // Legacy Banned-rank accounts are still caught by the permission check.
+            $activeBan = BanController::GetActiveForUser($this->database, (int) $_SESSION['bitboard_user']->id);
+            $isBanned = !empty($activeBan) || !SessionManager::HasPermission(Permissions::VIEWING_FORUM);
 
-			// Remember where the member is browsing for the "who is viewing" lists.
-			$viewingType = '';
-			$viewingID = 0;
+            if($isBanned && $firstParameter !== 'banned' && $firstParameter !== 'logout')
+                UrlManager::Redirect(UrlManager::GetPath() . 'banned');
 
-			$secondParameter = Request::Segment(1);
+            // Remember where the member is browsing for the "who is viewing" lists.
+            $viewingType = '';
+            $viewingID = 0;
 
-			if ($secondParameter !== '' && ctype_digit($secondParameter)
-				&& in_array($firstParameter, ['forum', 'subforum', 'thread'], true))
-			{
-				$viewingType = $firstParameter;
-				$viewingID = (int) $secondParameter;
-			}
+            $secondParameter = Request::Segment(1);
 
-			ViewingController::Track($this->database, (int) $_SESSION['bitboard_user']->id, $viewingType, $viewingID);
-		}
+            if ($secondParameter !== '' && ctype_digit($secondParameter)
+                && in_array($firstParameter, ['forum', 'subforum', 'thread'], true))
+            {
+                $viewingType = $firstParameter;
+                $viewingID = (int) $secondParameter;
+            }
 
-		if($this->data->forum_force_login && !SessionManager::IsLogged())
-		{
-			if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true))
-				UrlManager::Redirect(UrlManager::GetPath() . 'login');
-		}
+            ViewingController::Track($this->database, (int) $_SESSION['bitboard_user']->id, $viewingType, $viewingID);
+        }
 
-		if (!empty($segments))
-		{
-			$this->data->actionParameters = $segments;
+        if($this->data->forum_force_login && !SessionManager::IsLogged())
+        {
+            if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true))
+                UrlManager::Redirect(UrlManager::GetPath() . 'login');
+        }
 
-			$pageName = $firstParameter;
-			$adminPath = AdminPath::FromSettings($this->data);
+        if (!empty($segments))
+        {
+            $this->data->actionParameters = $segments;
 
-			if ($firstParameter === $adminPath)
-				$pageName = 'admin';
-			elseif (strtolower($firstParameter) === 'admin')
-				$pageName = '_404';
+            $pageName = $firstParameter;
+            $adminPath = AdminPath::FromSettings($this->data);
 
-			$this->RenderPage($pageName);
+            if ($firstParameter === $adminPath)
+                $pageName = 'admin';
+            elseif (strtolower($firstParameter) === 'admin')
+                $pageName = '_404';
 
-			return; 
-		}
+            $this->RenderPage($pageName);
 
-		$this->RenderPage('index');
-	}
+            return;
+        }
 
-	private function RenderPage(string $pageName): void
-	{
-		try
-		{
-			PageFactory::CreatePage($pageName, $this->database, $this->data);
-		}
-		catch (Throwable $e)
-		{
-			Log::Exception($e, 'BitBoard page error');
+        $this->RenderPage('index');
+    }
 
-			try
-			{
-				Template::SetTheme('default');
-				(new _500Page($this->database, $this->data))->Do();
-			}
-			catch (Throwable $fallback)
-			{
-				Log::Exception($fallback, 'BitBoard error page failed');
-				ErrorPage::Render();
-			}
-		}
-	}
+    private function RenderPage(string $pageName): void
+    {
+        try
+        {
+            PageFactory::CreatePage($pageName, $this->database, $this->data);
+        }
+        catch (Throwable $e)
+        {
+            Log::Exception($e, 'BitBoard page error');
 
-	private function IsInstalled(): bool
-	{
-		return $this->lock->Exists();
-	}
+            try
+            {
+                Template::SetTheme('default');
+                (new _500Page($this->database, $this->data))->Do();
+            }
+            catch (Throwable $fallback)
+            {
+                Log::Exception($fallback, 'BitBoard error page failed');
+                ErrorPage::Render();
+            }
+        }
+    }
 
-	private function IsOnline(): bool
-	{
-		return $this->data->forum_online;
-	}
+    private function IsInstalled(): bool
+    {
+        return $this->lock->Exists();
+    }
+
+    private function IsOnline(): bool
+    {
+        return $this->data->forum_online;
+    }
 }
 
 ?>

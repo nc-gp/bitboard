@@ -9,25 +9,25 @@ use App\Classes\File;
 
 class Step_6 extends StepBase implements StepInterface
 {
-	public static function Execute()
-	{
-		self::$step = 6;
-		self::$template = new Template('./app/install/templates/', '6', true);
+    public static function Execute()
+    {
+        self::$step = 6;
+        self::$template = new Template('./app/install/templates/', '6', true);
 
-		parent::RenderPage();
-	}
+        parent::RenderPage();
+    }
 
-	public static function Handler()
-	{
-		$lock = new File('./app/install/lock');
-		$lock->UpdateData('delete this file if you want to restart the installation');
-		$lock->Save();
+    public static function Handler()
+    {
+        $lock = new File('./app/install/lock');
+        $lock->UpdateData('delete this file if you want to restart the installation');
+        $lock->Save();
 
-		$step = new File('./app/install/step');
-		$step->Remove();
+        $step = new File('./app/install/step');
+        $step->Remove();
 
-		parent::Handler();
-	}
+        parent::Handler();
+    }
 }
 
 ?>

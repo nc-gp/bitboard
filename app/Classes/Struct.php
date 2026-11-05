@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Classes;
 
+use InvalidArgumentException;
 use ReflectionNamedType;
 use ReflectionObject;
 use ReflectionType;
@@ -12,11 +13,13 @@ use ReflectionType;
  * Base class for data structs built from associative arrays.
  *
  * Values are cast to the declared property type, so database strings can be
- * assigned safely under strict types. Unknown keys are ignored instead of
- * creating dynamic properties.
+ * assigned safely under strict types. Unknown keys are ignored by default and
+ * rejected when a struct opts into strict input handling.
  */
 abstract class Struct
 {
+    protected bool $rejectUnknownKeys = false;
+
     public function __construct(array $data)
     {
         $reflection = new ReflectionObject($this);
@@ -24,7 +27,12 @@ abstract class Struct
         foreach ($data as $key => $value)
         {
             if (!is_string($key) || !$reflection->hasProperty($key))
+            {
+                if ($this->rejectUnknownKeys)
+                    throw new InvalidArgumentException('Unknown ' . static::class . ' key: ' . (string) $key);
+
                 continue;
+            }
 
             $property = $reflection->getProperty($key);
 

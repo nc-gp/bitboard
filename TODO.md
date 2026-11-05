@@ -453,7 +453,10 @@ work is finished.
 - [x] Add `declare(strict_types=1);` to all core classes in `app/Classes`.
 - [x] Extend `declare(strict_types=1);` and consistent typing to controllers, pages, widgets, and structs.
 - [x] Normalize `static public` to `public static` across `app/` and `Api/`.
-- [ ] Normalize remaining tabs/spaces and brace placement in touched files.
+- [x] Normalize tab indentation to four spaces across the remaining `app/` and installer files
+  and trim trailing whitespace.
+- [x] Reject unknown struct keys on input-shaped structs (`CategoryStruct`, `ForumStruct`,
+  `SubForumStruct`); database-hydrated structs remain lenient for extra columns.
 - [x] Remove unused imports and dead references from the main application and admin classes.
 - [x] Add `App\Classes\Request` and use it in the front controller, account settings, notifications, and admin theme actions.
 - [x] Replace page-level `$_GET`/`$_POST` and account `$_SESSION` access with `Request` and
@@ -463,9 +466,8 @@ work is finished.
 - [x] Add `NotFound` and `Forbidden` HTTP exceptions with themed 403/404 pages.
 - [x] Expose `Database::$query_count` as an HTML comment when `$config['debug']` is enabled.
 - [ ] Add pagination and query-count tests.
-- [x] Add a `Struct` base class that casts values to declared property types and ignores
-  unknown keys instead of creating dynamic properties.
-- [ ] Reject unknown struct keys for untrusted input paths.
+- [x] Add a `Struct` base class that casts values to declared property types. Input-shaped
+  structs reject unknown keys; database-hydrated structs ignore extra columns.
 
 ### Repository hygiene
 
