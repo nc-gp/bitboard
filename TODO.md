@@ -451,7 +451,7 @@ work is finished.
 ### Code quality
 
 - [x] Add `declare(strict_types=1);` to all core classes in `app/Classes`.
-- [ ] Extend `declare(strict_types=1);` and consistent typing to controllers, pages, widgets, and structs.
+- [x] Extend `declare(strict_types=1);` and consistent typing to controllers, pages, widgets, and structs.
 - [x] Normalize `static public` to `public static` across `app/` and `Api/`.
 - [ ] Normalize remaining tabs/spaces and brace placement in touched files.
 - [x] Remove unused imports and dead references from the main application and admin classes.
@@ -461,8 +461,9 @@ work is finished.
   but `UrlHandler()` validation is still duplicated in pages.
 - [x] Add `NotFound` and `Forbidden` HTTP exceptions with themed 403/404 pages.
 - [ ] Add pagination and query-count tests; expose `Database::$query_count` in debug mode.
-- [ ] Add validation for struct construction (reject unknown keys, avoid dynamic properties
-  on PHP 8.2+).
+- [x] Add a `Struct` base class that casts values to declared property types and ignores
+  unknown keys instead of creating dynamic properties.
+- [ ] Reject unknown struct keys for untrusted input paths.
 
 ### Repository hygiene
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Forum\Widgets;
 
 use App\Classes\Database;
@@ -102,7 +104,7 @@ class HeaderWidget
         $userOptions = '';
 
         $userTemplate = new Template('header/nav', 'user');
-        $userTemplate->AddEntry('{avatar}', AvatarUtils::GetPath($_SESSION['bitboard_user']->avatar));
+        $userTemplate->AddEntry('{avatar}', AvatarUtils::GetPath((string) ($_SESSION['bitboard_user']->avatar ?? 'default.webp')));
         $userTemplate->AddEscapedEntry('{username}', $_SESSION['bitboard_user']->username);
         $userTemplate->AddEntry('{notification_bell}', $this->BuildNotificationBell());
         $userTemplate->Replace();

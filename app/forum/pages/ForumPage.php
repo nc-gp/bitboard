@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Forum\Pages;
 
 use App\Classes\Database;
@@ -56,8 +58,8 @@ class ForumPage extends PageBase implements PageInterface
         )
             throw new PageNotFoundException();
 
-        $this->forumPage = $this->forumData->actionParameters[3];
-        $this->forumID = $this->forumData->actionParameters[1];
+        $this->forumPage = (int) $this->forumData->actionParameters[3];
+        $this->forumID = (int) $this->forumData->actionParameters[1];
 
         if ($this->forumPage <= 0 || $this->forumID <= 0)
             throw new PageNotFoundException();

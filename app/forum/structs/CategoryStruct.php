@@ -1,50 +1,43 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Forum\Structs;
 
-class CategoryStruct
+use App\Classes\Struct;
+
+class CategoryStruct extends Struct
 {
     /**
      * @var int The unique identifier of the category.
      */
-    public $id;
+    public int $id = 0;
 
     /**
      * @var string The name of the category.
      */
-    public $category_name;
+    public string $category_name = '';
 
     /**
      * @var string The description of the category.
      */
-    public $category_desc;
+    public string $category_desc = '';
 
     /**
      * @var string The icon associated with the category.
      */
-    public $category_icon;
+    public string $category_icon = '';
 
     /**
      * @var int The position of the category.
      */
-    public $category_position;
+    public int $category_position = 0;
 
     /**
      * @var array The array of forums.
      * Note: Can be empty.
      */
-    public $forums = [];
-
-    /**
-     * CategoryStruct constructor.
-     *
-     * @param array $categoryData An associative array containing category data.
-     */
-    public function __construct(array $categoryData) 
-    {
-		foreach($categoryData as $key => $value)
-            $this->{$key} = $value;
-    }
+    public array $forums = [];
 }
 
 ?>

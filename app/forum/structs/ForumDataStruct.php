@@ -1,13 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Forum\Structs;
+
+use App\Classes\Struct;
 
 /**
  * Class ForumDataStruct
  *
  * This class represents the structure of forum data.
  */
-class ForumDataStruct
+class ForumDataStruct extends Struct
 {
     /**
      * @var bool Whether the forum is online or not.
@@ -159,20 +163,6 @@ class ForumDataStruct
      * Note: Can be empty.
      */
     public array $actionParameters = [];
-
-    /**
-     * ForumDataStruct constructor.
-     *
-     * @param array $forumData An associative array containing forum data.
-     */
-    public function __construct(array $forumData)
-	{
-		foreach($forumData as $key => $value)
-		{
-			if (property_exists($this, $key))
-				$this->{$key} = $value;
-		}
-	}
 }
 
 ?>

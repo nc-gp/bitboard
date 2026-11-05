@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Forum\Widgets;
 
 use App\Classes\Database;
