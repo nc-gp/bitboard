@@ -104,6 +104,13 @@ class Step_4 extends StepBase implements StepInterface
 				$adminRankID
 			);
 
+			// The first administrator is created by the installer, so there is
+			// no verification email to confirm. Mark the account verified.
+			$NewUserDatabase->Query(
+				'UPDATE bit_accounts SET email_verified_at = NOW() WHERE id = ?',
+				$NewUserDatabase->LastInsertID()
+			);
+
 			$NewUserDatabase->Close();
 		}
 		catch (Exception $e) {

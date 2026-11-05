@@ -40,7 +40,7 @@ class File
     {
         $fileHandle = fopen($this->path, 'w');
         if ($fileHandle) {
-            fwrite($fileHandle, $this->data);
+            fwrite($fileHandle, (string) $this->data);
             fclose($fileHandle);
         }
     }
@@ -73,13 +73,20 @@ class File
      */
     private function Load(): mixed
     {
-        if ($this->Exists()) {
-            $fileHandle = fopen($this->path, 'r');
-            if ($fileHandle) {
-                $data = fread($fileHandle, filesize($this->path));
-                fclose($fileHandle);
-                return $data;
-            }
+        if (!$this->Exists())
+            return -1;
+
+        $size = filesize($this->path);
+
+        if ($size === false || $size <= 0)
+            return '';
+
+        $fileHandle = fopen($this->path, 'r');
+
+        if ($fileHandle) {
+            $data = fread($fileHandle, $size);
+            fclose($fileHandle);
+            return $data;
         }
 
         return -1;

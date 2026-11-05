@@ -90,7 +90,9 @@ class AdminPage extends PageBase implements PageInterface
         if(!SessionManager::IsLogged() || !$_SESSION['bitboard_user']->HasPermission(Permissions::ADMIN_PANEL_ACCESS))
             UrlManager::Redirect($this->serverPath);
 
-        $option = isset($this->forumData->actionParameters[1]) ? $this->forumData->actionParameters[1] : 0;
+        $option = isset($this->forumData->actionParameters[1]) && is_string($this->forumData->actionParameters[1])
+            ? $this->forumData->actionParameters[1]
+            : '';
 
         if ($option === 'ranks' && !SessionManager::HasPermission(Permissions::MANAGING_ROLES))
             UrlManager::Redirect($this->AdminUrl());

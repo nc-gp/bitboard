@@ -499,5 +499,6 @@ Before calling a release "stable":
 - [ ] Registration, login, logout, thread creation, replies, and moderation work end-to-end.
 - [ ] Automated tests pass on PHP 8.0, 8.1, 8.2, and 8.3 with MySQL and MariaDB.
 - [ ] Fresh install and upgrade migration both verified on Linux and Windows.
-- [ ] No PHP warnings/notices with `error_reporting(E_ALL)`.
+- [x] No PHP warnings/notices with `error_reporting(E_ALL)` across public pages, admin pages,
+  key POST flows, and the installer/upgrade checks on PHP 8.2.
 - [ ] README and installation guide match the shipped behavior.

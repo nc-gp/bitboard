@@ -114,7 +114,7 @@ class Step_3 extends StepBase implements StepInterface
 			$InstallDatabase->SelectDatabase($config['name']);
 
 			$InstallDatabase->Query('CREATE TABLE IF NOT EXISTS bit_settings (
-				settings_key VARCHAR(32) NOT NULL PRIMARY KEY,
+				settings_key VARCHAR(32) NOT NULL DEFAULT \'core\' PRIMARY KEY,
 				forum_name VARCHAR(64) NOT NULL,
 				forum_description VARCHAR(256) NOT NULL,
 				forum_online TINYINT(1) NOT NULL,
@@ -123,7 +123,7 @@ class Step_3 extends StepBase implements StepInterface
 				forum_locale VARCHAR(8) NOT NULL DEFAULT \'en\',
 				forum_timezone VARCHAR(64) NOT NULL DEFAULT \'UTC\',
 				forum_force_login TINYINT(1) NOT NULL,
-				forum_credits TINYINT(1) NOT NULL,
+				forum_credits TINYINT(1) NOT NULL DEFAULT 1,
 				avatar_uploads TINYINT(1) NOT NULL DEFAULT 1,
 				avatar_max_size INT(6) NOT NULL DEFAULT 2048,
 				avatar_formats VARCHAR(64) NOT NULL DEFAULT \'jpg,png,webp,gif\',

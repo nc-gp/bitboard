@@ -24,11 +24,19 @@ class RelativeTime
         $now = new DateTime();
         $ago = new DateTime($datetime);
         $diff = $now->diff($ago);
-    
-        $diff->w = floor($diff->d / 7);
-        $diff->d -= $diff->w * 7;
-    
+
+        // DateInterval is not meant to be extended with ad-hoc properties
+        // (deprecated in PHP 8.2), so derive weeks and days separately.
         $string = array(
+            'y' => $diff->y,
+            'm' => $diff->m,
+            'w' => intdiv($diff->d, 7),
+            'd' => $diff->d % 7,
+            'h' => $diff->h,
+            'i' => $diff->i,
+            's' => $diff->s,
+        );
+        $labels = array(
             'y' => 'time.year',
             'm' => 'time.month',
             'w' => 'time.week',
@@ -38,9 +46,9 @@ class RelativeTime
             's' => 'time.second',
         );
         foreach ($string as $k => &$v) {
-            if ($diff->$k) {
-                $count = (int) $diff->$k;
-                $v = $count . ' ' . Translator::Choice($v, $count);
+            if ($v) {
+                $count = (int) $v;
+                $v = $count . ' ' . Translator::Choice($labels[$k], $count);
             } else {
                 unset($string[$k]);
             }
