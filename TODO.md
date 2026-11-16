@@ -183,7 +183,7 @@ Items marked **good first issue** are small and self-contained.
 - [x] **Fix `/index` duplicating output** (also listed under P0); a routing test is still pending.
 - [x] **Remove leftover template placeholders.** Removed the unused `{top_stats}` slot and
   its styles from the index page. Latest-thread/post stats can return through the future
-  plugin/event system.
+  mod/event system.
 - [x] **Reduce query counts.**
   - `ThreadPage` joins post authors and ranks directly and fetches thread/post totals once
     per user on the page.
@@ -320,7 +320,7 @@ Items marked **good first issue** are small and self-contained.
 - [x] Move threads between forums and subforums from the moderation actions.
 - [x] Report queue with statuses, notes, and `VIEWING_REPORTS`. Users can report threads or
   replies; staff get a filtered queue with resolve/dismiss actions and resolution notes.
-- [ ] Merge and split threads (deferred; candidate for a future moderation plugin).
+- [ ] Merge and split threads (deferred; candidate for a future moderation mod).
 - [x] Admin category management: list, create, edit, delete, and manual ordering.
 - [x] Admin forum and subforum management: create, edit, delete, category assignment,
   manual ordering, and locked toggles. Forums cannot be deleted while they still contain
@@ -365,10 +365,14 @@ Items marked **good first issue** are small and self-contained.
   `/sitemap.xml` lists public content, and `/feed.xml` provides an Atom feed of recent
   threads.
 
-### Integrations and plugins
+### Integrations and mods
 
-- [ ] Webhooks or an event/hook system for plugins. Optional features such as polls should
-  live here rather than in the core.
+- [x] Implement the mod manager: discovery, install/create, enable/disable, delete, action
+  hooks, named theme variables, and mod template rendering.
+- [x] Add mod infrastructure: public routes under `/mod/<slug>/`, public assets, manifest-driven
+  settings storage with an admin form, and versioned schema migrations.
+- [ ] Build the live AJAX chat index mod for registered members.
+- [ ] Add the external login-provider API and a Discord provider mod.
 - [ ] Web push/email notification channel.
 
 ### Themes and UX

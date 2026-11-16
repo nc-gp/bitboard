@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Classes;
 
+use App\Classes\Mods\ModManager;
 use Error;
 
 class Template
@@ -100,6 +101,18 @@ class Template
         $content = str_replace('{direction}', self::Escape(Translator::Direction()), $content);
         $content = preg_replace_callback('/\{t:([a-zA-Z0-9_.\-]+)\}/', static function (array $match): string {
             return self::Escape(Translator::Get($match[1]));
+        }, $content) ?? $content;
+
+        // Mods expose named values as {mod:<slug>.<name>}. The output is
+        // trusted HTML, so themes and mods must escape user-provided data.
+        $templateName = $this->name;
+        $content = preg_replace_callback('/\{mod:([a-z0-9][a-z0-9_-]*\.[a-z][a-z0-9_]*)\}/', static function (array $match) use ($templateName): string {
+            $value = ModManager::ResolveThemeVariable($match[1], [
+                'template' => $templateName,
+                'theme' => self::GetTheme(),
+            ]);
+
+            return $value === null ? $match[0] : $value;
         }, $content) ?? $content;
 
         $this->template = '<!-- start: ' . $this->name . ' -->';

@@ -9,10 +9,17 @@
 !/app/storage/logs/.gitkeep
 /app/storage/backups/*
 !/app/storage/backups/.gitkeep
+/app/storage/mods.json
+/app/storage/mods/*
+!/app/storage/mods/.gitkeep
 /install-preview.php
 /dumps/*
 /assets/images/avatars/*
 !/assets/images/avatars/.gitkeep
+
+# Installed mods are deployment-specific. Bundled mods can be unignored explicitly.
+/app/mods/*
+!/app/mods/.gitkeep
 
 # Custom themes are installed locally; only the bundled default theme ships with BitBoard.
 /themes/*

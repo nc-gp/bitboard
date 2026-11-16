@@ -1,0 +1,28 @@
+<article class="admin-themes">
+    <header class="admin-section-header">
+        <span class="admin-section-icon"><i class="ti ti-plug" aria-hidden="true"></i></span>
+        <div>
+            <h2>{t:admin.nav.mods}</h2>
+            <p>{t:admin.pages.mods_desc}</p>
+        </div>
+    </header>
+
+    <p class="admin-mod-warning">
+        <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+        {t:admin.pages.mod_warning}
+    </p>
+
+    <section class="admin-theme-install">
+        <h3>{t:admin.pages.install_mod_heading}</h3>
+        {install_form}
+    </section>
+
+    <section class="admin-theme-install">
+        <h3>{t:admin.pages.create_mod_heading}</h3>
+        {create_form}
+    </section>
+
+    <div class="admin-themes-grid">
+        {mods}
+    </div>
+</article>

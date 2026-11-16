@@ -1,0 +1,571 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Forum\Controllers;
+
+use FilesystemIterator;
+use PharData;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use Throwable;
+
+use App\Classes\Mods\ModManager;
+use App\Classes\Slug;
+
+/**
+ * Admin-side mod installation, creation, and deletion.
+ */
+class ModController
+{
+    private const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+    private const MAX_EXTRACTED_BYTES = 30 * 1024 * 1024;
+    private const MAX_FILES = 2000;
+
+    private const ALLOWED_EXTENSIONS = [
+        'php', 'json', 'md', 'txt', 'html', 'css', 'js', 'webp', 'png', 'jpg', 'jpeg',
+        'gif', 'svg', 'ico', 'woff', 'woff2', 'ttf', 'otf', 'map',
+    ];
+
+    /**
+     * @return array{ok: bool, message: string}
+     */
+    public static function Enable(string $slug): array
+    {
+        return ModManager::SetEnabled($slug, true);
+    }
+
+    /**
+     * @return array{ok: bool, message: string}
+     */
+    public static function Disable(string $slug): array
+    {
+        return ModManager::SetEnabled($slug, false);
+    }
+
+    /**
+     * @return array{ok: bool, message: string}
+     */
+    public static function Delete(string $slug): array
+    {
+        if (!ModManager::Exists($slug))
+            return ['ok' => false, 'message' => 'Mod not found.'];
+
+        if (ModManager::IsEnabled($slug))
+            return ['ok' => false, 'message' => 'Disable the mod before deleting it.'];
+
+        $root = realpath(ModManager::Directory());
+        $target = realpath(ModManager::ModDirectory($slug));
+
+        if ($root === false || $target === false || dirname($target) !== $root)
+            return ['ok' => false, 'message' => 'Invalid mod path.'];
+
+        try
+        {
+            self::RemoveDirectory($target);
+            ModManager::DeleteData($slug);
+        }
+        catch (Throwable $e)
+        {
+            error_log('BitBoard mod delete failed: ' . $e->getMessage());
+            return ['ok' => false, 'message' => 'Unable to delete the mod.'];
+        }
+
+        return ['ok' => true, 'message' => 'Mod deleted.'];
+    }
+
+    /**
+     * Read declared settings merged with their defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public static function Settings(string $slug): array
+    {
+        $inspection = ModManager::Inspect($slug);
+
+        if (!$inspection['valid'])
+            return [];
+
+        $saved = ModManager::Settings($slug);
+        $values = [];
+
+        foreach ($inspection['settings'] as $field)
+        {
+            $key = (string) $field['key'];
+            $values[$key] = array_key_exists($key, $saved) ? $saved[$key] : $field['default'];
+        }
+
+        return $values;
+    }
+
+    /**
+     * Validate and save settings declared in the mod manifest.
+     *
+     * @param array<string, mixed> $input
+     * @return array{ok: bool, message: string}
+     */
+    public static function SaveSettings(string $slug, array $input): array
+    {
+        $inspection = ModManager::Inspect($slug);
+
+        if (!$inspection['valid'])
+            return ['ok' => false, 'message' => 'Unable to save settings: ' . $inspection['error']];
+
+        if ($inspection['settings'] === [])
+            return ['ok' => false, 'message' => 'This mod does not declare any settings.'];
+
+        $current = ModManager::Settings($slug);
+        $values = [];
+
+        foreach ($inspection['settings'] as $field)
+        {
+            $key = (string) $field['key'];
+            $type = (string) $field['type'];
+            $label = (string) $field['label'];
+
+            if ($type === 'checkbox')
+            {
+                $value = $input[$key] ?? null;
+                $values[$key] = is_scalar($value)
+                    && !in_array((string) $value, ['', '0'], true);
+                continue;
+            }
+
+            $raw = isset($input[$key]) && is_scalar($input[$key]) ? (string) $input[$key] : '';
+
+            if ($type === 'password')
+            {
+                $values[$key] = $raw === ''
+                    ? ($current[$key] ?? $field['default'])
+                    : $raw;
+                continue;
+            }
+
+            if ($type === 'number')
+            {
+                if ($raw === '')
+                {
+                    $values[$key] = $field['default'];
+                    continue;
+                }
+
+                if (!is_numeric($raw))
+                    return ['ok' => false, 'message' => 'Invalid number for "' . $label . '".'];
+
+                $values[$key] = str_contains($raw, '.') ? (float) $raw : (int) $raw;
+                continue;
+            }
+
+            if ($type === 'select')
+            {
+                $values[$key] = isset($field['options'][$raw]) ? $raw : $field['default'];
+                continue;
+            }
+
+            if ($type === 'textarea')
+            {
+                $values[$key] = $raw;
+                continue;
+            }
+
+            $raw = trim($raw);
+
+            if ($type === 'url' && $raw !== '' && filter_var($raw, FILTER_VALIDATE_URL) === false)
+                return ['ok' => false, 'message' => 'Invalid URL for "' . $label . '".'];
+
+            if ($type === 'email' && $raw !== '' && filter_var($raw, FILTER_VALIDATE_EMAIL) === false)
+                return ['ok' => false, 'message' => 'Invalid email address for "' . $label . '".'];
+
+            $values[$key] = $raw;
+        }
+
+        try
+        {
+            ModManager::SaveSettings($slug, $values);
+        }
+        catch (Throwable $e)
+        {
+            error_log('BitBoard mod settings save failed: ' . $e->getMessage());
+
+            return ['ok' => false, 'message' => 'Unable to save mod settings.'];
+        }
+
+        return ['ok' => true, 'message' => 'Mod settings saved.'];
+    }
+
+    /**
+     * @return array{ok: bool, message: string, slug?: string}
+     */
+    public static function Create(string $name, string $slug, string $description = '', string $author = ''): array
+    {
+        $name = trim($name);
+        $description = trim($description);
+        $author = trim($author);
+
+        if ($name === '' || mb_strlen($name) > 64)
+            return ['ok' => false, 'message' => 'Mod name must be between 1 and 64 characters.'];
+
+        if (mb_strlen($description) > 256)
+            return ['ok' => false, 'message' => 'Mod description must be 256 characters or fewer.'];
+
+        $slug = self::SlugFromName($slug !== '' ? $slug : $name);
+
+        if (!ModManager::IsValidSlug($slug))
+            return ['ok' => false, 'message' => 'Mod folder must use lowercase letters, numbers, hyphens, or underscores.'];
+
+        if (ModManager::Exists($slug))
+            return ['ok' => false, 'message' => 'A mod with that folder name already exists.'];
+
+        if (!self::IsWritableDirectory(ModManager::Directory()))
+            return ['ok' => false, 'message' => 'The mods directory is not writable.'];
+
+        $destination = ModManager::ModDirectory($slug);
+
+        try
+        {
+            if (!mkdir($destination, 0777, true))
+                throw new \RuntimeException('Unable to create the mod directory.');
+
+            $manifest = [
+                'name' => $name,
+                'slug' => $slug,
+                'description' => $description,
+                'version' => '1.0.0',
+                'author' => $author,
+                'contact' => '',
+                'api' => ModManager::API_VERSION,
+                'requires' => [
+                    'core' => ModManager::CORE_VERSION,
+                    'php' => '8.0',
+                ],
+            ];
+
+            self::WriteFile($destination . '/mod.json', json_encode(
+                $manifest,
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+            ) . "\n");
+
+            self::WriteFile($destination . '/Mod.php', self::SkeletonEntry());
+            self::WriteFile($destination . '/README.md', '# ' . $name . "\n\n" . ($description !== '' ? $description : 'A BitBoard mod.') . "\n");
+        }
+        catch (Throwable $e)
+        {
+            self::RemoveDirectory($destination);
+            error_log('BitBoard mod create failed: ' . $e->getMessage());
+
+            return ['ok' => false, 'message' => 'Unable to create the mod.'];
+        }
+
+        $inspection = ModManager::Inspect($slug);
+
+        if (!$inspection['valid'])
+        {
+            self::RemoveDirectory($destination);
+            return ['ok' => false, 'message' => 'Created mod is incomplete: ' . $inspection['error']];
+        }
+
+        return ['ok' => true, 'message' => 'Mod "' . $name . '" created.', 'slug' => $slug];
+    }
+
+    /**
+     * @return array{ok: bool, message: string}
+     */
+    public static function Install(array $file): array
+    {
+        if (!class_exists(PharData::class))
+            return ['ok' => false, 'message' => 'ZIP support is not available on this server.'];
+
+        $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+
+        if ($error === UPLOAD_ERR_NO_FILE)
+            return ['ok' => false, 'message' => 'Choose a mod ZIP file to install.'];
+
+        if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE)
+            return ['ok' => false, 'message' => 'The mod ZIP is too large for this server.'];
+
+        if ($error !== UPLOAD_ERR_OK)
+            return ['ok' => false, 'message' => 'The upload failed. Please try again.'];
+
+        if ((int) ($file['size'] ?? 0) > self::MAX_UPLOAD_BYTES)
+            return ['ok' => false, 'message' => 'The mod ZIP must be 10 MB or smaller.'];
+
+        if (!is_uploaded_file((string) ($file['tmp_name'] ?? '')))
+            return ['ok' => false, 'message' => 'Invalid upload.'];
+
+        if (strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION)) !== 'zip')
+            return ['ok' => false, 'message' => 'Only .zip mod archives are supported.'];
+
+        $temporary = tempnam(sys_get_temp_dir(), 'bb-mod-');
+
+        if ($temporary === false)
+            return ['ok' => false, 'message' => 'Unable to prepare the upload.'];
+
+        $archivePath = $temporary . '.zip';
+
+        if (!move_uploaded_file((string) $file['tmp_name'], $archivePath))
+        {
+            @unlink($temporary);
+            return ['ok' => false, 'message' => 'Unable to store the upload.'];
+        }
+
+        @unlink($temporary);
+        $result = self::InstallFromArchive($archivePath);
+        @unlink($archivePath);
+
+        return $result;
+    }
+
+    /**
+     * Install from a local ZIP path. Exposed for verification.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public static function InstallFromArchive(string $archivePath): array
+    {
+        if (!self::IsWritableDirectory(ModManager::Directory()))
+            return ['ok' => false, 'message' => 'The mods directory is not writable.'];
+
+        try
+        {
+            $archive = new PharData($archivePath);
+        }
+        catch (Throwable $e)
+        {
+            return ['ok' => false, 'message' => 'The archive could not be opened.'];
+        }
+
+        $prefix = 'phar://' . str_replace('\\', '/', (string) realpath($archivePath)) . '/';
+        $files = [];
+        $total = 0;
+
+        try
+        {
+            $iterator = new RecursiveIteratorIterator($archive, RecursiveIteratorIterator::LEAVES_ONLY);
+
+            foreach ($iterator as $file)
+            {
+                $path = str_replace('\\', '/', $file->getPathname());
+
+                if (!str_starts_with($path, $prefix))
+                    continue;
+
+                $name = substr($path, strlen($prefix));
+
+                if ($name === '' || str_ends_with($name, '/'))
+                    continue;
+
+                if (!self::IsSafeRelativePath($name))
+                    return ['ok' => false, 'message' => 'The archive contains an unsafe path or file type.'];
+
+                $total += (int) $file->getSize();
+
+                if ($total > self::MAX_EXTRACTED_BYTES || count($files) >= self::MAX_FILES)
+                    return ['ok' => false, 'message' => 'The mod archive is too large.'];
+
+                $files[$name] = $file->getPathname();
+            }
+        }
+        catch (Throwable $e)
+        {
+            return ['ok' => false, 'message' => 'The archive could not be read.'];
+        }
+
+        $manifest = null;
+        $top = '';
+
+        if (isset($files['mod.json']))
+            $manifest = 'mod.json';
+        else
+        {
+            $candidates = [];
+
+            foreach (array_keys($files) as $name)
+            {
+                if (preg_match('#^([^/]+)/mod\.json$#', $name, $match) === 1)
+                    $candidates[] = $match[1];
+            }
+
+            if (count($candidates) === 1)
+            {
+                $top = $candidates[0];
+                $manifest = $top . '/mod.json';
+            }
+        }
+
+        if ($manifest === null)
+            return ['ok' => false, 'message' => 'The ZIP must contain mod.json at its root or inside one top-level folder.'];
+
+        $slug = $top !== '' ? strtolower($top) : '';
+
+        if ($slug === '')
+        {
+            $raw = (string) @file_get_contents($prefix . $manifest);
+            $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw) ?? $raw;
+            $metadata = json_decode($raw, true);
+            $slug = self::SlugFromName(is_array($metadata) && isset($metadata['name']) && is_string($metadata['name'])
+                ? $metadata['name']
+                : pathinfo($archivePath, PATHINFO_FILENAME));
+        }
+
+        if (!ModManager::IsValidSlug($slug))
+            return ['ok' => false, 'message' => 'The mod folder name must use lowercase letters, numbers, hyphens, or underscores.'];
+
+        if (ModManager::Exists($slug))
+            return ['ok' => false, 'message' => 'A mod with that folder name already exists.'];
+
+        $destination = ModManager::ModDirectory($slug);
+
+        if (!mkdir($destination, 0777, true))
+            return ['ok' => false, 'message' => 'Unable to create the mod directory.'];
+
+        foreach ($files as $name => $source)
+        {
+            if ($top !== '' && !str_starts_with($name, $top . '/'))
+                continue;
+
+            $relative = $top !== '' ? substr($name, strlen($top) + 1) : $name;
+
+            if ($relative === '' || !self::IsSafeRelativePath($relative))
+            {
+                self::RemoveDirectory($destination);
+                return ['ok' => false, 'message' => 'The archive contains an unsafe path or file type.'];
+            }
+
+            $target = $destination . '/' . $relative;
+
+            if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0777, true))
+            {
+                self::RemoveDirectory($destination);
+                return ['ok' => false, 'message' => 'Unable to create the mod files.'];
+            }
+
+            $contents = @file_get_contents($source);
+
+            if ($contents === false)
+            {
+                self::RemoveDirectory($destination);
+                return ['ok' => false, 'message' => 'Unable to write the mod files.'];
+            }
+
+            if (in_array(strtolower(pathinfo($relative, PATHINFO_EXTENSION)), ['php', 'json', 'html', 'css', 'js', 'md', 'txt', 'svg'], true))
+                $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents) ?? $contents;
+
+            if (@file_put_contents($target, $contents) === false)
+            {
+                self::RemoveDirectory($destination);
+                return ['ok' => false, 'message' => 'Unable to write the mod files.'];
+            }
+        }
+
+        $inspection = ModManager::Inspect($slug);
+
+        if (!$inspection['valid'])
+        {
+            self::RemoveDirectory($destination);
+            return ['ok' => false, 'message' => 'Installed mod is incomplete: ' . $inspection['error']];
+        }
+
+        return ['ok' => true, 'message' => 'Installed "' . $inspection['name'] . '".'];
+    }
+
+    private static function IsSafeRelativePath(string $path): bool
+    {
+        if ($path === '' || strlen($path) > 255 || str_contains($path, "\0") || str_contains($path, '\\') || str_starts_with($path, '/'))
+            return false;
+
+        foreach (explode('/', $path) as $segment)
+        {
+            if ($segment === '' || $segment === '.' || $segment === '..' || str_starts_with($segment, '.'))
+                return false;
+
+            if (preg_match('/^[A-Za-z0-9._ -]+$/', $segment) !== 1)
+                return false;
+
+            if (preg_match('/\.(?:phtml|phar|cgi|pl|py|sh|asp|aspx|jsp|ini|htaccess|user\.ini)$/i', $segment) === 1)
+                return false;
+        }
+
+        return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), self::ALLOWED_EXTENSIONS, true);
+    }
+
+    private static function WriteFile(string $path, string $contents): void
+    {
+        if (@file_put_contents($path, $contents) === false)
+            throw new \RuntimeException('Unable to write ' . basename($path) . '.');
+    }
+
+    private static function SkeletonEntry(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use App\Classes\Database;
+use App\Classes\Mods\ModContext;
+
+return static function (ModContext $mod): void {
+    // Register hooks here. For example:
+    // $mod->on('post.created', static function (array $event): void {
+    //     // React to a new reply.
+    // });
+
+    // Expose a value to themes as {mod:<slug>.<name>}. String values are
+    // trusted HTML; callables are resolved when a template is rendered.
+    // $mod->variable('widget', static function (array $context): string {
+    //     return $mod->render('widget');
+    // });
+
+    // Public routes live under /mod/<slug>/. Return an array for JSON.
+    // $mod->route('ping', static function (array $context): array {
+    //     return ['ok' => true];
+    // });
+
+    // Run versioned schema migrations once per version.
+    // $mod->migration(1, static function (Database $db): void {
+    //     $db->Query('CREATE TABLE IF NOT EXISTS bit_mod_example_items (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY)');
+    // });
+};
+
+?>
+PHP;
+    }
+
+    private static function RemoveDirectory(string $directory): void
+    {
+        if (!is_dir($directory))
+            return;
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+
+        foreach ($iterator as $item)
+        {
+            if ($item->isDir())
+                @rmdir($item->getPathname());
+            else
+                @unlink($item->getPathname());
+        }
+
+        @rmdir($directory);
+    }
+
+    private static function IsWritableDirectory(string $directory): bool
+    {
+        if (!is_dir($directory))
+            @mkdir($directory, 0775, true);
+
+        return is_dir($directory) && is_writable($directory);
+    }
+
+    private static function SlugFromName(string $name): string
+    {
+        $slug = Slug::FromTitle($name, 64);
+
+        return $slug === 'thread' ? 'mod' : $slug;
+    }
+}
+
+?>

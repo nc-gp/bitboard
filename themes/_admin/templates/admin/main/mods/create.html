@@ -1,0 +1,28 @@
+<form class="admin-theme-install-form" method="post" action="{admin_url}/mods/create">
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+
+    <label class="admin-theme-file">
+        <span class="admin-theme-file-label">{t:admin.pages.mod_name}</span>
+        <input type="text" name="mod_name" maxlength="64" required placeholder="My Mod">
+    </label>
+
+    <label class="admin-theme-file">
+        <span class="admin-theme-file-label">{t:admin.pages.folder_slug}</span>
+        <input type="text" name="mod_slug" maxlength="64" placeholder="my-mod (optional)">
+    </label>
+
+    <label class="admin-theme-file">
+        <span class="admin-theme-file-label">{t:admin.pages.mod_author}</span>
+        <input type="text" name="mod_author" maxlength="64" placeholder="Your name">
+    </label>
+
+    <label class="admin-theme-file">
+        <span class="admin-theme-file-label">{t:admin.pages.mod_description}</span>
+        <input type="text" name="mod_desc" maxlength="256" placeholder="A short description">
+    </label>
+
+    <button type="submit">{t:admin.pages.create_mod}</button>
+</form>
+<p class="admin-field-hint">
+    {t:admin.pages.mod_create_hint}
+</p>

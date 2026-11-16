@@ -11,6 +11,7 @@ use App\Classes\ForbiddenException;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
+use App\Classes\Mods\ModManager;
 use App\Classes\RelativeTime;
 use App\Classes\Request;
 use App\Classes\Router;
@@ -136,6 +137,12 @@ class ReportsPage extends PageBase implements PageInterface
                 $decision,
                 $note
             );
+
+            ModManager::Dispatch('report.resolved', [
+                'report_id' => $reportID,
+                'resolver_id' => SessionManager::UserId(),
+                'status' => $decision,
+            ]);
 
             AuditController::Log(
                 $this->database,

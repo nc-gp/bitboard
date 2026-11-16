@@ -1001,6 +1001,73 @@ a.admin-stat:hover {
     }
 }
 
+.admin-mod-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: 1px solid rgba(240, 140, 0, 0.35);
+    border-radius: var(--border-radius);
+    background: rgba(240, 140, 0, 0.1);
+    color: var(--muted-text);
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.admin-mod-warning i {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: #f08c00;
+    font-size: 1.1rem;
+}
+
+.admin-mod-settings.admin-theme-install-form {
+    width: 100%;
+    margin-top: 12px;
+    padding-top: 14px !important;
+    border-top: 1px solid var(--opposite-x2);
+}
+
+.admin-mod-settings h4 {
+    width: 100%;
+    margin: 0 0 4px;
+    font-size: 0.9rem;
+}
+
+.admin-mod-settings .admin-theme-file {
+    flex: 1 1 220px;
+}
+
+.admin-mod-settings .admin-theme-file input,
+.admin-mod-settings .admin-theme-file select,
+.admin-mod-settings .admin-theme-file textarea {
+    width: 100%;
+    max-width: 340px;
+}
+
+.admin-mod-checkbox {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+}
+
+.admin-mod-checkbox input {
+    margin: 0;
+}
+
+.admin-mod-checkbox-label {
+    font-weight: 600;
+}
+
+.admin-mod-checkbox .admin-field-hint {
+    flex-basis: 100%;
+    margin: 0;
+}
+
 .admin-theme-install {
     margin-bottom: 18px;
     padding: 16px;

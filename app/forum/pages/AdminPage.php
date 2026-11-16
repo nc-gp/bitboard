@@ -9,6 +9,7 @@ use App\Classes\AdminPath;
 use App\Classes\PageBase;
 use App\Classes\Database;
 use App\Classes\Permissions;
+use App\Classes\Mods\ModManager;
 use App\Classes\RelativeTime;
 use App\Classes\Request;
 use App\Classes\SessionManager;
@@ -27,6 +28,7 @@ use App\Forum\Controllers\BanController;
 use App\Forum\Controllers\CategoryController;
 use App\Forum\Controllers\ForumController;
 use App\Forum\Controllers\MailController;
+use App\Forum\Controllers\ModController;
 use App\Forum\Controllers\RankController;
 use App\Forum\Controllers\RegistrationController;
 use App\Forum\Controllers\SubForumController;
@@ -112,8 +114,14 @@ class AdminPage extends PageBase implements PageInterface
         if ($option === 'themes' && !SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
             UrlManager::Redirect($this->AdminUrl());
 
+        if ($option === 'mods' && !SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
+            UrlManager::Redirect($this->AdminUrl());
+
         if ($option === 'themes')
             $this->HandleThemeRequest();
+
+        if ($option === 'mods')
+            $this->HandleModRequest();
 
         try
         {
@@ -222,6 +230,11 @@ class AdminPage extends PageBase implements PageInterface
             case 'themes':
             {
                 $content = $this->BuildThemes();
+                break;
+            }
+            case 'mods':
+            {
+                $content = $this->BuildMods();
                 break;
             }
             default:
@@ -2423,6 +2436,254 @@ class AdminPage extends PageBase implements PageInterface
         );
     }
 
+    private function HandleModRequest(): void
+    {
+        $parameters = $this->forumData->actionParameters;
+        $action = isset($parameters[2]) && is_string($parameters[2]) ? $parameters[2] : '';
+
+        if ($action === '')
+            return;
+
+        $slug = isset($parameters[3]) && is_string($parameters[3]) ? $parameters[3] : '';
+
+        if (!in_array($action, ['install', 'create', 'enable', 'disable', 'delete', 'settings'], true))
+        {
+            $this->ThemeFlash(Translator::Get('admin.errors.unknown_mod_action'), false);
+            UrlManager::Redirect($this->AdminUrl('mods'));
+        }
+
+        if (!Request::IsPost())
+            UrlManager::Redirect($this->AdminUrl('mods'));
+
+        if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
+        {
+            $this->ThemeFlash(Translator::Get('admin.errors.invalid_request'), false);
+            UrlManager::Redirect($this->AdminUrl('mods'));
+        }
+
+        if ($action === 'install')
+        {
+            $file = isset($_FILES['mod_zip']) && is_array($_FILES['mod_zip']) ? $_FILES['mod_zip'] : [];
+            $result = ModController::Install($file);
+        }
+        elseif ($action === 'create')
+        {
+            $result = ModController::Create(
+                Request::Post('mod_name'),
+                Request::Post('mod_slug'),
+                Request::Post('mod_desc'),
+                Request::Post('mod_author')
+            );
+        }
+        elseif ($action === 'settings')
+            $result = ModController::SaveSettings($slug, Request::PostArray('settings'));
+        elseif ($action === 'enable')
+            $result = ModController::Enable($slug);
+        elseif ($action === 'disable')
+            $result = ModController::Disable($slug);
+        else
+            $result = ModController::Delete($slug);
+
+        $this->ThemeFlash($result['message'], $result['ok']);
+        UrlManager::Redirect($this->AdminUrl('mods'));
+    }
+
+    private function BuildMods(): string
+    {
+        $cards = '';
+
+        foreach (ModManager::ListMods() as $mod)
+            $cards .= $this->BuildModCard($mod);
+
+        if ($cards === '')
+            $cards = '<p class="admin-category-empty">' . htmlspecialchars(Translator::Get('admin.pages.no_mods'), ENT_QUOTES, 'UTF-8') . '</p>';
+
+        $content = new Template('admin/main', 'mods');
+        $content->AddEntry('{mods}', $cards);
+        $content->AddEntry('{install_form}', $this->BuildModInstallForm());
+        $content->AddEntry('{create_form}', $this->BuildModCreateForm());
+        $content->Replace();
+
+        return $content->template;
+    }
+
+    private function BuildModInstallForm(): string
+    {
+        $form = new Template('admin/main/mods', 'install');
+        $form->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+        $form->Replace();
+
+        return $form->template;
+    }
+
+    private function BuildModCreateForm(): string
+    {
+        $form = new Template('admin/main/mods', 'create');
+        $form->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+        $form->Replace();
+
+        return $form->template;
+    }
+
+    private function BuildModCard(array $mod): string
+    {
+        $actions = '';
+
+        if ($mod['valid'])
+        {
+            $form = new Template('admin/main/mods', $mod['enabled'] ? 'disable_form' : 'enable_form');
+            $form->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+            $form->AddEscapedEntry('{url}', $this->AdminUrl('mods/' . ($mod['enabled'] ? 'disable' : 'enable') . '/' . $mod['slug']));
+            $form->Replace();
+            $actions .= $form->template;
+        }
+
+        if (!$mod['enabled'])
+        {
+            $delete = new Template('admin/main/mods', 'delete_form');
+            $delete->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+            $delete->AddEscapedEntry('{url}', $this->AdminUrl('mods/delete/' . $mod['slug']));
+            $delete->AddEscapedEntry('{confirm}', Translator::Get('admin.mods.delete_confirm', ['name' => $mod['name']]));
+            $delete->Replace();
+            $actions .= $delete->template;
+        }
+
+        $badges = '';
+
+        if ($mod['enabled'])
+            $badges .= $this->BuildBadge('admin-theme-badge is-active', Translator::Get('admin.mods.enabled'));
+
+        if (!$mod['valid'])
+            $badges .= $this->BuildBadge('admin-theme-badge is-invalid', Translator::Get('admin.themes.invalid'));
+
+        $meta = array_filter([$mod['version'], $mod['author']]);
+
+        $card = new Template('admin/main/mods', 'mod');
+        $card->AddEscapedEntry('{name}', $mod['name']);
+        $card->AddEscapedEntry('{desc}', $mod['desc'] !== '' ? $mod['desc'] : Translator::Get('admin.mods.no_description'));
+        $card->AddEscapedEntry('{meta}', count($meta) > 0 ? implode(' · ', $meta) : Translator::Get('admin.mods.mod'));
+        $card->AddEscapedEntry('{enabled_class}', $mod['enabled'] ? ' is-active' : '');
+        $card->AddEntry('{badges}', $badges);
+        $card->AddEntry('{error}', $mod['error'] !== ''
+            ? '<p class="admin-theme-error">' . Template::Escape($mod['error']) . '</p>'
+            : ($mod['last_error'] !== '' ? '<p class="admin-theme-error">' . Template::Escape($mod['last_error']) . '</p>' : ''));
+        $card->AddEntry('{actions}', $actions);
+        $card->AddEntry('{settings}', $this->BuildModSettings($mod));
+        $card->Replace();
+
+        return $card->template;
+    }
+
+    private function BuildModSettings(array $mod): string
+    {
+        if (!$mod['valid'] || empty($mod['settings']))
+            return '';
+
+        $values = ModController::Settings($mod['slug']);
+        $fields = '';
+
+        foreach ($mod['settings'] as $field)
+        {
+            $key = (string) $field['key'];
+            $fields .= $this->BuildModSettingField(
+                $mod['slug'],
+                $field,
+                $values[$key] ?? $field['default']
+            );
+        }
+
+        $form = new Template('admin/main/mods', 'settings');
+        $form->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+        $form->AddEscapedEntry('{url}', $this->AdminUrl('mods/settings/' . $mod['slug']));
+        $form->AddEntry('{fields}', $fields);
+        $form->Replace();
+
+        return $form->template;
+    }
+
+    private function BuildModSettingField(string $slug, array $field, mixed $value): string
+    {
+        $key = (string) $field['key'];
+        $id = 'mod-setting-' . $slug . '-' . $key;
+        $name = 'settings[' . $key . ']';
+        $type = (string) $field['type'];
+        $label = (string) $field['label'];
+        $hint = (string) ($field['hint'] ?? '');
+
+        if ($type === 'checkbox')
+        {
+            $template = new Template('admin/main/mods', 'settings_checkbox');
+            $template->AddEscapedEntry('{id}', $id);
+            $template->AddEscapedEntry('{name}', $name);
+            $template->AddEscapedEntry('{label}', $label);
+            $template->AddEscapedEntry('{hint}', $hint);
+            $template->AddEntry('{checked}', $value ? ' checked' : '');
+            $template->Replace();
+
+            return $template->template;
+        }
+
+        if ($type === 'select')
+        {
+            $options = '';
+
+            foreach (($field['options'] ?? []) as $optionValue => $optionLabel)
+            {
+                $option = new Template('admin/main/mods', 'settings_option');
+                $option->AddEscapedEntry('{value}', $optionValue);
+                $option->AddEscapedEntry('{label}', $optionLabel);
+                $option->AddEntry('{selected}', (string) $value === (string) $optionValue ? ' selected' : '');
+                $option->Replace();
+                $options .= $option->template;
+            }
+
+            $template = new Template('admin/main/mods', 'settings_select');
+            $template->AddEscapedEntry('{id}', $id);
+            $template->AddEscapedEntry('{name}', $name);
+            $template->AddEscapedEntry('{label}', $label);
+            $template->AddEscapedEntry('{hint}', $hint);
+            $template->AddEntry('{options}', $options);
+            $template->Replace();
+
+            return $template->template;
+        }
+
+        if ($type === 'textarea')
+        {
+            $template = new Template('admin/main/mods', 'settings_textarea');
+            $template->AddEscapedEntry('{id}', $id);
+            $template->AddEscapedEntry('{name}', $name);
+            $template->AddEscapedEntry('{label}', $label);
+            $template->AddEscapedEntry('{hint}', $hint);
+            $template->AddEntry('{value}', Template::Escape($value));
+            $template->Replace();
+
+            return $template->template;
+        }
+
+        $inputType = in_array($type, ['password', 'url', 'email', 'number'], true) ? $type : 'text';
+        $displayValue = $type === 'password' ? '' : (string) $value;
+        $placeholder = $type === 'password' ? Translator::Get('admin.mods.keep_secret') : '';
+        $step = $inputType === 'number' ? ' step="any"' : '';
+
+        if ($hint !== '' && $placeholder !== '')
+            $hint = $hint . ' ' . $placeholder;
+        elseif ($placeholder !== '')
+            $hint = $placeholder;
+
+        $template = new Template('admin/main/mods', 'settings_field');
+        $template->AddEscapedEntry('{id}', $id);
+        $template->AddEscapedEntry('{name}', $name);
+        $template->AddEscapedEntry('{label}', $label);
+        $template->AddEscapedEntry('{type}', $inputType);
+        $template->AddEscapedEntry('{value}', $displayValue);
+        $template->AddEscapedEntry('{hint}', $hint);
+        $template->AddEntry('{step}', $step);
+        $template->Replace();
+
+        return $template->template;
+    }
+
     private function BuildThemes(): string
     {
         $cards = '';
@@ -2680,6 +2941,7 @@ class AdminPage extends PageBase implements PageInterface
             'home' => [Translator::Get('admin.nav.dashboard'), 'ti-home', ''],
             'settings' => [Translator::Get('admin.nav.settings'), 'ti-settings', 'settings'],
             'themes' => [Translator::Get('admin.nav.themes'), 'ti-palette', 'themes'],
+            'mods' => [Translator::Get('admin.nav.mods'), 'ti-plug', 'mods'],
             'categories' => [Translator::Get('admin.nav.categories'), 'ti-category', 'categories'],
             'forums' => [Translator::Get('admin.nav.forums'), 'ti-messages', 'forums'],
             'prefixes' => [Translator::Get('admin.nav.prefixes'), 'ti-tag', 'prefixes'],
@@ -2700,6 +2962,9 @@ class AdminPage extends PageBase implements PageInterface
 
         if (!SessionManager::HasPermission(Permissions::VIEWING_AUDIT_LOG))
             unset($sections['audit']);
+
+        if (!SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
+            unset($sections['mods']);
 
         $option = isset($this->forumData->actionParameters[1]) && is_string($this->forumData->actionParameters[1])
             ? $this->forumData->actionParameters[1]

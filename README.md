@@ -234,6 +234,20 @@ themes, or create a new theme by copying the default theme. Installation accepts
 files are accepted; PHP and server configuration files are rejected. The default and active themes
 cannot be deleted.
 
+## Mods
+
+Trusted mods live under `app/mods/<slug>/` and are managed from **Admin → Mods**. New
+mods start disabled, and disabled mods are never loaded. Administrators can install a ZIP,
+create a starter skeleton, enable or disable a mod, and delete disabled mods.
+
+Mods can register action hooks, expose named theme variables such as `{mod:chat.widget}`, serve
+public routes and assets under `/mod/<slug>/`, declare admin-editable settings, run versioned
+schema migrations, and render their own templates under `app/mods/<slug>/templates/`.
+
+See [docs/MODS.md](docs/MODS.md) for the manifest format, lifecycle, hook API, routes, assets,
+settings, migrations, template rendering, admin actions, and security model. Mods execute trusted
+PHP with full application access; only enable code you have reviewed.
+
 ## Project Structure
 
 ```text
@@ -253,7 +267,7 @@ app/storage/              Private attachments, mail logs, backups, and applicati
 themes/default/           Templates, styles, and images for the default theme
 themes/_admin/            Reserved admin-panel shell, templates, and styles
 tools/bitboard.php        CLI health check, backup, and restore commands
-docs/                     Theme and template documentation
+docs/                     Mod, theme, and template documentation
 ```
 
 ## Operations

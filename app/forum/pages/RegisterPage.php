@@ -10,6 +10,7 @@ use App\Classes\Database;
 use App\Classes\EmailUtils;
 use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
+use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
@@ -141,6 +142,12 @@ class RegisterPage extends PageBase implements PageInterface
             $account = AccountController::GetAccountByLogin($this->database, $username);
             if (empty($account))
                 throw new Exception('The new account could not be loaded.');
+
+            ModManager::Dispatch('user.registered', [
+                'user_id' => (int) $account['id'],
+                'username' => (string) $account['username'],
+                'email' => (string) $account['email'],
+            ]);
 
             $sent = MailController::SendActivation($this->database, $this->forumData, $account);
 

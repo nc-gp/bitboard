@@ -9,6 +9,7 @@ use Throwable;
 
 use App\Classes\Database;
 use App\Classes\Permissions;
+use App\Classes\Mods\ModManager;
 use App\Classes\SessionManager;
 
 /**
@@ -129,6 +130,11 @@ class ContentController
         {
             error_log('BitBoard thread attachment cleanup failed: ' . $e->getMessage());
         }
+
+        ModManager::Dispatch('thread.deleted', [
+            'thread_id' => $threadID,
+            'user_id' => SessionManager::UserId(),
+        ]);
     }
 
     /**
@@ -161,6 +167,11 @@ class ContentController
         {
             error_log('BitBoard post attachment cleanup failed: ' . $e->getMessage());
         }
+
+        ModManager::Dispatch('post.deleted', [
+            'post_id' => $postID,
+            'user_id' => SessionManager::UserId(),
+        ]);
     }
 
     public static function GetThreadHistory(Database $db, int $threadID, int $limit = 20): array

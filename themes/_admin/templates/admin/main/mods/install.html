@@ -1,0 +1,13 @@
+<form class="admin-theme-install-form" method="post" action="{admin_url}/mods/install" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+
+    <label class="admin-theme-file">
+        <span class="admin-theme-file-label">{t:admin.pages.mod_zip}</span>
+        <input type="file" name="mod_zip" accept=".zip,application/zip" required>
+    </label>
+
+    <button type="submit">{t:admin.pages.install_mod}</button>
+</form>
+<p class="admin-field-hint">
+    {t:admin.pages.mod_install_hint}
+</p>

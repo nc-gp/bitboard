@@ -30,26 +30,30 @@ theme.
 
 Global placeholders:
 
-- `{server_url}` â€” application base URL
-- `{theme_url}` â€” active theme asset URL
-- `{admin_url}` â€” configured admin panel URL
-- `{locale}` â€” current locale code
-- `{direction}` â€” `ltr` or `rtl`
-- `{csrf_token}` â€” session CSRF token
-- `{t:key}` â€” translated string from `app/locales/`
-- `{head}` / `{header}` / `{footer}` / `{scripts}` â€” shared page regions
+- `{server_url}` — application base URL
+- `{theme_url}` — active theme asset URL
+- `{admin_url}` — configured admin panel URL
+- `{locale}` — current locale code
+- `{direction}` — `ltr` or `rtl`
+- `{csrf_token}` — session CSRF token
+- `{t:key}` — translated string from `app/locales/`
+- `{mod:<slug>.<name>}` — value exposed by an enabled mod
+- `{head}` / `{header}` / `{footer}` / `{scripts}` — shared page regions
 
 Page and widget templates use additional placeholders such as `{content}`, `{threads}`,
 `{pagination}`, `{avatar}`, `{username}`, and `{error}`. Placeholders that do not apply to the
 current state are usually empty. Values are escaped by default when inserted through
 `AddEscapedEntry()`; HTML fragments use `AddEntry()` intentionally.
 
+Mod variables are namespaced by the mod folder slug, for example `{mod:chat.widget}`. Their output
+is trusted mod HTML, and unknown placeholders are left untouched. See
+[docs/MODS.md](MODS.md) for the mod-side API.
+
 ## Template variable reference
 
-Generated from the bundled default theme. Translation placeholders (`{t:...}`), `{locale}`,
-`{direction}`, and shared URL variables are omitted here.
+Generated from the bundled default theme. Translation placeholders (`{t:...}`), `{mod:...}`,
+`{locale}`, `{direction}`, and shared URL variables are omitted here.
 
-| Template | Variables |
 | Template | Variables |
 | --- | --- |
 | `403/403.html` | `{state}` |

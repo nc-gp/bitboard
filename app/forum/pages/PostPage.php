@@ -11,6 +11,7 @@ use App\Classes\HtmlSanitizer;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
+use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
@@ -379,6 +380,16 @@ class PostPage extends PageBase implements PageInterface
 
                 $threadUrl = UrlManager::ThreadUrl($newThreadID, Slug::FromTitle($this->titleValue), 1);
 
+                ModManager::Dispatch('thread.created', [
+                    'thread_id' => $newThreadID,
+                    'user_id' => $userId,
+                    'forum_id' => $this->forumID,
+                    'subforum_id' => $this->subforumID,
+                    'title' => $this->titleValue,
+                    'content' => $html,
+                    'url' => $threadUrl,
+                ]);
+
                 ForumSubscriptionController::NotifyNewThread(
                     $this->database,
                     $this->forumID,
@@ -410,6 +421,18 @@ class PostPage extends PageBase implements PageInterface
 
             if ($newPostID <= 0)
                 throw new Exception('The new post ID could not be determined.');
+
+            ModManager::Dispatch('post.created', [
+                'post_id' => $newPostID,
+                'thread_id' => $this->threadID,
+                'user_id' => $userId,
+                'content' => $html,
+                'url' => UrlManager::ThreadUrl(
+                    $this->threadID,
+                    Slug::FromTitle((string) ($this->thread['thread_title'] ?? '')),
+                    $this->returnPage
+                ),
+            ]);
 
             if (count($uploads) > 0)
             {

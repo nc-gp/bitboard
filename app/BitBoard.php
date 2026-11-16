@@ -6,6 +6,7 @@ use App\Classes\Database;
 use App\Classes\ErrorPage;
 use App\Classes\Log;
 use App\Classes\PageFactory;
+use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\File;
 use App\Classes\UrlManager;
@@ -60,6 +61,7 @@ class BitBoard
 
         $this->InitLocale();
         $this->InitTimezone();
+        ModManager::Boot($this->database);
 
         $this->Do();
         $this->database->Close();
@@ -110,13 +112,21 @@ class BitBoard
         $segments = Request::Segments();
         $firstParameter = Request::Segment(0);
 
+        // Mod assets must stay reachable on the login, offline, and banned
+        // pages. Route handlers themselves enforce their own access rules.
+        $isModAssetRoute = $firstParameter === 'mod'
+            && isset($segments[1], $segments[2])
+            && is_string($segments[1])
+            && ModManager::IsValidSlug($segments[1])
+            && $segments[2] === 'assets';
+
         if(!$this->IsOnline())
         {
             $canBypassOffline = SessionManager::IsStaff()
                 || SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED);
             $publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true);
 
-            if((count($segments) > 1 || empty($segments)) && !$canBypassOffline && !$publicAuthRoute)
+            if((count($segments) > 1 || empty($segments)) && !$canBypassOffline && !$publicAuthRoute && !$isModAssetRoute)
                 UrlManager::Redirect(UrlManager::GetPath() . 'offline');
         }
 
@@ -137,7 +147,7 @@ class BitBoard
             $activeBan = BanController::GetActiveForUser($this->database, (int) $_SESSION['bitboard_user']->id);
             $isBanned = !empty($activeBan) || !SessionManager::HasPermission(Permissions::VIEWING_FORUM);
 
-            if($isBanned && $firstParameter !== 'banned' && $firstParameter !== 'logout')
+            if($isBanned && !$isModAssetRoute && $firstParameter !== 'banned' && $firstParameter !== 'logout')
                 UrlManager::Redirect(UrlManager::GetPath() . 'banned');
 
             // Remember where the member is browsing for the "who is viewing" lists.
@@ -158,7 +168,7 @@ class BitBoard
 
         if($this->data->forum_force_login && !SessionManager::IsLogged())
         {
-            if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true))
+            if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true) && !$isModAssetRoute)
                 UrlManager::Redirect(UrlManager::GetPath() . 'login');
         }
 

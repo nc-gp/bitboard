@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Classes;
 
+use App\Classes\Mods\ModManager;
 use App\Forum\Pages\_403Page;
 use App\Forum\Pages\_404Page;
 
@@ -14,6 +15,26 @@ class PageFactory
      */
     public static function CreatePage(string $pageName, Database $database, object $data): object
     {
+        if ($pageName === 'mod')
+        {
+            try
+            {
+                // Routes are registered only by enabled mods during boot.
+                if (ModManager::DispatchPage($database, $data))
+                    return new \stdClass();
+            }
+            catch (ForbiddenException $e)
+            {
+                return self::RenderErrorPage(new _403Page($database, $data));
+            }
+            catch (PageNotFoundException $e)
+            {
+                return self::RenderErrorPage(new _404Page($database, $data));
+            }
+
+            return self::RenderErrorPage(new _404Page($database, $data));
+        }
+
         $className = 'App\Forum\Pages\\' . ucfirst($pageName) . 'Page';
 
         if (class_exists($className))

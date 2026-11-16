@@ -10,6 +10,7 @@ use App\Classes\Database;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
+use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
@@ -177,7 +178,7 @@ class ReportPage extends PageBase implements PageInterface
 
         try
         {
-            ReportController::Create(
+            $reportID = ReportController::Create(
                 $this->database,
                 $userID,
                 $this->threadID,
@@ -185,6 +186,13 @@ class ReportPage extends PageBase implements PageInterface
                 $this->reason,
                 $this->details
             );
+
+            ModManager::Dispatch('report.created', [
+                'report_id' => $reportID,
+                'reporter_id' => $userID,
+                'post_id' => $postID,
+                'reason' => $this->reason,
+            ]);
 
             $this->success = true;
         }
