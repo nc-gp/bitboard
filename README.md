@@ -241,6 +241,9 @@ mods start disabled, and disabled mods are never loaded. Administrators can inst
 create a starter skeleton, upgrade a disabled mod, enable or disable a mod, and delete disabled
 mods.
 
+The bundled `app/mods/chat/` is a first-party example: a live AJAX chat for signed-in members with
+its own moderation page. Enable it from **Admin → Mods**.
+
 Mods can register action hooks and display filters, expose named theme variables such as
 `{mod:chat.widget}`, serve public routes and assets under `/mod/<slug>/`, protect routes with
 auth/permission/CSRF options, register their own admin pages and sidebar entries, declare
@@ -318,7 +321,7 @@ JavaScript reads a generated `window.BB_I18N` object emitted with the footer scr
 The full backlog lives in [TODO.md](TODO.md). Next up:
 
 - Thread merge/split and optional two-factor authentication.
-- First-party mods (live chat, Discord login).
+- Discord login and remaining first-party mods.
 - Remaining translation coverage, RTL support, and an expanded test suite.
 
 ## Contributing

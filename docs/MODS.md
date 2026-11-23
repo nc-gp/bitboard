@@ -2,12 +2,12 @@
 
 > **Status: v1 runtime implemented.** The mod manager supports action hooks, display filters,
 > named theme variables, templates, public routes, public assets, mod settings, schema migrations,
-> mod-owned admin pages and navigation, and the admin lifecycle. First-party mods and login
-> providers are next.
+> mod-owned admin pages and navigation, and the admin lifecycle. The first-party chat mod ships in
+> `app/mods/chat/`; login providers are next.
 
 The first-party mod roadmap is:
 
-1. Live AJAX chat on the index page for registered members.
+1. Live AJAX chat on the index page for registered members (implemented in `app/mods/chat/`).
 2. External login providers such as Discord, with an authentication extension API.
 
 ## Goals
@@ -229,6 +229,7 @@ Core filters available in API version 1:
 | `header.user_menu` | Signed-in account menu HTML | none |
 | `footer.content` | Footer HTML | none |
 | `footer.scripts` | Footer script HTML | none |
+| `index.content` | Index page slot after the forum list | none |
 
 Display filters run after core sanitization. They can add trusted markup but must not insert
 untrusted user data without escaping it. Filters that mutate stored content are not provided.

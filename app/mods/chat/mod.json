@@ -1,0 +1,57 @@
+{
+    "name": "Live Chat",
+    "slug": "chat",
+    "description": "A live AJAX chat for registered members with an admin moderation page.",
+    "version": "1.0.0",
+    "author": "BitBoard",
+    "contact": "https://github.com/nc-gp/bitboard",
+    "api": 1,
+    "requires": {
+        "core": "1.0.0",
+        "php": "8.0"
+    },
+    "settings": [
+        {
+            "key": "enabled",
+            "label": "Enable chat",
+            "type": "checkbox",
+            "default": true,
+            "hint": "Show the chat on the index page for signed-in members."
+        },
+        {
+            "key": "refresh_interval",
+            "label": "Refresh interval",
+            "type": "number",
+            "default": 10,
+            "hint": "Seconds between message polls. Clamped to 5–60."
+        },
+        {
+            "key": "max_length",
+            "label": "Maximum message length",
+            "type": "number",
+            "default": 500,
+            "hint": "Maximum characters in one message. Clamped to 1–1000."
+        },
+        {
+            "key": "message_limit",
+            "label": "Messages to load",
+            "type": "number",
+            "default": 30,
+            "hint": "Number of recent messages shown. Clamped to 5–100."
+        },
+        {
+            "key": "flood_seconds",
+            "label": "Flood interval",
+            "type": "number",
+            "default": 2,
+            "hint": "Minimum seconds between messages from one member. Clamped to 0–60."
+        },
+        {
+            "key": "keep_messages",
+            "label": "Messages to keep",
+            "type": "number",
+            "default": 500,
+            "hint": "Older messages are pruned after posting. Clamped to 50–5000."
+        }
+    ]
+}

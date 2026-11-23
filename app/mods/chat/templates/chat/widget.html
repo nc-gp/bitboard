@@ -1,0 +1,34 @@
+<section class="bb-chat" data-bb-chat
+    data-messages-url="{messages_url}"
+    data-post-url="{post_url}"
+    data-delete-url="{delete_url}"
+    data-login-url="{login_url}"
+    data-csrf="{csrf_token}"
+    data-refresh="{refresh_interval}"
+    data-max-length="{max_length}"
+    data-empty-message="{empty_message}"
+    data-too-long="{too_long}"
+    data-error="{error}"
+    data-network-error="{network_error}"
+    data-delete-label="{t:chat.delete}"
+    data-delete-confirm="{delete_confirm}"
+    data-delete-failed="{delete_failed}">
+    <link rel="stylesheet" href="{asset_css}">
+    <header class="bb-chat-header">
+        <h2>{title}</h2>
+        <span class="bb-chat-count" data-bb-chat-count>{count}</span>
+    </header>
+    <div class="bb-chat-list" data-bb-chat-list>
+        {messages}
+        <p class="bb-chat-empty" data-bb-chat-empty{empty_hidden}>{empty}</p>
+    </div>
+    <form class="bb-chat-form" data-bb-chat-form>
+        <label class="bb-chat-label" for="bb-chat-input">{placeholder}</label>
+        <div class="bb-chat-row">
+            <input id="bb-chat-input" class="bb-chat-input" type="text" name="message" maxlength="{max_length}" autocomplete="off" required>
+            <button class="bb-chat-send" type="submit">{send}</button>
+        </div>
+        <p class="bb-chat-feedback" data-bb-chat-feedback role="status" aria-live="polite"></p>
+    </form>
+    <script src="{asset_js}" defer></script>
+</section>

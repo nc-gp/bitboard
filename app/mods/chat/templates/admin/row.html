@@ -1,0 +1,12 @@
+<div class="bb-chat-admin-row">
+    <div class="bb-chat-admin-meta">
+        <strong>{username}</strong>
+        <time>{time}</time>
+    </div>
+    <p class="bb-chat-admin-text">{message}</p>
+    <form method="post" action="{delete_url}" data-confirm="{t:chat.delete_confirm}">
+        <input type="hidden" name="csrf_token" value="{csrf_token}">
+        <input type="hidden" name="message_id" value="{id}">
+        <button type="submit" class="danger-button">{t:chat.delete}</button>
+    </form>
+</div>

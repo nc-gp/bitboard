@@ -1,0 +1,14 @@
+<article class="bb-chat-message" data-message-id="{id}" data-user-id="{user_id}">
+    <img class="bb-chat-avatar" src="{avatar}" alt="{username}" loading="lazy">
+    <div class="bb-chat-body">
+        <div class="bb-chat-meta">
+            <strong class="bb-chat-name">{username}</strong>
+            <span class="bb-chat-rank">{rank}</span>
+            <time class="bb-chat-time">{time}</time>
+        </div>
+        <p class="bb-chat-text">{message}</p>
+    </div>
+    <button type="button" class="bb-chat-delete" data-bb-chat-delete="{id}"{delete_hidden} aria-label="{t:chat.delete}" data-tooltip-position="top">
+        <i class="ti ti-trash" aria-hidden="true"></i>
+    </button>
+</article>

@@ -21,6 +21,8 @@
 # Installed mods are deployment-specific. Bundled mods can be unignored explicitly.
 /app/mods/*
 !/app/mods/.gitkeep
+!/app/mods/chat/
+!/app/mods/chat/**
 
 # Custom themes are installed locally; only the bundled default theme ships with BitBoard.
 /themes/*

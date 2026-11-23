@@ -14,6 +14,7 @@ use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
 
 use App\Interfaces\PageInterface;
 
@@ -275,6 +276,7 @@ class IndexPage extends PageBase implements PageInterface
         $this->template->AddEntry('{categories}', $this->cats);
         $this->template->AddEntry('{online}', $onlineTemplate->template);
         $this->template->AddEntry('{stats}', $statsTemplate->template);
+        $this->template->AddEntry('{index_after}', (string) ModManager::ApplyFilter('index.content', ''));
 
         parent::RenderPage('index');
     }
