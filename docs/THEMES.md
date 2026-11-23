@@ -97,7 +97,7 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `index/forum/forum.html` | `{forum_description}`, `{forum_icon}`, `{forum_id}`, `{forum_lastpost}`, `{forum_posts}`, `{forum_threads}`, `{forum_title}`, `{subforums}` |
 | `index/forum/forum_lastpost.html` | `{avatar}`, `{post_date}`, `{thread_title}`, `{thread_url}`, `{user_id}`, `{username}` |
 | `index/forum/subforum.html` | `{subforum_id}`, `{subforum_title}` |
-| `index/index.html` | `{categories}`, `{index_after}`, `{online}`, `{stats}` |
+| `index/index.html` | `{categories}`, `{index_top}`, `{online}`, `{stats}` |
 | `index/online.html` | `{online_count}`, `{online_users}` |
 | `index/online_user.html` | `{avatar}`, `{id}`, `{username}` |
 | `index/stats.html` | `{lastRegistered}`, `{totalPosts}`, `{totalThreads}`, `{totalUsers}` |

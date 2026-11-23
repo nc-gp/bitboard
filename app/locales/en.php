@@ -39,6 +39,9 @@ return [
         'admin_nav' => 'Chat',
         'admin_empty' => 'No chat messages.',
         'audit_deleted' => 'Deleted chat message #{id}.',
+        'guest_register' => 'Register',
+        'guest_suffix' => 'to use the chat.',
+        'guest_login' => 'Log in',
     ],
     'header' => [
         'primary' => 'Primary',

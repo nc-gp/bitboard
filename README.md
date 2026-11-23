@@ -241,8 +241,8 @@ mods start disabled, and disabled mods are never loaded. Administrators can inst
 create a starter skeleton, upgrade a disabled mod, enable or disable a mod, and delete disabled
 mods.
 
-The bundled `app/mods/chat/` is a first-party example: a live AJAX chat for signed-in members with
-its own moderation page. Enable it from **Admin → Mods**.
+The bundled `app/mods/chat/` is a first-party example: a live AJAX chat above the forum list for
+signed-in members with its own moderation page. Enable it from **Admin → Mods**.
 
 Mods can register action hooks and display filters, expose named theme variables such as
 `{mod:chat.widget}`, serve public routes and assets under `/mod/<slug>/`, protect routes with

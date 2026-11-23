@@ -4,7 +4,8 @@ A first-party BitBoard chat mod.
 
 ## Features
 
-- Live AJAX chat for signed-in members on the index page.
+- Live AJAX chat for signed-in members on the index page, above the forum list.
+- Guests see a register/login prompt instead of the chat form.
 - Recent messages with avatars, ranks, and relative timestamps.
 - Members can delete their own messages; staff can delete any message.
 - Configurable refresh interval, message length, loaded message count, flood interval, and
@@ -19,8 +20,8 @@ A first-party BitBoard chat mod.
 2. Open **Admin → Mods**, enable **Live Chat**, and save settings.
 3. The chat appears on the index page for signed-in members.
 
-The default theme uses the `index.content` filter, so no theme changes are required. Themes can
-also place `{mod:chat.widget}` directly.
+The default theme uses the `index.top` filter, so no theme changes are required. Themes can
+also place `{mod:chat.widget}` directly. The widget is rendered above the forum list.
 
 ## Endpoints
 

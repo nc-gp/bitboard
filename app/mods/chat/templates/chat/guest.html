@@ -1,0 +1,16 @@
+<section class="bb-chat bb-chat-guest">
+    <link rel="stylesheet" href="{asset_css}">
+    <header class="bb-chat-header">
+        <span class="bb-chat-icon"><i class="ti ti-message" aria-hidden="true"></i></span>
+        <h2 class="bb-chat-title">{title}</h2>
+        <span class="bb-chat-count">{count}</span>
+    </header>
+    <p class="bb-chat-guest-notice">
+        <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+        <span><a href="{register_url}">{register}</a> {suffix} <a href="{login_url}" class="bb-chat-guest-login-link">{login}</a></span>
+    </p>
+    <div class="bb-chat-list">
+        {messages}
+        <p class="bb-chat-empty"{empty_hidden}>{empty}</p>
+    </div>
+</section>

@@ -39,6 +39,9 @@ return [
         'admin_nav' => 'Czat',
         'admin_empty' => 'Brak wiadomości czatu.',
         'audit_deleted' => 'Usunięto wiadomość czatu #{id}.',
+        'guest_register' => 'Zarejestruj się',
+        'guest_suffix' => 'aby korzystać z chatu.',
+        'guest_login' => 'Zaloguj się',
     ],
     'header' => [
         'primary' => 'Główna',

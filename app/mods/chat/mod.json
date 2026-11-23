@@ -12,6 +12,13 @@
     },
     "settings": [
         {
+            "key": "title",
+            "label": "Chat heading",
+            "type": "text",
+            "default": "",
+            "hint": "Optional heading shown above the chat. Leave blank for the translated default."
+        },
+        {
             "key": "enabled",
             "label": "Enable chat",
             "type": "checkbox",

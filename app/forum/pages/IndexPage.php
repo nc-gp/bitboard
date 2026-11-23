@@ -276,7 +276,7 @@ class IndexPage extends PageBase implements PageInterface
         $this->template->AddEntry('{categories}', $this->cats);
         $this->template->AddEntry('{online}', $onlineTemplate->template);
         $this->template->AddEntry('{stats}', $statsTemplate->template);
-        $this->template->AddEntry('{index_after}', (string) ModManager::ApplyFilter('index.content', ''));
+        $this->template->AddEntry('{index_top}', (string) ModManager::ApplyFilter('index.top', ''));
 
         parent::RenderPage('index');
     }

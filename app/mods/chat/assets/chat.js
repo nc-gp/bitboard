@@ -81,13 +81,8 @@
         rank.className = 'bb-chat-rank';
         rank.textContent = text(message.rank);
 
-        var time = document.createElement('time');
-        time.className = 'bb-chat-time';
-        time.textContent = text(message.time);
-
         meta.appendChild(name);
         meta.appendChild(rank);
-        meta.appendChild(time);
 
         var textElement = document.createElement('p');
         textElement.className = 'bb-chat-text';
@@ -95,6 +90,10 @@
 
         body.appendChild(meta);
         body.appendChild(textElement);
+
+        var time = document.createElement('time');
+        time.className = 'bb-chat-time';
+        time.textContent = text(message.time);
 
         var button = document.createElement('button');
         button.type = 'button';
@@ -106,6 +105,7 @@
 
         article.appendChild(avatar);
         article.appendChild(body);
+        article.appendChild(time);
         article.appendChild(button);
 
         return article;

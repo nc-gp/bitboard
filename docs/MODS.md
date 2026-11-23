@@ -229,7 +229,7 @@ Core filters available in API version 1:
 | `header.user_menu` | Signed-in account menu HTML | none |
 | `footer.content` | Footer HTML | none |
 | `footer.scripts` | Footer script HTML | none |
-| `index.content` | Index page slot after the forum list | none |
+| `index.top` | Index page content above the forum list | none |
 
 Display filters run after core sanitization. They can add trusted markup but must not insert
 untrusted user data without escaping it. Filters that mutate stored content are not provided.

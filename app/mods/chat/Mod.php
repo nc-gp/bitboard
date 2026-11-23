@@ -74,18 +74,41 @@ return static function (ModContext $mod): void {
     };
 
     $widget = static function () use ($mod, $templates, $fetch, $settingInt, $messageHtml): string {
-        if (!(bool) $mod->setting('enabled', true) || !SessionManager::IsLogged())
+        if (!(bool) $mod->setting('enabled', true))
             return '';
 
         $limit = $settingInt('message_limit', 30, 5, 100);
         $rows = $fetch($limit);
         $messages = '';
+        $title = trim((string) $mod->setting('title', ''));
+
+        if ($title === '')
+            $title = Translator::Get('chat.title');
 
         foreach ($rows as $row)
             $messages .= $messageHtml($row);
 
+        if (!SessionManager::IsLogged())
+        {
+            $guest = new Template($templates, 'chat/guest', true);
+            $guest->AddEscapedEntry('{title}', $title);
+            $guest->AddEscapedEntry('{count}', count($rows));
+            $guest->AddEscapedEntry('{empty}', Translator::Get('chat.empty'));
+            $guest->AddEscapedEntry('{asset_css}', $mod->asset('chat.css'));
+            $guest->AddEscapedEntry('{register_url}', UrlManager::GetPath() . 'register');
+            $guest->AddEscapedEntry('{login_url}', UrlManager::GetPath() . 'login');
+            $guest->AddEscapedEntry('{register}', Translator::Get('chat.guest_register'));
+            $guest->AddEscapedEntry('{suffix}', Translator::Get('chat.guest_suffix'));
+            $guest->AddEscapedEntry('{login}', Translator::Get('chat.guest_login'));
+            $guest->AddEntry('{messages}', $messages);
+            $guest->AddEntry('{empty_hidden}', $messages === '' ? '' : ' hidden');
+            $guest->Replace();
+
+            return $guest->template;
+        }
+
         $view = new Template($templates, 'chat/widget', true);
-        $view->AddEscapedEntry('{title}', Translator::Get('chat.title'));
+        $view->AddEscapedEntry('{title}', $title);
         $view->AddEscapedEntry('{placeholder}', Translator::Get('chat.placeholder'));
         $view->AddEscapedEntry('{send}', Translator::Get('chat.send'));
         $view->AddEscapedEntry('{empty}', Translator::Get('chat.empty'));
@@ -306,7 +329,7 @@ return static function (ModContext $mod): void {
 
     $mod->variable('widget', $widget);
 
-    $mod->filter('index.content', static function (mixed $value) use ($widget): string {
+    $mod->filter('index.top', static function (mixed $value) use ($widget): string {
         return (string) $value . $widget();
     });
 };
