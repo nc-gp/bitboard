@@ -8,6 +8,7 @@ use App\Classes\PageBase;
 use App\Classes\SessionManager;
 use App\Classes\UrlManager;
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
 
 use App\Forum\Controllers\ViewingController;
 
@@ -26,6 +27,11 @@ class LogoutPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath);
 
         ViewingController::Clear($this->database, SessionManager::UserId());
+
+        ModManager::Dispatch('user.logout', [
+            'user_id' => SessionManager::UserId(),
+            'username' => (string) SessionManager::UserValue('username', ''),
+        ]);
 
         SessionManager::Delete();
         UrlManager::Redirect($this->serverPath);

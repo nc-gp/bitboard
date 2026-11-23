@@ -6,6 +6,8 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
+use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\SettingsController;
@@ -49,6 +51,18 @@ class Avatars
             'settings',
             0
         );
+
+        ModManager::Dispatch('settings.updated', [
+            'user_id' => SessionManager::UserId(),
+            'group' => 'avatars',
+            'settings' => [
+                'avatar_uploads' => $uploads,
+                'avatar_max_size' => $maxSize,
+                'avatar_formats' => $formats,
+                'avatar_max_width' => $maxWidth,
+                'avatar_max_height' => $maxHeight,
+            ],
+        ]);
 
         $this->message = Translator::Get('admin.api.avatar_updated');
     }

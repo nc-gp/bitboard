@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
 use App\Classes\RelativeTime;
 use App\Classes\Translator;
 use DateTime;
@@ -82,6 +83,8 @@ class BanController
         int $durationDays
     ): int
     {
+        $expiresAt = null;
+
         if ($durationDays > 0)
         {
             $expiresAt = date('Y-m-d H:i:s', strtotime('+' . $durationDays . ' days'));
@@ -101,11 +104,25 @@ class BanController
             );
         }
 
-        return (int) $db->LastInsertID();
+        $banID = (int) $db->LastInsertID();
+
+        ModManager::Dispatch('user.banned', [
+            'ban_id' => $banID,
+            'user_id' => $userID,
+            'issued_by' => $issuedBy,
+            'reason' => $reason,
+            'duration_days' => $durationDays,
+            'expires_at' => $expiresAt,
+        ]);
+
+        return $banID;
     }
 
     public static function Lift(Database $db, int $banID, int $liftedBy): void
     {
+        $ban = $db->Query('SELECT user_id FROM bit_user_bans WHERE id = ? LIMIT 1', $banID)->FetchArray();
+        $userID = (int) ($ban['user_id'] ?? 0);
+
         $db->Query('UPDATE bit_user_bans
             SET lifted_at = NOW(), lifted_by = ?
             WHERE id = ?
@@ -114,6 +131,15 @@ class BanController
             $liftedBy,
             $banID
         );
+
+        if ($userID <= 0 || $db->AffectedRows() < 1)
+            return;
+
+        ModManager::Dispatch('user.unbanned', [
+            'ban_id' => $banID,
+            'user_id' => $userID,
+            'lifted_by' => $liftedBy,
+        ]);
     }
 
     public static function LiftActiveForUser(Database $db, int $userID, int $liftedBy): bool

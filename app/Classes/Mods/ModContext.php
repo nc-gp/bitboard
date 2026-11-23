@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Classes\Mods;
 
+use App\Classes\AdminPath;
 use App\Classes\Database;
+use App\Classes\ForbiddenException;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\SessionManager;
+use App\Classes\UrlManager;
 
 /**
  * API surface handed to an enabled mod during boot.
@@ -28,9 +32,23 @@ final class ModContext
         ModManager::Listen($this->slug, $event, $callback, $priority);
     }
 
+    /**
+     * Register a filter. Callbacks receive the current value and a context
+     * array, and return the replacement value.
+     */
     public function filter(string $filter, callable $callback, int $priority = 10): void
     {
         ModManager::AddFilter($this->slug, $filter, $callback, $priority);
+    }
+
+    /**
+     * Apply every filter registered for a name.
+     *
+     * @param array<string, mixed> $context
+     */
+    public function applyFilter(string $filter, mixed $value, array $context = []): mixed
+    {
+        return ModManager::ApplyFilter($filter, $value, $context);
     }
 
     /**
@@ -50,10 +68,51 @@ final class ModContext
 
     /**
      * Register a public route at /mod/<slug>/<path>.
+     *
+     * Supported options: auth, permission, methods, json, and csrf. See
+     * docs/MODS.md for the full route option reference.
+     *
+     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool} $options
      */
-    public function route(string $path, callable $handler): void
+    public function route(string $path, callable $handler, array $options = []): void
     {
-        ModManager::AddRoute($this->slug, $path, $handler);
+        ModManager::AddRoute($this->slug, $path, $handler, $options);
+    }
+
+    /**
+     * Build a public URL for a mod route.
+     */
+    public function url(string $path = ''): string
+    {
+        return ModManager::RouteUrl($this->slug, $path);
+    }
+
+    /**
+     * Register an admin page under /<admin>/ext/<slug>/<path>.
+     *
+     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool} $options
+     */
+    public function adminPage(string $path, callable $handler, array $options = []): void
+    {
+        ModManager::AddAdminRoute($this->slug, $path, $handler, $options);
+    }
+
+    /**
+     * Register an admin sidebar item.
+     *
+     * @param array{permission?: int, position?: int} $options
+     */
+    public function adminNav(string $label, string $path = '', string $icon = 'ti-puzzle', array $options = []): void
+    {
+        ModManager::AddAdminNav($this->slug, $label, $path, $icon, $options);
+    }
+
+    /**
+     * Build an admin URL for a mod page.
+     */
+    public function adminUrl(string $path = ''): string
+    {
+        return ModManager::AdminRouteUrl($this->slug, $path, AdminPath::FromDatabase($this->database));
     }
 
     /**
@@ -123,7 +182,64 @@ final class ModContext
         return SessionManager::ValidateCsrfToken(Request::CsrfToken());
     }
 
+    public function requireLogin(): void
+    {
+        if (!SessionManager::IsLogged())
+            UrlManager::Redirect(UrlManager::GetPath() . 'login');
+    }
+
+    public function hasPermission(int $permission): bool
+    {
+        return SessionManager::HasPermission($permission);
+    }
+
     /**
+     * Require a signed-in member with the given permission flag.
+     *
+     * @throws ForbiddenException when the member lacks the permission.
+     */
+    public function requirePermission(int $permission): void
+    {
+        $this->requireLogin();
+
+        if (!SessionManager::HasPermission($permission))
+            throw new ForbiddenException();
+    }
+
+    public function method(): string
+    {
+        return Request::Method();
+    }
+
+    public function isPost(): bool
+    {
+        return Request::IsPost();
+    }
+
+    public function redirect(string $url): void
+    {
+        UrlManager::Redirect($url);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function json(array $data, int $status = 200): void
+    {
+        Response::Json($data, $status);
+    }
+
+    public function text(string $text, int $status = 200): void
+    {
+        Response::Text($text, $status);
+    }
+
+    /**
+     * Render a template from the mod's templates directory.
+     *
+     * Template names are lowercase paths without the .html extension, for
+     * example "chat/widget". Variables are escaped by default.
+     *
      * @param array<string, scalar|null> $variables
      */
     public function render(string $template, array $variables = []): string

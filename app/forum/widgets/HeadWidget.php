@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Forum\Widgets;
 
+use App\Classes\Mods\ModManager;
 use App\Classes\Template;
 
 /**
@@ -78,9 +79,9 @@ class HeadWidget
 
         $this->template = new Template('head', 'head');
         $this->template->AddEscapedEntry('{forum_name}', $forumName);
-        $this->template->AddEscapedEntry('{page_title}', $forumDesc);
-        $this->template->AddEntry('{meta}', implode("\n\t", $meta));
-        $this->template->AddEntry('{styles}', $stylesTemplate);
+        $this->template->AddEscapedEntry('{page_title}', (string) ModManager::ApplyFilter('head.title', $forumDesc));
+        $this->template->AddEntry('{meta}', (string) ModManager::ApplyFilter('head.meta', implode("\n\t", $meta)));
+        $this->template->AddEntry('{styles}', (string) ModManager::ApplyFilter('head.styles', $stylesTemplate));
         $this->template->Replace();
         $this->template = $this->template->template;
     }

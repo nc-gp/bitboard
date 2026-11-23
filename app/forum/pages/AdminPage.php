@@ -6,6 +6,7 @@ namespace App\Forum\Pages;
 
 use App\Classes\AvatarUtils;
 use App\Classes\AdminPath;
+use App\Classes\ForbiddenException;
 use App\Classes\PageBase;
 use App\Classes\Database;
 use App\Classes\Permissions;
@@ -96,6 +97,12 @@ class AdminPage extends PageBase implements PageInterface
             ? $this->forumData->actionParameters[1]
             : '';
 
+        if ($option === ModManager::ADMIN_NAMESPACE)
+        {
+            $this->HandleModAdminRequest();
+            return;
+        }
+
         if ($option === 'ranks' && !SessionManager::HasPermission(Permissions::MANAGING_ROLES))
             UrlManager::Redirect($this->AdminUrl());
 
@@ -114,7 +121,7 @@ class AdminPage extends PageBase implements PageInterface
         if ($option === 'themes' && !SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
             UrlManager::Redirect($this->AdminUrl());
 
-        if ($option === 'mods' && !SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
+        if ($option === 'mods' && !SessionManager::HasPermission(Permissions::MANAGING_MODS))
             UrlManager::Redirect($this->AdminUrl());
 
         if ($option === 'themes')
@@ -130,6 +137,63 @@ class AdminPage extends PageBase implements PageInterface
         catch (Throwable $e)
         {
             error_log('BitBoard admin page build failed: ' . $e->getMessage());
+            $this->content = State::Error(
+                Translator::Get('admin.errors.page_failed_title'),
+                Translator::Get('admin.errors.page_failed_message'),
+                'alert-triangle',
+                'admin-page-state'
+            );
+        }
+    }
+
+    /**
+     * Dispatch an admin page registered by a mod.
+     */
+    private function HandleModAdminRequest(): void
+    {
+        $parameters = is_array($this->forumData->actionParameters) ? $this->forumData->actionParameters : [];
+        $slug = isset($parameters[2]) && is_string($parameters[2]) ? $parameters[2] : '';
+        $segments = array_slice($parameters, 3);
+        $path = implode('/', array_map(
+            static fn (mixed $segment): string => is_string($segment) ? $segment : '',
+            $segments
+        ));
+
+        try
+        {
+            $content = ModManager::DispatchAdminRoute(
+                $slug,
+                $path,
+                $this->database,
+                $this->forumData,
+                $this->adminPath
+            );
+
+            if ($content === null)
+            {
+                $this->content = State::Error(
+                    Translator::Get('admin.errors.mod_page_not_found'),
+                    Translator::Get('admin.errors.mod_page_not_found_message'),
+                    'alert-triangle',
+                    'admin-page-state'
+                );
+                return;
+            }
+
+            $this->content = $content;
+        }
+        catch (ForbiddenException $e)
+        {
+            $this->content = State::Error(
+                Translator::Get('admin.errors.mod_page_forbidden'),
+                Translator::Get('admin.errors.mod_page_forbidden_message'),
+                'lock',
+                'admin-page-state'
+            );
+        }
+        catch (Throwable $e)
+        {
+            error_log('BitBoard mod admin page failed: ' . $e->getMessage());
             $this->content = State::Error(
                 Translator::Get('admin.errors.page_failed_title'),
                 Translator::Get('admin.errors.page_failed_message'),
@@ -2445,8 +2509,17 @@ class AdminPage extends PageBase implements PageInterface
             return;
 
         $slug = isset($parameters[3]) && is_string($parameters[3]) ? $parameters[3] : '';
+        $modName = $slug;
 
-        if (!in_array($action, ['install', 'create', 'enable', 'disable', 'delete', 'settings'], true))
+        if ($slug !== '')
+        {
+            $inspection = ModManager::Inspect($slug);
+
+            if (!empty($inspection['name']))
+                $modName = (string) $inspection['name'];
+        }
+
+        if (!in_array($action, ['install', 'create', 'upgrade', 'enable', 'disable', 'delete', 'settings'], true))
         {
             $this->ThemeFlash(Translator::Get('admin.errors.unknown_mod_action'), false);
             UrlManager::Redirect($this->AdminUrl('mods'));
@@ -2475,6 +2548,11 @@ class AdminPage extends PageBase implements PageInterface
                 Request::Post('mod_author')
             );
         }
+        elseif ($action === 'upgrade')
+        {
+            $file = isset($_FILES['mod_zip']) && is_array($_FILES['mod_zip']) ? $_FILES['mod_zip'] : [];
+            $result = ModController::Upgrade($slug, $file);
+        }
         elseif ($action === 'settings')
             $result = ModController::SaveSettings($slug, Request::PostArray('settings'));
         elseif ($action === 'enable')
@@ -2483,6 +2561,33 @@ class AdminPage extends PageBase implements PageInterface
             $result = ModController::Disable($slug);
         else
             $result = ModController::Delete($slug);
+
+        if ($result['ok'])
+        {
+            $auditName = $modName;
+
+            if (in_array($action, ['install', 'create', 'upgrade'], true))
+                $auditName = (string) ($result['name'] ?? $result['slug'] ?? Request::Post('mod_name'));
+
+            $audit = [
+                'install' => ['mod.install', 'audit_log.mod_installed'],
+                'create' => ['mod.create', 'audit_log.mod_created'],
+                'upgrade' => ['mod.upgrade', 'audit_log.mod_upgraded'],
+                'enable' => ['mod.enable', 'audit_log.mod_enabled'],
+                'disable' => ['mod.disable', 'audit_log.mod_disabled'],
+                'delete' => ['mod.delete', 'audit_log.mod_deleted'],
+                'settings' => ['mod.settings', 'audit_log.mod_settings_updated'],
+            ];
+
+            if (isset($audit[$action]))
+                AuditController::Log(
+                    $this->database,
+                    $audit[$action][0],
+                    Translator::Get($audit[$action][1], ['name' => $auditName !== '' ? $auditName : $slug]),
+                    'mod',
+                    0
+                );
+        }
 
         $this->ThemeFlash($result['message'], $result['ok']);
         UrlManager::Redirect($this->AdminUrl('mods'));
@@ -2540,6 +2645,12 @@ class AdminPage extends PageBase implements PageInterface
 
         if (!$mod['enabled'])
         {
+            $upgrade = new Template('admin/main/mods', 'upgrade');
+            $upgrade->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+            $upgrade->AddEscapedEntry('{url}', $this->AdminUrl('mods/upgrade/' . $mod['slug']));
+            $upgrade->Replace();
+            $actions .= $upgrade->template;
+
             $delete = new Template('admin/main/mods', 'delete_form');
             $delete->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
             $delete->AddEscapedEntry('{url}', $this->AdminUrl('mods/delete/' . $mod['slug']));
@@ -2963,13 +3074,13 @@ class AdminPage extends PageBase implements PageInterface
         if (!SessionManager::HasPermission(Permissions::VIEWING_AUDIT_LOG))
             unset($sections['audit']);
 
-        if (!SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
+        if (!SessionManager::HasPermission(Permissions::MANAGING_MODS))
             unset($sections['mods']);
 
         $option = isset($this->forumData->actionParameters[1]) && is_string($this->forumData->actionParameters[1])
             ? $this->forumData->actionParameters[1]
             : '';
-        $current = array_key_exists($option, $sections) ? $option : 'home';
+        $current = array_key_exists($option, $sections) ? $option : ($option === ModManager::ADMIN_NAMESPACE ? '' : 'home');
         $items = '';
 
         foreach ($sections as $key => [$label, $icon, $route])
@@ -2980,6 +3091,68 @@ class AdminPage extends PageBase implements PageInterface
             $item->AddEscapedEntry('{icon}', $icon);
             $item->AddEscapedEntry('{active_class}', $key === $current ? ' is-active' : '');
             $item->AddEntry('{aria_current}', $key === $current ? ' aria-current="page"' : '');
+            $item->Replace();
+            $items .= $item->template;
+        }
+
+        $parameters = is_array($this->forumData->actionParameters) ? $this->forumData->actionParameters : [];
+        $modSlug = $option === ModManager::ADMIN_NAMESPACE && isset($parameters[2]) && is_string($parameters[2]) ? $parameters[2] : '';
+        $modPath = $option === ModManager::ADMIN_NAMESPACE
+            ? implode('/', array_map(
+                static fn (mixed $segment): string => is_string($segment) ? $segment : '',
+                array_slice($parameters, 3)
+            ))
+            : '';
+
+        $modItems = [];
+
+        foreach (ModManager::AdminNavItems() as $modItem)
+        {
+            if ($modItem['permission'] > 0 && !SessionManager::HasPermission($modItem['permission']))
+                continue;
+
+            $modItems[] = $modItem;
+        }
+
+        $activeModIndex = -1;
+
+        if ($option === ModManager::ADMIN_NAMESPACE)
+        {
+            foreach ($modItems as $index => $modItem)
+            {
+                if ($modItem['slug'] === $modSlug && $modItem['path'] === $modPath)
+                {
+                    $activeModIndex = $index;
+                    break;
+                }
+            }
+
+            if ($activeModIndex < 0)
+            {
+                foreach ($modItems as $index => $modItem)
+                {
+                    if ($modItem['slug'] !== $modSlug)
+                        continue;
+
+                    if ($modItem['path'] === '' || str_starts_with($modPath, $modItem['path'] . '/'))
+                    {
+                        $activeModIndex = $index;
+                        break;
+                    }
+                }
+            }
+        }
+
+        foreach ($modItems as $index => $modItem)
+        {
+            $isActive = $index === $activeModIndex;
+
+            $item = new Template('admin', 'nav_item');
+            $item->AddEscapedEntry('{url}', ModManager::AdminRouteUrl($modItem['slug'], $modItem['path'], $this->adminPath));
+            $item->AddEscapedEntry('{label}', $modItem['label']);
+            $item->AddEscapedEntry('{icon}', $modItem['icon']);
+            $item->AddEscapedEntry('{active_class}', $isActive ? ' is-active' : '');
+            $item->AddEntry('{aria_current}', $isActive ? ' aria-current="page"' : '');
             $item->Replace();
             $items .= $item->template;
         }

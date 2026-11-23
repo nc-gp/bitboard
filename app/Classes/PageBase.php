@@ -6,6 +6,7 @@ namespace App\Classes;
 
 use App\Classes\UrlManager;
 use App\Classes\Template;
+use App\Classes\Mods\ModManager;
 
 use App\Forum\Widgets\StylesWidget;
 use App\Forum\Widgets\HeaderWidget;
@@ -125,6 +126,7 @@ class PageBase
 
         $globalJS = new Template('footer', 'end');
         $scripts = $i18nTemplate->template . $globalJS->template;
+        $scripts = (string) ModManager::ApplyFilter('footer.scripts', $scripts);
 
         // Expose the query count only when the optional debug flag is enabled.
         if (defined('BB_DEBUG') && BB_DEBUG)

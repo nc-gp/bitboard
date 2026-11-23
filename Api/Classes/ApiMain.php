@@ -10,6 +10,7 @@ use Api\Classes\ApiCodes;
 use App\Classes\Database;
 use App\Classes\Log;
 use App\Classes\Migrator;
+use App\Classes\Mods\ModManager;
 use App\Classes\Translator;
 
 class ApiMain
@@ -93,6 +94,9 @@ class ApiMain
             Migrator::Run($db);
 
             $this->InitTranslator($db);
+
+            // Keep mod hooks usable for API-originated actions such as settings updates.
+            ModManager::Boot($db);
 
             $api = new $className($db, $this->data);
             $api->Response();

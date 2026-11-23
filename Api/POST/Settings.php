@@ -6,6 +6,8 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
+use App\Classes\SessionManager;
 use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
@@ -69,6 +71,21 @@ class Settings
             'settings',
             0
         );
+
+        ModManager::Dispatch('settings.updated', [
+            'user_id' => SessionManager::UserId(),
+            'group' => 'general',
+            'settings' => [
+                'forum_name' => $forumName,
+                'forum_description' => $forumDesc,
+                'forum_online_msg' => $forumOnlineMsg,
+                'forum_online' => $forumOnline,
+                'forum_force_login' => $forumForceLogin,
+                'forum_credits' => $forumCredits,
+                'forum_locale' => $forumLocale,
+                'forum_timezone' => $forumTimezone,
+            ],
+        ]);
 
         $this->message = Translator::Get('admin.api.settings_updated');
     }

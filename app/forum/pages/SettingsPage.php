@@ -9,6 +9,7 @@ use Exception;
 use App\Classes\Database;
 use App\Classes\EmailUtils;
 use App\Classes\AvatarUtils;
+use App\Classes\Mods\ModManager;
 use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
 use App\Classes\Request;
@@ -250,6 +251,11 @@ class SettingsPage extends PageBase implements PageInterface
                 if (is_file($path))
                     @unlink($path);
             }
+
+            ModManager::Dispatch('user.deleted', [
+                'user_id' => $userId,
+                'username' => (string) SessionManager::UserValue('username', ''),
+            ]);
 
             SessionManager::Delete();
             SessionManager::Start();

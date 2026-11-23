@@ -6,6 +6,8 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
+use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\RegistrationController;
@@ -60,6 +62,20 @@ class Registration
             'settings',
             0
         );
+
+        ModManager::Dispatch('settings.updated', [
+            'user_id' => SessionManager::UserId(),
+            'group' => 'registration',
+            'settings' => [
+                'registration_terms' => $terms,
+                'registration_enabled' => $enabled,
+                'registration_closed_message' => $closedMessage,
+                'registration_min_delay' => $minimumDelay,
+                'registration_ip_limit' => $ipLimit,
+                'registration_email_mode' => $emailMode,
+                'registration_email_domains' => $domains,
+            ],
+        ]);
 
         $this->message = Translator::Get('admin.api.registration_updated');
     }

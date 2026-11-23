@@ -6,6 +6,8 @@ use Api\Classes\ApiResponse;
 use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
+use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Forum\Controllers\AttachmentController;
 use App\Forum\Controllers\AuditController;
@@ -48,6 +50,17 @@ class Attachments
             'settings',
             0
         );
+
+        ModManager::Dispatch('settings.updated', [
+            'user_id' => SessionManager::UserId(),
+            'group' => 'attachments',
+            'settings' => [
+                'attachment_uploads' => $enabled,
+                'attachment_max_size' => $maxSize,
+                'attachment_max_files' => $maxFiles,
+                'attachment_formats' => $formats,
+            ],
+        ]);
 
         $this->message = Translator::Get('admin.api.attachment_updated');
     }

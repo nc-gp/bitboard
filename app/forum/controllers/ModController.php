@@ -11,6 +11,7 @@ use RecursiveIteratorIterator;
 use Throwable;
 
 use App\Classes\Mods\ModManager;
+use App\Classes\SessionManager;
 use App\Classes\Slug;
 
 /**
@@ -41,6 +42,20 @@ class ModController
     public static function Disable(string $slug): array
     {
         return ModManager::SetEnabled($slug, false);
+    }
+
+    /**
+     * @return array{ok: bool, message: string, slug?: string, name?: string}
+     */
+    public static function Upgrade(string $slug, array $file): array
+    {
+        if (!ModManager::Exists($slug))
+            return ['ok' => false, 'message' => 'Mod not found.'];
+
+        if (ModManager::IsEnabled($slug))
+            return ['ok' => false, 'message' => 'Disable the mod before upgrading it.'];
+
+        return self::Install($file, true, $slug);
     }
 
     /**
@@ -190,11 +205,17 @@ class ModController
             return ['ok' => false, 'message' => 'Unable to save mod settings.'];
         }
 
+        ModManager::Dispatch('mod.settings.updated', [
+            'slug' => $slug,
+            'user_id' => SessionManager::UserId(),
+            'settings' => $values,
+        ]);
+
         return ['ok' => true, 'message' => 'Mod settings saved.'];
     }
 
     /**
-     * @return array{ok: bool, message: string, slug?: string}
+     * @return array{ok: bool, message: string, slug?: string, name?: string}
      */
     public static function Create(string $name, string $slug, string $description = '', string $author = ''): array
     {
@@ -264,13 +285,13 @@ class ModController
             return ['ok' => false, 'message' => 'Created mod is incomplete: ' . $inspection['error']];
         }
 
-        return ['ok' => true, 'message' => 'Mod "' . $name . '" created.', 'slug' => $slug];
+        return ['ok' => true, 'message' => 'Mod "' . $name . '" created.', 'slug' => $slug, 'name' => $name];
     }
 
     /**
-     * @return array{ok: bool, message: string}
+     * @return array{ok: bool, message: string, slug?: string, name?: string}
      */
-    public static function Install(array $file): array
+    public static function Install(array $file, bool $replace = false, ?string $expectedSlug = null): array
     {
         if (!class_exists(PharData::class))
             return ['ok' => false, 'message' => 'ZIP support is not available on this server.'];
@@ -309,7 +330,7 @@ class ModController
         }
 
         @unlink($temporary);
-        $result = self::InstallFromArchive($archivePath);
+        $result = self::InstallFromArchive($archivePath, $replace, $expectedSlug);
         @unlink($archivePath);
 
         return $result;
@@ -318,9 +339,9 @@ class ModController
     /**
      * Install from a local ZIP path. Exposed for verification.
      *
-     * @return array{ok: bool, message: string}
+     * @return array{ok: bool, message: string, slug?: string, name?: string}
      */
-    public static function InstallFromArchive(string $archivePath): array
+    public static function InstallFromArchive(string $archivePath, bool $replace = false, ?string $expectedSlug = null): array
     {
         if (!self::IsWritableDirectory(ModManager::Directory()))
             return ['ok' => false, 'message' => 'The mods directory is not writable.'];
@@ -402,20 +423,38 @@ class ModController
             $raw = (string) @file_get_contents($prefix . $manifest);
             $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw) ?? $raw;
             $metadata = json_decode($raw, true);
-            $slug = self::SlugFromName(is_array($metadata) && isset($metadata['name']) && is_string($metadata['name'])
-                ? $metadata['name']
-                : pathinfo($archivePath, PATHINFO_FILENAME));
+            $manifestSlug = is_array($metadata) && isset($metadata['slug']) && is_string($metadata['slug'])
+                ? strtolower(trim($metadata['slug']))
+                : '';
+
+            $slug = $manifestSlug !== ''
+                ? $manifestSlug
+                : self::SlugFromName(is_array($metadata) && isset($metadata['name']) && is_string($metadata['name'])
+                    ? $metadata['name']
+                    : pathinfo($archivePath, PATHINFO_FILENAME));
         }
 
         if (!ModManager::IsValidSlug($slug))
             return ['ok' => false, 'message' => 'The mod folder name must use lowercase letters, numbers, hyphens, or underscores.'];
 
-        if (ModManager::Exists($slug))
+        if ($expectedSlug !== null && $expectedSlug !== $slug)
+            return ['ok' => false, 'message' => 'The archive does not contain the expected mod.'];
+
+        $exists = ModManager::Exists($slug);
+
+        if ($exists && !$replace)
             return ['ok' => false, 'message' => 'A mod with that folder name already exists.'];
 
-        $destination = ModManager::ModDirectory($slug);
+        if ($exists && ModManager::IsEnabled($slug))
+            return ['ok' => false, 'message' => 'Disable the mod before upgrading it.'];
 
-        if (!mkdir($destination, 0777, true))
+        $replace = $replace && $exists;
+        $destination = ModManager::ModDirectory($slug);
+        $staging = $replace
+            ? ModManager::Directory() . '/.upgrade-' . $slug . '-' . self::RandomSuffix()
+            : $destination;
+
+        if (!mkdir($staging, 0777, true))
             return ['ok' => false, 'message' => 'Unable to create the mod directory.'];
 
         foreach ($files as $name => $source)
@@ -427,15 +466,15 @@ class ModController
 
             if ($relative === '' || !self::IsSafeRelativePath($relative))
             {
-                self::RemoveDirectory($destination);
+                self::RemoveDirectory($staging);
                 return ['ok' => false, 'message' => 'The archive contains an unsafe path or file type.'];
             }
 
-            $target = $destination . '/' . $relative;
+            $target = $staging . '/' . $relative;
 
             if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0777, true))
             {
-                self::RemoveDirectory($destination);
+                self::RemoveDirectory($staging);
                 return ['ok' => false, 'message' => 'Unable to create the mod files.'];
             }
 
@@ -443,7 +482,7 @@ class ModController
 
             if ($contents === false)
             {
-                self::RemoveDirectory($destination);
+                self::RemoveDirectory($staging);
                 return ['ok' => false, 'message' => 'Unable to write the mod files.'];
             }
 
@@ -452,20 +491,67 @@ class ModController
 
             if (@file_put_contents($target, $contents) === false)
             {
-                self::RemoveDirectory($destination);
+                self::RemoveDirectory($staging);
                 return ['ok' => false, 'message' => 'Unable to write the mod files.'];
             }
         }
 
+        $backup = '';
+
+        if ($replace)
+        {
+            $backup = ModManager::Directory() . '/.backup-' . $slug . '-' . self::RandomSuffix();
+
+            if (!@rename($destination, $backup))
+            {
+                self::RemoveDirectory($staging);
+                return ['ok' => false, 'message' => 'Unable to prepare the existing mod for upgrade.'];
+            }
+
+            if (!@rename($staging, $destination))
+            {
+                if (!@rename($backup, $destination))
+                    error_log('BitBoard mod upgrade restore failed: ' . $slug);
+
+                self::RemoveDirectory($staging);
+                return ['ok' => false, 'message' => 'Unable to replace the existing mod.'];
+            }
+        }
+
+        ModManager::ForgetManifest($slug);
         $inspection = ModManager::Inspect($slug);
 
         if (!$inspection['valid'])
         {
-            self::RemoveDirectory($destination);
+            if ($replace)
+            {
+                self::RemoveDirectory($destination);
+
+                if (!@rename($backup, $destination))
+                    error_log('BitBoard mod upgrade rollback failed: ' . $slug);
+
+                ModManager::ForgetManifest($slug);
+            }
+            else
+            {
+                self::RemoveDirectory($destination);
+            }
+
             return ['ok' => false, 'message' => 'Installed mod is incomplete: ' . $inspection['error']];
         }
 
-        return ['ok' => true, 'message' => 'Installed "' . $inspection['name'] . '".'];
+        if ($replace)
+        {
+            self::RemoveDirectory($backup);
+            ModManager::ClearError($slug);
+        }
+
+        return [
+            'ok' => true,
+            'message' => ($replace ? 'Upgraded "' : 'Installed "') . $inspection['name'] . '".',
+            'slug' => $slug,
+            'name' => $inspection['name'],
+        ];
     }
 
     private static function IsSafeRelativePath(string $path): bool
@@ -517,9 +603,21 @@ return static function (ModContext $mod): void {
     // });
 
     // Public routes live under /mod/<slug>/. Return an array for JSON.
+    // Route options can require auth, a permission, specific methods, and CSRF.
     // $mod->route('ping', static function (array $context): array {
     //     return ['ok' => true];
+    // }, ['auth' => true, 'json' => true]);
+
+    // Filters transform rendered values. Register them once during boot.
+    // $mod->filter('post.display', static function (mixed $value, array $context): string {
+    //     return (string) $value;
     // });
+
+    // Admin pages live under /<admin>/ext/<slug>/.
+    // $mod->adminPage('', static function (array $context): string {
+    //     return '<p>Hello from the admin page.</p>';
+    // });
+    // $mod->adminNav('Example', '', 'ti-puzzle');
 
     // Run versioned schema migrations once per version.
     // $mod->migration(1, static function (Database $db): void {
@@ -565,6 +663,18 @@ PHP;
         $slug = Slug::FromTitle($name, 64);
 
         return $slug === 'thread' ? 'mod' : $slug;
+    }
+
+    private static function RandomSuffix(): string
+    {
+        try
+        {
+            return bin2hex(random_bytes(4));
+        }
+        catch (Throwable $e)
+        {
+            return (string) mt_rand(100000, 999999);
+        }
     }
 }
 

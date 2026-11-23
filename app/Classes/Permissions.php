@@ -27,6 +27,7 @@ class Permissions
     const VIEWING_REPORTS = 32768;
     const MANAGING_SETTINGS = 65536;
     const VIEWING_AUDIT_LOG = 131072;
+    const MANAGING_MODS = 262144;
 
     // Permissions that identify administrators and moderators.
     public const STAFF =
@@ -37,7 +38,8 @@ class Permissions
     self::VIEWING_AUDIT_LOG |
     self::MANAGING_USERS |
     self::MANAGING_ROLES |
-    self::MANAGING_SETTINGS;
+    self::MANAGING_SETTINGS |
+    self::MANAGING_MODS;
 
     // Human-readable permission groups used by the admin rank editor.
     public const GROUPS = [
@@ -65,6 +67,7 @@ class Permissions
             self::MANAGING_USERS => 'Manage users',
             self::MANAGING_ROLES => 'Manage ranks and permissions',
             self::MANAGING_SETTINGS => 'Manage settings and prefixes',
+            self::MANAGING_MODS => 'Manage mods',
             self::VIEWING_AUDIT_LOG => 'View the audit log',
         ],
     ];
@@ -88,7 +91,8 @@ class Permissions
     self::MANAGING_ROLES |
     self::VIEWING_REPORTS |
     self::MANAGING_SETTINGS |
-    self::VIEWING_AUDIT_LOG;
+    self::VIEWING_AUDIT_LOG |
+    self::MANAGING_MODS;
 
     /**
      * Check if a user has a specific permission.

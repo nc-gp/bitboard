@@ -7,6 +7,8 @@ use Api\Classes\ApiCodes;
 
 use App\Classes\Database;
 use App\Classes\EmailUtils;
+use App\Classes\Mods\ModManager;
+use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\MailController;
@@ -51,6 +53,16 @@ class Mail
             'settings',
             0
         );
+
+        ModManager::Dispatch('settings.updated', [
+            'user_id' => SessionManager::UserId(),
+            'group' => 'mail',
+            'settings' => [
+                'mail_transport' => $transport,
+                'mail_from_name' => $fromName,
+                'mail_from_email' => $fromEmail,
+            ],
+        ]);
 
         $this->message = Translator::Get('admin.api.mail_updated');
     }

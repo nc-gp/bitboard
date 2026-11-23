@@ -16,6 +16,7 @@ use App\Classes\Slug;
 use App\Classes\Text;
 use App\Classes\UrlManager;
 use App\Classes\HtmlSanitizer;
+use App\Classes\Mods\ModManager;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
 
@@ -174,10 +175,16 @@ class ThreadPage extends PageBase implements PageInterface
         $threadContentTemplate->AddEscapedEntry('{thread_title}', $thread['thread_title']);
         $threadContentTemplate->AddEscapedEntry('{thread_timestamp}', Translator::Get('thread.published') . ' ' . RelativeTime::Format($thread['thread_timestamp']));
         $threadContentTemplate->AddEscapedEntry('{thread_edited}', $this->EditedLabel($thread['thread_timestamp'], $thread['thread_edited_timestamp']));
-        $threadContentTemplate->AddEntry('{thread_content}', MentionController::Link(
+
+        $threadContent = MentionController::Link(
             $this->database,
             HtmlSanitizer::Sanitize($thread['thread_content'])
-        ));
+        );
+        $threadContent = (string) ModManager::ApplyFilter('thread.display', $threadContent, [
+            'thread_id' => $this->threadID,
+            'user_id' => (int) $thread['user_id'],
+        ]);
+        $threadContentTemplate->AddEntry('{thread_content}', $threadContent);
         $threadContentTemplate->AddEntry('{thread_attachments}', AttachmentWidget::Render($this->attachmentsByPost[0] ?? []));
         $threadContentTemplate->AddEntry('{thread_moderation}', $this->BuildModeration());
 
@@ -316,10 +323,17 @@ class ThreadPage extends PageBase implements PageInterface
             $postTemplate->AddEntry('{user_stats}', $userStatsTemplate->template);
             $postTemplate->AddEscapedEntry('{post_timestamp}', Translator::Get('thread.published') . ' ' . RelativeTime::Format($post['post_timestamp']));
             $postTemplate->AddEscapedEntry('{post_edited}', $this->EditedLabel($post['post_timestamp'], $post['post_edited_timestamp']));
-            $postTemplate->AddEntry('{post_content}', MentionController::Link(
+
+            $postContent = MentionController::Link(
                 $this->database,
                 HtmlSanitizer::Sanitize($post['post_content'])
-            ));
+            );
+            $postContent = (string) ModManager::ApplyFilter('post.display', $postContent, [
+                'post_id' => (int) $post['id'],
+                'thread_id' => $this->threadID,
+                'user_id' => (int) $post['user_id'],
+            ]);
+            $postTemplate->AddEntry('{post_content}', $postContent);
             $postTemplate->AddEntry('{post_attachments}', AttachmentWidget::Render($this->attachmentsByPost[(int) $post['id']] ?? []));
 
             $postQuote = '';

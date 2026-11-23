@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/auto_loader.php';
 
 use App\Classes\Log;
+use App\Classes\Mods\ModManager;
 
 const BB_ROOT = __DIR__ . '/..';
 
@@ -21,6 +22,8 @@ switch ($command)
         exit(Restore(LoadConfig(), $argv[2], in_array('--force', $argv, true)));
     case 'health':
         exit(Health(LoadConfig()));
+    case 'mods':
+        exit(Mods());
     case 'help':
     case '--help':
     case '-h':
@@ -35,7 +38,8 @@ function Usage(): void
     echo 'BitBoard operations' . PHP_EOL . PHP_EOL;
     echo '  php tools/bitboard.php backup [path.sql]' . PHP_EOL;
     echo '  php tools/bitboard.php restore <file.sql> [--force]' . PHP_EOL;
-    echo '  php tools/bitboard.php health' . PHP_EOL . PHP_EOL;
+    echo '  php tools/bitboard.php health' . PHP_EOL;
+    echo '  php tools/bitboard.php mods' . PHP_EOL . PHP_EOL;
     echo 'Backups default to app/storage/backups/bitboard-YYYYmmdd-HHMMSS.sql.' . PHP_EOL;
 }
 
@@ -221,6 +225,47 @@ function Restore(array $config, string $file, bool $force): int
     echo 'Restore completed from: ' . $file . PHP_EOL;
 
     return 0;
+}
+
+function Mods(): int
+{
+    $mods = ModManager::ListMods();
+
+    if ($mods === [])
+    {
+        echo 'No mods installed.' . PHP_EOL;
+        return 0;
+    }
+
+    $failures = 0;
+    $warnings = 0;
+
+    foreach ($mods as $mod)
+    {
+        $status = !$mod['valid'] ? 'INVALID' : ($mod['enabled'] ? 'ENABLED' : 'disabled');
+        $meta = array_filter([$mod['version'], $mod['author']]);
+
+        echo '[' . $status . '] ' . $mod['name'] . ' (' . $mod['slug'] . ')'
+            . ($meta !== [] ? ' - ' . implode(' / ', $meta) : '') . PHP_EOL;
+
+        if ($mod['error'] !== '')
+            echo '  error: ' . $mod['error'] . PHP_EOL;
+
+        if ($mod['last_error'] !== '')
+            echo '  boot error: ' . $mod['last_error'] . PHP_EOL;
+
+        if (!$mod['valid'])
+        {
+            if ($mod['enabled'])
+                $failures++;
+            else
+                $warnings++;
+        }
+    }
+
+    echo PHP_EOL . count($mods) . ' mod(s) installed, ' . $failures . ' failure(s), ' . $warnings . ' warning(s).' . PHP_EOL;
+
+    return $failures > 0 ? 1 : 0;
 }
 
 function Health(array $config): int

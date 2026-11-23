@@ -371,6 +371,12 @@ Items marked **good first issue** are small and self-contained.
   hooks, named theme variables, and mod template rendering.
 - [x] Add mod infrastructure: public routes under `/mod/<slug>/`, public assets, manifest-driven
   settings storage with an admin form, and versioned schema migrations.
+- [x] Expand the mod API: additional account/content/moderation events, display filters, route URL
+  helpers, and route auth/permission/CSRF middleware.
+- [x] Add mod-owned admin pages and sidebar navigation under the reserved `ext/<slug>/` namespace.
+- [x] Harden mod operations: state-file locking, audit entries, disabled-mod upgrade flow, and the
+  dedicated `MANAGING_MODS` permission.
+- [x] Add dependency-free mod API checks in `tests/mods_api.php`.
 - [ ] Build the live AJAX chat index mod for registered members.
 - [ ] Add the external login-provider API and a Discord provider mod.
 - [ ] Web push/email notification channel.

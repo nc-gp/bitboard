@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Classes\Mods;
 
 use App\Classes\Database;
+use App\Classes\ForbiddenException;
 use App\Classes\Log;
+use App\Classes\Permissions;
 use App\Classes\Request;
 use App\Classes\Response;
+use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\UrlManager;
 use RuntimeException;
@@ -22,6 +25,7 @@ final class ModManager
 {
     public const API_VERSION = 1;
     public const CORE_VERSION = '1.0.0';
+    public const ADMIN_NAMESPACE = 'ext';
 
     private const SETTINGS_TYPES = [
         'text', 'password', 'url', 'email', 'number', 'checkbox', 'textarea', 'select',
@@ -31,6 +35,8 @@ final class ModManager
         'css', 'js', 'mjs', 'json', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico',
         'woff', 'woff2', 'ttf', 'otf', 'map', 'txt',
     ];
+
+    private const ROUTE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
     private const ASSET_TYPES = [
         'css' => 'text/css; charset=UTF-8',
@@ -91,9 +97,23 @@ final class ModManager
     /**
      * Public HTTP routes, keyed by slug and then by relative path.
      *
-     * @var array<string, array<string, callable>>
+     * @var array<string, array<string, array{handler: callable, options: array{auth: bool, permission: int, methods: array<int, string>, json: bool, csrf: bool}}>>
      */
     private static array $routes = [];
+
+    /**
+     * Admin routes, keyed by slug and then by relative path.
+     *
+     * @var array<string, array<string, array{handler: callable, options: array{auth: bool, permission: int, methods: array<int, string>, json: bool, csrf: bool}}>>
+     */
+    private static array $adminRoutes = [];
+
+    /**
+     * Admin sidebar entries registered by mods.
+     *
+     * @var array<string, array<int, array{slug: string, label: string, path: string, icon: string, permission: int, position: int, sequence: int}>>
+     */
+    private static array $adminNav = [];
 
     /**
      * Migrations registered during the current boot, keyed by slug.
@@ -125,6 +145,15 @@ final class ModManager
     public static function IsValidSlug(string $slug): bool
     {
         return preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/', $slug) === 1;
+    }
+
+    /**
+     * Drop a cached manifest after a mod directory is replaced.
+     */
+    public static function ForgetManifest(string $slug): void
+    {
+        if (self::IsValidSlug($slug))
+            unset(self::$manifestCache[$slug]);
     }
 
     public static function Exists(string $slug): bool
@@ -258,21 +287,25 @@ final class ModManager
                 return ['ok' => false, 'message' => 'Unable to enable mod: ' . $inspection['error']];
         }
 
-        $state = self::ReadState();
-        $state['enabled'] = array_values(array_filter(
-            $state['enabled'],
-            static fn (string $value): bool => $value !== $slug
-        ));
+        $result = self::WithStateLock(static function () use ($slug, $enabled): array {
+            $state = self::ReadState();
+            $state['enabled'] = array_values(array_filter(
+                $state['enabled'],
+                static fn (string $value): bool => $value !== $slug
+            ));
 
-        if ($enabled)
-            $state['enabled'][] = $slug;
+            if ($enabled)
+                $state['enabled'][] = $slug;
 
-        unset($state['errors'][$slug]);
+            unset($state['errors'][$slug]);
 
-        if (!self::WriteState($state))
-            return ['ok' => false, 'message' => 'Unable to update the mod state file.'];
+            if (!self::WriteState($state))
+                return ['ok' => false, 'message' => 'Unable to update the mod state file.'];
 
-        return ['ok' => true, 'message' => $enabled ? 'Mod enabled.' : 'Mod disabled.'];
+            return ['ok' => true, 'message' => $enabled ? 'Mod enabled.' : 'Mod disabled.'];
+        });
+
+        return is_array($result) ? $result : ['ok' => false, 'message' => 'Unable to lock the mod state file.'];
     }
 
     /**
@@ -324,6 +357,33 @@ final class ModManager
         }
     }
 
+    /**
+     * Run every listener registered for an event.
+     *
+     * Listeners are isolated: one failing callback is logged and the rest
+     * still run. The payload is passed by value, so a listener cannot mutate
+     * core state through the event array.
+     *
+     * @param array<string, mixed> $payload
+     */
+    public static function Dispatch(string $event, array $payload = []): void
+    {
+        if (!isset(self::$listeners[$event]))
+            return;
+
+        foreach (self::Sorted(self::$listeners[$event]) as $listener)
+        {
+            try
+            {
+                ($listener['callback'])($payload);
+            }
+            catch (Throwable $e)
+            {
+                Log::Exception($e, 'BitBoard mod event failed: ' . $event . ' (' . $listener['slug'] . ')');
+            }
+        }
+    }
+
     public static function Listen(string $slug, string $event, callable $callback, int $priority = 10): void
     {
         if (preg_match('/^[a-z0-9_.-]+$/', $event) !== 1)
@@ -335,6 +395,35 @@ final class ModManager
             'sequence' => self::$sequence++,
             'callback' => $callback,
         ];
+    }
+
+    /**
+     * Apply every filter registered for a name.
+     *
+     * Each callback receives the current value plus an optional context array
+     * and returns the replacement value. Throwing callbacks are logged and
+     * skipped so one broken mod cannot break the page.
+     *
+     * @param array<string, mixed> $context
+     */
+    public static function ApplyFilter(string $filter, mixed $value, array $context = []): mixed
+    {
+        if (!isset(self::$filters[$filter]))
+            return $value;
+
+        foreach (self::Sorted(self::$filters[$filter]) as $listener)
+        {
+            try
+            {
+                $value = ($listener['callback'])($value, $context);
+            }
+            catch (Throwable $e)
+            {
+                Log::Exception($e, 'BitBoard mod filter failed: ' . $filter . ' (' . $listener['slug'] . ')');
+            }
+        }
+
+        return $value;
     }
 
     public static function AddFilter(string $slug, string $filter, callable $callback, int $priority = 10): void
@@ -355,8 +444,17 @@ final class ModManager
      *
      * The handler receives a context array and may return an array (JSON), a
      * string (plain text), or null after sending its own response.
+     *
+     * Supported options:
+     * - auth: require a signed-in member
+     * - permission: require a permission flag (implies auth)
+     * - methods: array of allowed HTTP methods
+     * - json: return JSON errors instead of redirects/themed pages
+     * - csrf: require a valid CSRF token for non-GET requests
+     *
+     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool} $options
      */
-    public static function AddRoute(string $slug, string $path, callable $handler): void
+    public static function AddRoute(string $slug, string $path, callable $handler, array $options = []): void
     {
         if (!self::IsValidSlug($slug))
             throw new RuntimeException('Invalid mod slug for route: ' . $slug);
@@ -384,7 +482,262 @@ final class ModManager
         if (isset(self::$routes[$slug][$path]))
             throw new RuntimeException('Mod route already registered: ' . $path);
 
-        self::$routes[$slug][$path] = $handler;
+        self::$routes[$slug][$path] = [
+            'handler' => $handler,
+            'options' => self::NormalizeRouteOptions($options),
+        ];
+    }
+
+    /**
+     * Build a public URL for a mod route.
+     */
+    public static function RouteUrl(string $slug, string $path = ''): string
+    {
+        if (!self::IsValidSlug($slug))
+            throw new RuntimeException('Invalid mod slug for route: ' . $slug);
+
+        $base = UrlManager::GetPath() . 'mod/' . rawurlencode($slug) . '/';
+        $path = trim(str_replace('\\', '/', $path), '/');
+
+        if ($path === '')
+            return $base;
+
+        if (strlen($path) > 128 || preg_match('#^[a-z0-9][a-z0-9_/-]*$#', $path) !== 1)
+            throw new RuntimeException('Invalid mod route: ' . $path);
+
+        if ($path === 'assets' || str_starts_with($path, 'assets/'))
+            throw new RuntimeException('The "assets" route path is reserved.');
+
+        $segments = explode('/', $path);
+
+        foreach ($segments as $segment)
+        {
+            if ($segment === '' || $segment === '.' || $segment === '..')
+                throw new RuntimeException('Invalid mod route: ' . $path);
+        }
+
+        return $base . implode('/', array_map('rawurlencode', $segments));
+    }
+
+    /**
+     * Register an admin page under /<admin>/ext/<slug>/<path>.
+     *
+     * Admin authentication is enforced by AdminPage. The permission, methods,
+     * json, and csrf options behave like public route options.
+     *
+     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool} $options
+     */
+    public static function AddAdminRoute(string $slug, string $path, callable $handler, array $options = []): void
+    {
+        if (!self::IsValidSlug($slug))
+            throw new RuntimeException('Invalid mod slug for admin route: ' . $slug);
+
+        $path = self::NormalizeAdminRoutePath($path);
+
+        if (isset(self::$adminRoutes[$slug][$path]))
+            throw new RuntimeException('Mod admin route already registered: ' . $path);
+
+        self::$adminRoutes[$slug][$path] = [
+            'handler' => $handler,
+            'options' => self::NormalizeRouteOptions($options),
+        ];
+    }
+
+    /**
+     * Build an admin URL for a mod page.
+     */
+    public static function AdminRouteUrl(string $slug, string $path, string $adminPath): string
+    {
+        if (!self::IsValidSlug($slug))
+            throw new RuntimeException('Invalid mod slug for admin route: ' . $slug);
+
+        $path = self::NormalizeAdminRoutePath($path);
+        $adminPath = trim($adminPath, '/');
+
+        if ($adminPath === '')
+            $adminPath = 'admin';
+
+        $base = UrlManager::GetPath() . rawurlencode($adminPath) . '/' . self::ADMIN_NAMESPACE . '/' . rawurlencode($slug) . '/';
+
+        if ($path === '')
+            return $base;
+
+        return $base . implode('/', array_map('rawurlencode', explode('/', $path)));
+    }
+
+    /**
+     * Register an admin sidebar entry.
+     *
+     * @param array{permission?: int, position?: int} $options
+     */
+    public static function AddAdminNav(
+        string $slug,
+        string $label,
+        string $path = '',
+        string $icon = 'ti-puzzle',
+        array $options = []
+    ): void {
+        if (!self::IsValidSlug($slug))
+            throw new RuntimeException('Invalid mod slug for admin nav: ' . $slug);
+
+        $label = trim($label);
+
+        if ($label === '' || self::Length($label) > 64)
+            throw new RuntimeException('Admin nav labels must be between 1 and 64 characters.');
+
+        $path = self::NormalizeAdminRoutePath($path);
+        $icon = trim($icon);
+
+        if ($icon === '')
+            $icon = 'ti-puzzle';
+
+        if (preg_match('/^ti-[a-z0-9-]+$/', $icon) !== 1)
+            throw new RuntimeException('Invalid admin nav icon class.');
+
+        $permission = 0;
+        $position = 100;
+
+        foreach ($options as $key => $value)
+        {
+            if ($key === 'permission')
+            {
+                if (!is_int($value) || $value < 0)
+                    throw new RuntimeException('Admin nav permission must be a non-negative integer.');
+
+                $permission = $value;
+                continue;
+            }
+
+            if ($key === 'position')
+            {
+                if (!is_int($value) || $value < 0 || $value > 9999)
+                    throw new RuntimeException('Admin nav position must be between 0 and 9999.');
+
+                $position = $value;
+                continue;
+            }
+
+            throw new RuntimeException('Unknown mod admin nav option: ' . (string) $key);
+        }
+
+        foreach (self::$adminNav[$slug] ?? [] as $entry)
+        {
+            if ($entry['path'] === $path)
+                throw new RuntimeException('Mod admin nav already registered: ' . $path);
+        }
+
+        self::$adminNav[$slug][] = [
+            'slug' => $slug,
+            'label' => $label,
+            'path' => $path,
+            'icon' => $icon,
+            'permission' => $permission,
+            'position' => $position,
+            'sequence' => self::$sequence++,
+        ];
+    }
+
+    /**
+     * @return array<int, array{slug: string, label: string, path: string, icon: string, permission: int, position: int, sequence: int}>
+     */
+    public static function AdminNavItems(): array
+    {
+        $items = [];
+        $errors = self::ReadState()['errors'];
+
+        foreach (self::$adminNav as $slug => $entries)
+        {
+            if (!self::Exists($slug) || !self::IsEnabled($slug) || isset($errors[$slug]))
+                continue;
+
+            foreach ($entries as $entry)
+                $items[] = $entry;
+        }
+
+        usort($items, static function (array $a, array $b): int {
+            return $a['position'] <=> $b['position'] ?: $a['sequence'] <=> $b['sequence'];
+        });
+
+        return $items;
+    }
+
+    /**
+     * Dispatch an admin route. Returns null when no route matches.
+     */
+    public static function DispatchAdminRoute(
+        string $slug,
+        string $path,
+        Database $database,
+        object $data,
+        string $adminPath
+    ): ?string {
+        if (!self::IsValidSlug($slug) || !self::Exists($slug) || !self::IsEnabled($slug))
+            return null;
+
+        if (!SessionManager::IsLogged() || !SessionManager::HasPermission(Permissions::ADMIN_PANEL_ACCESS))
+            return null;
+
+        $adminPath = trim($adminPath, '/');
+
+        if ($adminPath === '')
+            $adminPath = 'admin';
+
+        try
+        {
+            $path = self::NormalizeAdminRoutePath($path);
+        }
+        catch (RuntimeException $e)
+        {
+            return null;
+        }
+
+        if (!isset(self::$adminRoutes[$slug][$path]))
+            return null;
+
+        $route = self::$adminRoutes[$slug][$path];
+        $options = $route['options'];
+        $method = Request::Method();
+
+        if ($options['methods'] !== [])
+        {
+            $allowed = $options['methods'];
+            $check = $method === 'HEAD' && in_array('GET', $allowed, true) ? 'GET' : $method;
+
+            if (!in_array($check, $allowed, true))
+                self::DenyRoute($options, 405, 'Method not allowed');
+        }
+
+        if ($options['permission'] > 0 && !SessionManager::HasPermission($options['permission']))
+            self::DenyRoute($options, 403, 'Forbidden');
+
+        if ($options['csrf']
+            && !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)
+            && !SessionManager::ValidateCsrfToken(Request::CsrfToken()))
+        {
+            self::DenyRoute($options, 403, 'Invalid request token');
+        }
+
+        $result = ($route['handler'])([
+            'slug' => $slug,
+            'database' => $database,
+            'data' => $data,
+            'segments' => $path === '' ? [] : explode('/', $path),
+            'path' => $path,
+            'method' => $method,
+            'admin_url' => UrlManager::GetPath() . rawurlencode($adminPath) . '/' . self::ADMIN_NAMESPACE . '/' . rawurlencode($slug) . '/',
+            'url' => self::AdminRouteUrl($slug, $path, $adminPath),
+        ]);
+
+        if (is_array($result))
+            Response::Json($result);
+
+        if ($result instanceof Template)
+            return $result->template;
+
+        if (is_string($result))
+            return $result;
+
+        return '';
     }
 
     /**
@@ -484,6 +837,68 @@ final class ModManager
     }
 
     /**
+     * Render a template from app/mods/<slug>/templates/.
+     *
+     * Template names use forward slashes and omit the .html extension, for
+     * example "chat/widget". Variables are escaped and inserted as {key}
+     * placeholders. The normal template pass still resolves {t:...},
+     * {mod:...}, and shared URL placeholders.
+     *
+     * @param array<string, scalar|null> $variables
+     */
+    public static function RenderTemplate(string $slug, string $template, array $variables = []): string
+    {
+        if (!self::IsValidSlug($slug))
+            throw new RuntimeException('Invalid mod slug for template: ' . $slug);
+
+        $template = trim(str_replace('\\', '/', $template), '/');
+
+        if ($template === '' || strlen($template) > 128 || str_contains($template, "\0"))
+            throw new RuntimeException('Invalid mod template path.');
+
+        if (preg_match('#^[a-z0-9][a-z0-9_/-]*$#', $template) !== 1)
+            throw new RuntimeException('Invalid mod template path: ' . $template);
+
+        foreach (explode('/', $template) as $segment)
+        {
+            if ($segment === '' || $segment === '.' || $segment === '..' || str_starts_with($segment, '.'))
+                throw new RuntimeException('Invalid mod template path: ' . $template);
+        }
+
+        $root = realpath(self::ModDirectory($slug) . '/templates');
+
+        if ($root === false)
+            throw new RuntimeException('Mod template directory not found.');
+
+        $path = realpath($root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $template) . '.html');
+
+        if ($path === false || !is_file($path))
+            throw new RuntimeException('Mod template not found: ' . $template);
+
+        $prefix = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+        if (!str_starts_with($path, $prefix))
+            throw new RuntimeException('Invalid mod template path: ' . $template);
+
+        $renderer = new Template($root . DIRECTORY_SEPARATOR, $template, true);
+
+        foreach ($variables as $key => $value)
+        {
+            if (!is_string($key) || preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', $key) !== 1)
+                throw new RuntimeException('Invalid mod template variable name.');
+
+            if (!is_scalar($value) && $value !== null)
+                throw new RuntimeException('Invalid mod template value for: ' . $key);
+
+            $renderer->AddEscapedEntry('{' . $key . '}', (string) $value);
+        }
+
+        $renderer->Replace();
+
+        return $renderer->template;
+    }
+
+    /**
      * Build a public URL for a file inside the mod's assets directory.
      */
     public static function AssetUrl(string $slug, string $relative = ''): string
@@ -538,14 +953,45 @@ final class ModManager
         if (!isset(self::$routes[$slug][$path]))
             return false;
 
-        $handler = self::$routes[$slug][$path];
+        $route = self::$routes[$slug][$path];
+        $options = $route['options'];
+        $method = Request::Method();
 
-        $result = $handler([
+        if ($options['methods'] !== [])
+        {
+            $allowed = $options['methods'];
+            $check = $method === 'HEAD' && in_array('GET', $allowed, true) ? 'GET' : $method;
+
+            if (!in_array($check, $allowed, true))
+                self::DenyRoute($options, 405, 'Method not allowed');
+        }
+
+        if ($options['auth'] && !SessionManager::IsLogged())
+            self::DenyRoute($options, 401, 'Unauthorized');
+
+        if ($options['permission'] > 0)
+        {
+            if (!SessionManager::IsLogged())
+                self::DenyRoute($options, 401, 'Unauthorized');
+
+            if (!SessionManager::HasPermission($options['permission']))
+                self::DenyRoute($options, 403, 'Forbidden');
+        }
+
+        if ($options['csrf']
+            && !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)
+            && !SessionManager::ValidateCsrfToken(Request::CsrfToken()))
+        {
+            self::DenyRoute($options, 403, 'Invalid request token');
+        }
+
+        $result = ($route['handler'])([
             'slug' => $slug,
             'database' => $database,
             'data' => $data,
             'segments' => $remaining,
             'path' => $path,
+            'method' => $method,
         ]);
 
         if (is_array($result))
@@ -555,6 +1001,109 @@ final class ModManager
             Response::Text($result);
 
         return true;
+    }
+
+    /**
+     * Stop a route request that failed auth, permission, method, or CSRF checks.
+     *
+     * @param array{auth: bool, permission: int, methods: array<int, string>, json: bool, csrf: bool} $options
+     */
+    private static function DenyRoute(array $options, int $status, string $message): void
+    {
+        if ($options['json'])
+            Response::Json(['error' => $message], $status);
+
+        if ($status === 401)
+            UrlManager::Redirect(UrlManager::GetPath() . 'login');
+
+        if ($status === 403)
+            throw new ForbiddenException();
+
+        Response::Text($message, $status);
+    }
+
+    /**
+     * Validate and normalize an admin route path.
+     */
+    private static function NormalizeAdminRoutePath(string $path): string
+    {
+        $path = trim(str_replace('\\', '/', $path), '/');
+
+        if (strlen($path) > 128)
+            throw new RuntimeException('Mod admin route is too long.');
+
+        if ($path !== '' && preg_match('#^[a-z0-9][a-z0-9_/-]*$#', $path) !== 1)
+            throw new RuntimeException('Invalid mod admin route: ' . $path);
+
+        if ($path !== '')
+        {
+            foreach (explode('/', $path) as $segment)
+            {
+                if ($segment === '' || $segment === '.' || $segment === '..')
+                    throw new RuntimeException('Invalid mod admin route: ' . $path);
+            }
+        }
+
+        return $path;
+    }
+
+    /**
+     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool} $options
+     * @return array{auth: bool, permission: int, methods: array<int, string>, json: bool, csrf: bool}
+     */
+    private static function NormalizeRouteOptions(array $options): array
+    {
+        $normalized = [
+            'auth' => false,
+            'permission' => 0,
+            'methods' => [],
+            'json' => false,
+            'csrf' => false,
+        ];
+
+        foreach ($options as $key => $value)
+        {
+            if ($key === 'auth' || $key === 'json' || $key === 'csrf')
+            {
+                if (!is_bool($value))
+                    throw new RuntimeException('Mod route option "' . $key . '" must be a boolean.');
+
+                $normalized[$key] = $value;
+                continue;
+            }
+
+            if ($key === 'permission')
+            {
+                if (!is_int($value) || $value < 0)
+                    throw new RuntimeException('Mod route permission must be a non-negative integer.');
+
+                $normalized['permission'] = $value;
+                continue;
+            }
+
+            if ($key === 'methods')
+            {
+                if (!is_array($value))
+                    throw new RuntimeException('Mod route methods must be an array.');
+
+                $methods = [];
+
+                foreach ($value as $method)
+                {
+                    if (!is_string($method) || !in_array(strtoupper($method), self::ROUTE_METHODS, true))
+                        throw new RuntimeException('Invalid mod route method.');
+
+                    $methods[] = strtoupper($method);
+                }
+
+                $normalized['methods'] = array_values(array_unique($methods));
+                continue;
+            }
+
+            throw new RuntimeException('Unknown mod route option: ' . (string) $key);
+        }
+
+        return $normalized;
     }
 
     /**
@@ -625,24 +1174,75 @@ final class ModManager
         return @rename($temporary, $file);
     }
 
+    /**
+     * Run a callback while holding the mod state file lock.
+     *
+     * @param callable(): mixed $callback
+     */
+    private static function WithStateLock(callable $callback): mixed
+    {
+        $file = self::StateFile();
+        $directory = dirname($file);
+
+        if (!is_dir($directory) && !@mkdir($directory, 0775, true))
+            return false;
+
+        $handle = @fopen($file . '.lock', 'c');
+
+        if ($handle === false)
+            return false;
+
+        try
+        {
+            if (!flock($handle, LOCK_EX))
+                return false;
+
+            return $callback();
+        }
+        finally
+        {
+            @flock($handle, LOCK_UN);
+            @fclose($handle);
+        }
+    }
+
+    /**
+     * Read, mutate, and write the state while holding the state lock.
+     *
+     * @param callable(array): void $mutator
+     */
+    private static function MutateState(callable $mutator): bool
+    {
+        $result = self::WithStateLock(static function () use ($mutator): bool {
+            $state = self::ReadState();
+            $mutator($state);
+
+            return self::WriteState($state);
+        });
+
+        return $result === true;
+    }
+
     public static function RecordError(string $slug, string $message): void
     {
-        $state = self::ReadState();
-        $state['errors'][$slug] = function_exists('mb_substr')
-            ? mb_substr($message, 0, 500)
-            : substr($message, 0, 500);
-        self::WriteState($state);
+        self::MutateState(static function (array &$state) use ($slug, $message): void {
+            $state['errors'][$slug] = function_exists('mb_substr')
+                ? mb_substr($message, 0, 500)
+                : substr($message, 0, 500);
+        });
     }
 
     public static function ClearError(string $slug): void
     {
-        $state = self::ReadState();
+        self::WithStateLock(static function () use ($slug): void {
+            $state = self::ReadState();
 
-        if (!isset($state['errors'][$slug]))
-            return;
+            if (!isset($state['errors'][$slug]))
+                return;
 
-        unset($state['errors'][$slug]);
-        self::WriteState($state);
+            unset($state['errors'][$slug]);
+            self::WriteState($state);
+        });
     }
 
     public static function SchemaVersion(string $slug): int
@@ -663,9 +1263,9 @@ final class ModManager
         if (is_file($file))
             @unlink($file);
 
-        $state = self::ReadState();
-        unset($state['errors'][$slug], $state['schema'][$slug]);
-        self::WriteState($state);
+        self::MutateState(static function (array &$state) use ($slug): void {
+            unset($state['errors'][$slug], $state['schema'][$slug]);
+        });
     }
 
     /**
@@ -754,6 +1354,9 @@ final class ModManager
         if ($encoded === false)
             throw new RuntimeException('Unable to encode mod settings.');
 
+        if (strlen($encoded) > 262144)
+            throw new RuntimeException('Mod settings are too large.');
+
         $temporary = $file . '.tmp';
 
         if (@file_put_contents($temporary, $encoded . "\n", LOCK_EX) === false)
@@ -793,7 +1396,7 @@ final class ModManager
                 unset(self::$themeVariables[$key]);
         }
 
-        unset(self::$routes[$slug], self::$migrations[$slug]);
+        unset(self::$routes[$slug], self::$adminRoutes[$slug], self::$adminNav[$slug], self::$migrations[$slug]);
     }
 
     private static function ApplyMigrations(string $slug, Database $database): void
@@ -823,10 +1426,9 @@ final class ModManager
 
     private static function RecordSchemaVersion(string $slug, int $version): bool
     {
-        $state = self::ReadState();
-        $state['schema'][$slug] = $version;
-
-        return self::WriteState($state);
+        return self::MutateState(static function (array &$state) use ($slug, $version): void {
+            $state['schema'][$slug] = $version;
+        });
     }
 
     private static function ServeAsset(string $slug, array $segments): void
@@ -1094,6 +1696,12 @@ final class ModManager
 
         if ($type === 'checkbox')
         {
+            if ($value === null)
+            {
+                $normalized = false;
+                return true;
+            }
+
             if (!is_bool($value) && $value !== 0 && $value !== 1)
             {
                 $error = 'Checkbox setting defaults must be booleans.';

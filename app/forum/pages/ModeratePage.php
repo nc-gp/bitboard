@@ -6,6 +6,7 @@ namespace App\Forum\Pages;
 
 use App\Classes\Database;
 use App\Classes\ForbiddenException;
+use App\Classes\Mods\ModManager;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
@@ -93,9 +94,25 @@ class ModeratePage extends PageBase implements PageInterface
     private function Apply(): void
     {
         if ($this->action === 'pin' || $this->action === 'unpin')
+        {
             ThreadController::SetPinned($this->database, $this->threadID, $this->action === 'pin');
+
+            ModManager::Dispatch('thread.pinned', [
+                'thread_id' => $this->threadID,
+                'user_id' => SessionManager::UserId(),
+                'pinned' => $this->action === 'pin',
+            ]);
+        }
         else
+        {
             ThreadController::SetClosed($this->database, $this->threadID, $this->action === 'lock');
+
+            ModManager::Dispatch('thread.locked', [
+                'thread_id' => $this->threadID,
+                'user_id' => SessionManager::UserId(),
+                'locked' => $this->action === 'lock',
+            ]);
+        }
 
         $labels = [
             'pin' => 'Pinned',

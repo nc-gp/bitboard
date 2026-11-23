@@ -422,18 +422,6 @@ class PostPage extends PageBase implements PageInterface
             if ($newPostID <= 0)
                 throw new Exception('The new post ID could not be determined.');
 
-            ModManager::Dispatch('post.created', [
-                'post_id' => $newPostID,
-                'thread_id' => $this->threadID,
-                'user_id' => $userId,
-                'content' => $html,
-                'url' => UrlManager::ThreadUrl(
-                    $this->threadID,
-                    Slug::FromTitle((string) ($this->thread['thread_title'] ?? '')),
-                    $this->returnPage
-                ),
-            ]);
-
             if (count($uploads) > 0)
             {
                 try
@@ -463,6 +451,14 @@ class PostPage extends PageBase implements PageInterface
                 Slug::FromTitle($this->thread['thread_title']),
                 $totalPages
             ) . '#post-' . $newPostID;
+
+            ModManager::Dispatch('post.created', [
+                'post_id' => $newPostID,
+                'thread_id' => $this->threadID,
+                'user_id' => $userId,
+                'content' => $html,
+                'url' => $postUrl,
+            ]);
 
             MentionController::NotifyMentions(
                 $this->database,

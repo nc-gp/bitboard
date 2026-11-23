@@ -6,6 +6,7 @@ namespace App\Forum\Pages;
 
 use App\Classes\Database;
 use App\Classes\ForbiddenException;
+use App\Classes\Mods\ModManager;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
@@ -156,6 +157,15 @@ class MovePage extends PageBase implements PageInterface
         try
         {
             ThreadController::Move($this->database, $this->threadID, $forumID, $subforumID);
+
+            ModManager::Dispatch('thread.moved', [
+                'thread_id' => $this->threadID,
+                'user_id' => SessionManager::UserId(),
+                'forum_id' => $forumID,
+                'subforum_id' => $subforumID,
+                'from_forum_id' => (int) ($this->thread['forum_id'] ?? 0),
+                'from_subforum_id' => (int) ($this->thread['subforum_id'] ?? 0),
+            ]);
 
             if ($subforumID > 0)
             {

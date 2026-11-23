@@ -8,6 +8,7 @@ use finfo;
 
 use App\Classes\AttachmentException;
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
 
 /**
  * Validation, private storage, database records, and delivery for post attachments.
@@ -208,6 +209,7 @@ class AttachmentController
         $root = self::StorageRoot();
         $stored = [];
         $insertedIDs = [];
+        $uploaded = [];
 
         try
         {
@@ -241,7 +243,17 @@ class AttachmentController
                     $file['size']
                 );
 
-                $insertedIDs[] = (int) $db->LastInsertID();
+                $attachmentID = (int) $db->LastInsertID();
+                $insertedIDs[] = $attachmentID;
+                $uploaded[] = [
+                    'attachment_id' => $attachmentID,
+                    'user_id' => $userID,
+                    'thread_id' => $threadID,
+                    'post_id' => $postID,
+                    'name' => (string) $file['name'],
+                    'mime' => (string) $file['mime'],
+                    'size' => (int) $file['size'],
+                ];
             }
         }
         catch (\Throwable $e)
@@ -257,6 +269,9 @@ class AttachmentController
 
             throw $e;
         }
+
+        foreach ($uploaded as $attachment)
+            ModManager::Dispatch('attachment.uploaded', $attachment);
     }
 
     public static function GetForThread(Database $db, int $threadID): array

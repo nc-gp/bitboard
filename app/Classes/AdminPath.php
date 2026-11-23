@@ -18,7 +18,7 @@ class AdminPath
      * as the admin path.
      */
     private const RESERVED = [
-        '404', 'activate', 'api', 'app', 'assets', 'attachment', 'banned', 'dumps', 'edit', 'feed',
+        '404', 'activate', 'api', 'app', 'assets', 'attachment', 'banned', 'dumps', 'edit', 'ext', 'feed',
         'feed.xml', 'forgot', 'forum', 'index', 'like', 'login', 'logout', 'members',
         'moderate', 'move', 'notifications', 'offline', 'online', 'post',
         'preview', 'profile', 'register', 'report', 'reports', 'reset', 'search',

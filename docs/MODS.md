@@ -1,8 +1,9 @@
 # BitBoard Mods
 
-> **Status: infrastructure complete.** The mod manager supports action hooks, named theme
-> variables, templates, public routes, public assets, mod settings, schema migrations, and the
-> admin lifecycle. Mod-owned admin screens and login providers are planned next.
+> **Status: v1 runtime implemented.** The mod manager supports action hooks, display filters,
+> named theme variables, templates, public routes, public assets, mod settings, schema migrations,
+> mod-owned admin pages and navigation, and the admin lifecycle. First-party mods and login
+> providers are next.
 
 The first-party mod roadmap is:
 
@@ -23,10 +24,9 @@ The first-party mod roadmap is:
 
 - Sandboxing or executing untrusted code safely.
 - A mod marketplace, automatic updates, or remote installation.
-- Mod-owned admin screens or navigation items.
 - Hot reloading without a request.
 - Automatic schema rollback when a mod is disabled or deleted.
-- Filter hooks that rewrite core content or rendered pages.
+- Filters that mutate stored content or replace complete pages.
 
 Those can be added later once the lifecycle, security model, and event API are proven.
 
@@ -38,7 +38,8 @@ make outbound HTTP requests. Mod routes and migrations are trusted code too.
 
 Therefore:
 
-- Only administrators with settings access may install, create, enable, configure, or delete mods.
+- Only administrators with the `MANAGING_MODS` permission may install, create, upgrade, enable,
+  configure, or delete mods.
 - The admin interface must show a clear warning that mods execute arbitrary PHP.
 - A mod package is never trusted because it has a manifest. The manifest only describes it.
 - Disabling a mod must prevent its code, routes, variables, and assets from being loaded or served.
@@ -62,6 +63,8 @@ app/mods/
     templates/
       chat/
         widget.html
+      admin/
+        overview.html
 ```
 
 `app/mods/<slug>/` is the mod root. The `assets/` directory is served through a controlled
@@ -149,18 +152,34 @@ Why a returned callable:
 
 ## Events
 
-The first version exposes action hooks only. They observe completed actions and cannot rewrite
-core output.
+Action hooks observe completed actions and cannot rewrite core output. Display filters are
+documented below.
 
 | Event | Payload |
 | --- | --- |
 | `user.registered` | `user_id`, `username`, `email` |
+| `user.login` | `user_id`, `username`, `email` |
+| `user.logout` | `user_id`, `username` |
+| `user.banned` | `ban_id`, `user_id`, `issued_by`, `reason`, `duration_days`, `expires_at` |
+| `user.unbanned` | `ban_id`, `user_id`, `lifted_by` |
+| `user.deleted` | `user_id`, `username` |
 | `thread.created` | `thread_id`, `user_id`, `forum_id`, `subforum_id`, `title`, `content`, `url` |
-| `post.created` | `post_id`, `thread_id`, `user_id`, `content`, `url` |
+| `thread.updated` | `thread_id`, `user_id`, `title`, `old_title`, `content`, `old_content`, `prefix_id` |
 | `thread.deleted` | `thread_id`, `user_id` |
+| `thread.pinned` | `thread_id`, `user_id`, `pinned` |
+| `thread.locked` | `thread_id`, `user_id`, `locked` |
+| `thread.moved` | `thread_id`, `user_id`, `forum_id`, `subforum_id`, `from_forum_id`, `from_subforum_id` |
+| `post.created` | `post_id`, `thread_id`, `user_id`, `content`, `url` |
+| `post.updated` | `post_id`, `thread_id`, `user_id`, `content`, `old_content` |
 | `post.deleted` | `post_id`, `thread_id`, `user_id` |
+| `attachment.uploaded` | `attachment_id`, `user_id`, `thread_id`, `post_id`, `name`, `mime`, `size` |
 | `report.created` | `report_id`, `reporter_id`, `post_id`, `reason` |
 | `report.resolved` | `report_id`, `resolver_id`, `status` |
+| `settings.updated` | `user_id`, `group`, `settings` |
+| `mod.settings.updated` | `slug`, `user_id`, `settings` |
+
+`settings.updated` fires for the admin groups `general`, `avatars`, `attachments`, `registration`,
+and `mail`.
 
 Registration:
 
@@ -177,12 +196,42 @@ $mod->on('thread.created', $callback, priority: 10);
 
 ### Filters
 
-The filter registry is available for additive core filters in a later API version. Version 1 does
-not expose a core filter; use theme variables for output. A filter receives a value and returns the
-new value. Filter output is treated as trusted mod HTML, so mods must escape user-provided data
-before returning it.
+Filters transform a value and return the replacement. Register one with `$mod->filter()`:
 
-Filter hooks that rewrite posts, threads, or complete pages are deliberately postponed.
+```php
+$mod->filter('post.display', static function (mixed $value, array $context): string {
+    $postID = (int) ($context['post_id'] ?? 0);
+
+    return (string) $value . '<p class="example-note">Post #' . $postID . '</p>';
+});
+```
+
+- Callbacks receive the current value and an optional context array.
+- Lower priority runs first; the default is `10`.
+- Every callback is isolated in `try/catch`; an exception is logged and the remaining filters
+  still run.
+- Filter output is trusted mod HTML. Escape user-provided data before returning it.
+- A mod can apply another mod's filter with `$mod->applyFilter('name', $value, $context)`.
+
+Values used in plain-text or attribute contexts are escaped by the core. Display filters such as
+`post.display` and `footer.scripts` insert trusted HTML.
+
+Core filters available in API version 1:
+
+| Filter | Value | Context |
+| --- | --- | --- |
+| `thread.display` | Sanitized opener HTML after mention linking | `thread_id`, `user_id` |
+| `post.display` | Sanitized reply HTML after mention linking | `post_id`, `thread_id`, `user_id` |
+| `head.title` | Page title text | none |
+| `head.meta` | Generated `<meta>` / `<link>` tags | none |
+| `head.styles` | Page stylesheet HTML | none |
+| `header.menu` | Main navigation HTML | none |
+| `header.user_menu` | Signed-in account menu HTML | none |
+| `footer.content` | Footer HTML | none |
+| `footer.scripts` | Footer script HTML | none |
+
+Display filters run after core sanitization. They can add trusted markup but must not insert
+untrusted user data without escaping it. Filters that mutate stored content are not provided.
 
 ## Theme variables
 
@@ -246,6 +295,7 @@ The handler receives:
 | `data` | The forum settings/data object. |
 | `segments` | Remaining URL segments after `/mod/<slug>/`. |
 | `path` | The registered relative path. |
+| `method` | The current HTTP method, for example `GET` or `POST`. |
 
 Handler return values:
 
@@ -254,14 +304,52 @@ Handler return values:
 - `null` means the handler sent its own response (for example with `Response::Json()` or a
   redirect).
 
-Handlers are trusted code and own their authentication and CSRF checks. Helpers are available:
+Handlers are trusted code and own their business logic. The route itself can declare common
+access rules:
 
 ```php
-$mod->loggedIn();
-$mod->userId();
+$mod->route('messages', $handler, [
+    'auth' => true,
+    'permission' => Permissions::CREATING_POSTS,
+    'methods' => ['GET', 'POST'],
+    'json' => true,
+    'csrf' => true,
+]);
+```
+
+| Option | Meaning |
+| --- | --- |
+| `auth` | Require a signed-in member. |
+| `permission` | Require a permission flag; implies `auth`. |
+| `methods` | Allowed HTTP methods. Omit to allow any method. |
+| `json` | Return JSON errors instead of a login redirect or themed error page. |
+| `csrf` | Require a valid CSRF token on non-GET requests. |
+
+When a rule fails:
+
+- `auth` without a session redirects to `/login`, or returns `401` JSON with `json`.
+- `permission` without the flag renders the themed `403` page, or returns `403` JSON with `json`.
+- `methods` returns a plain-text `405`, or JSON with `json`.
+- `csrf` failure renders the themed `403` page, or returns `403` JSON with `json`.
+
+Helpers available inside handlers:
+
+```php
+$mod->url('messages');          // /mod/example/messages
+$mod->requireLogin();
+$mod->requirePermission(Permissions::VIEWING_FORUM);
+$mod->hasPermission(Permissions::VIEWING_FORUM);
+$mod->method();                 // GET, POST, ...
+$mod->isPost();
+$mod->redirect($mod->url('messages'));
+$mod->json(['ok' => true]);
+$mod->text('Plain text');
 $mod->csrf();
 $mod->csrfValid();
 ```
+
+`requireLogin()` redirects to the login page. `requirePermission()` throws `ForbiddenException`, so
+the normal themed `403` page is used.
 
 Route paths are lowercase alphanumeric segments separated by `/`, for example `oauth/callback`.
 The `assets` path is reserved for public assets.
@@ -308,6 +396,56 @@ Mod templates are not web-accessible. Use the assets route for CSS, JavaScript, 
 
 This is enough for a live chat widget on the index page. It does not yet allow a mod to replace
 core templates.
+
+## Admin pages and navigation
+
+Mods can register pages under the reserved admin extension route:
+
+```text
+/<admin-path>/ext/<slug>/<path>
+```
+
+`ModContext::adminPage()` registers a handler, and `ModContext::adminNav()` adds a sidebar entry:
+
+```php
+return static function (ModContext $mod): void {
+    $mod->adminPage('', static function (array $context) use ($mod): string {
+        return $mod->render('admin/overview');
+    }, [
+        'permission' => Permissions::MANAGING_MODS,
+    ]);
+
+    $mod->adminNav('Chat', '', 'ti-message', [
+        'permission' => Permissions::MANAGING_MODS,
+        'position' => 50,
+    ]);
+};
+```
+
+Admin pages always require `ADMIN_PANEL_ACCESS`; the `permission` option adds a stricter check.
+`adminPage()` accepts the same `methods`, `json`, and `csrf` options as public routes. A handler may
+return:
+
+- a string or `Template` object for the admin panel content area
+- an array for a JSON response
+- `null` after sending its own response or redirecting
+
+The handler context contains `slug`, `database`, `data`, `segments`, `path`, `method`, `admin_url`,
+and `url` (the current admin page URL).
+
+Navigation entries use Tabler icon classes such as `ti-message`. `position` orders mod entries
+relative to each other; they are appended after the core admin sections. Labels are rendered as
+plain text; use `Translator::Get()` during boot when a label needs translation. Use
+`$mod->adminUrl()` to build links between mod admin pages.
+
+```php
+$mod->adminUrl('');          // /admin/ext/chat/
+$mod->adminUrl('settings');  // /admin/ext/chat/settings
+```
+
+Admin page templates can use the classes from `themes/_admin/styles/admin.css` so they match the
+panel. Render them with `$mod->render()` so translation and theme placeholders are resolved. Mod
+admin pages are not listed or editable as front-end themes.
 
 ## Settings
 
@@ -393,8 +531,8 @@ hooks. The planned API is:
 
 This is intentionally deferred until the first-party mods prove the route, asset, and settings APIs.
 
-Filter hooks, stoppable events, and automatic page-output injection are deliberately postponed.
-Themes opt in to mod output explicitly through named theme variables.
+Stored-content filters, stoppable events, and automatic page-output injection are deliberately
+postponed. Display filters and named theme variables are the supported output hooks.
 
 ## Lifecycle
 
@@ -411,8 +549,10 @@ Themes opt in to mod output explicitly through named theme variables.
    loading on the next request. Settings and schema version are kept.
 7. **Delete**: only when disabled. Remove the directory, settings file, error state, and schema
    bookkeeping. Database tables are not dropped.
-8. **Upgrade**: replace files while disabled, revalidate, then enable again. Pending migrations run
-   on the next boot.
+8. **Upgrade**: re-upload the ZIP from the admin page while the mod is disabled, or replace files
+   manually, then revalidate and enable again. The ZIP's top-level folder or manifest slug must
+   match the installed mod. Settings and the recorded schema version are preserved. Pending
+   migrations run on the next boot.
 
 State lives in `app/storage/mods.json`:
 
@@ -428,8 +568,12 @@ State lives in `app/storage/mods.json`:
 }
 ```
 
-Use an atomic write and a lock so concurrent admin requests cannot corrupt the file. Core database
-migrations are not required for the mod system itself.
+State writes use a temporary file, an atomic rename, and an exclusive `mods.json.lock` file so
+concurrent administrator actions do not lose updates. Core database migrations are not required for
+the mod system itself.
+
+Run `php tools/bitboard.php mods` to list installed mods, their enabled state, and manifest or boot
+errors without executing mod code.
 
 ## Loading order
 
@@ -443,19 +587,24 @@ resolution, but before request routing:
 5. Request routing and page rendering.
 
 Boot failures are logged and recorded in the mod error state. The mod is skipped; the forum
-continues to render.
+continues to render. API requests boot enabled mods after the database connection and locale are
+ready, so hooks fire for API-originated actions such as settings updates.
 
 ## Admin interface
 
-The **Mods** page under the admin panel uses the existing settings permission:
+The **Mods** page under the admin panel uses the dedicated `MANAGING_MODS` permission:
 
 - List installed mods with name, version, author, status, and last error.
 - Install a ZIP.
 - Create a starter mod.
+- Upgrade a disabled mod from a ZIP while keeping its settings and schema version.
 - Enable or disable a mod.
 - Configure declared mod settings.
 - Delete a disabled mod.
 - Show a persistent warning about arbitrary PHP execution.
+
+Mod-owned admin pages appear under the reserved `ext/<slug>/` namespace and can add their own
+sidebar entries. Their handlers still run under the normal admin authentication check.
 
 All actions use CSRF tokens and POST requests. Filesystem operations follow the same path-safety
 rules as the theme manager: canonical paths, no symlinks, no traversal, no executable server
@@ -471,24 +620,34 @@ configuration, and size/file-count limits.
 - [ ] Disabled mods are never required or booted.
 - [ ] Disabled mods expose no routes, theme variables, or assets.
 - [ ] Mod routes live under the reserved `/mod/<slug>/` prefix.
+- [ ] Mod admin pages live under the reserved `ext/<slug>/` admin namespace.
+- [ ] Admin nav entries respect their declared permission.
+- [ ] Mod install, upgrade, enable, disable, delete, and settings actions are audited.
 - [ ] Asset serving uses an extension allowlist, canonical paths, and no directory listing.
 - [ ] Settings keys and field values are validated before writing.
 - [ ] Migration versions are recorded only after a successful callback.
 - [ ] Listener exceptions are logged without breaking the request.
 - [ ] Mod errors are visible to administrators.
-- [ ] Only administrators with settings access can manage mods.
+- [ ] Only administrators with the `MANAGING_MODS` permission can manage mods.
 - [ ] The admin UI states plainly that mods execute trusted PHP.
 
 ## Testing plan
 
+Run the dependency-free API checks with `php tests/mods_api.php`. The items below still require
+manual or database-backed verification.
+
 - Manifest validation: missing fields, bad JSON, bad slug, unsupported API, invalid settings schema.
 - Path safety: traversal, symlinks, nested directories, disallowed files, asset traversal.
-- Lifecycle: install, create, enable, disable, delete, reinstall.
+- Lifecycle: install, create, enable, disable, delete, reinstall, upgrade.
 - Loading: disabled mod not loaded; enabled mod booted once; failed boot leaves no partial routes.
 - Hooks: priority order, multiple listeners, exception isolation, payload shape.
+- Filters: priority order, context, exception isolation, display filter output.
 - Theme variables: registration, collision rejection, callable context, unknown placeholders,
   failing callables.
-- Routes: JSON/text responses, 404 for unknown paths, 404 for disabled mods, CSRF helpers.
+- Routes: JSON/text responses, 404 for unknown paths, 404 for disabled mods, auth/permission/
+  method/CSRF options, route URL helper.
+- Admin pages: auth, permission, unknown routes, JSON responses, nav visibility, active state,
+  admin URL helper.
 - Assets: MIME types, caching, ETag, traversal rejection, disabled mod rejection.
 - Settings: schema validation, defaults, save/reload, password keep-on-blank, invalid values.
 - Migrations: ordering, once-only execution, failed migration retry, schema version persistence.
@@ -497,8 +656,8 @@ configuration, and size/file-count limits.
 
 ## Decisions made for v1
 
-1. Mod management uses the existing settings permission. A dedicated `MANAGING_MODS`
-   permission can be added later.
+1. Mod management uses the dedicated `MANAGING_MODS` permission. Existing ranks that already had
+   `MANAGING_SETTINGS` receive it through migration 19.
 2. Enabled state, boot errors, and schema versions live in `app/storage/mods.json`; a `bit_mods`
    table can replace it if the feature needs richer metadata.
 3. Public assets are served through a controlled `/mod/<slug>/assets/` route with an extension
@@ -506,6 +665,6 @@ configuration, and size/file-count limits.
 4. Mod routes use the reserved `/mod/<slug>/` prefix, so they cannot collide with core pages.
 5. Mod settings live in per-mod JSON files and are editable through a manifest-driven admin form.
 6. Migrations are code-defined, versioned integers; there is no automatic rollback or uninstall.
-7. Mod-provided admin pages, navigation items, and core filters remain planned for a later API
-   version.
+7. Display filters, route middleware, and mod-owned admin pages/navigation ship in v1. Admin pages
+   use the reserved `ext/<slug>/` namespace inside the configured admin path.
 8. Package signatures and checksums are not implemented; administrators must review mod code.

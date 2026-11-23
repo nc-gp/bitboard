@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Widgets;
 
 use App\Classes\Database;
+use App\Classes\Mods\ModManager;
 use App\Classes\Template;
 use App\Classes\Translator;
 use App\Classes\SessionManager;
@@ -85,7 +86,7 @@ class HeaderWidget
 
         $this->template->AddEntry('{offline_notice}', $offlineNotice);
         $this->template->AddEntry('{preview_notice}', $this->previewNotice);
-        $this->template->AddEntry('{menu}', $menuTemplate->template);
+        $this->template->AddEntry('{menu}', (string) ModManager::ApplyFilter('header.menu', $menuTemplate->template));
 
         if (SessionManager::IsLogged())
             $this->RenderLoggedUser();
@@ -139,7 +140,7 @@ class HeaderWidget
 
         $this->template->AddEntry('{user}', $userTemplate->template);
         $this->template->AddEntry('{login_register}', '');
-        $this->template->AddEntry('{user_menu}', $userMenuTemplate->template);
+        $this->template->AddEntry('{user_menu}', (string) ModManager::ApplyFilter('header.user_menu', $userMenuTemplate->template));
         $this->template->AddEntry('{reports_option}', $reportsOption);
         $this->template->AddEntry('{user_options}', $userOptions);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Forum\Widgets;
 
+use App\Classes\Mods\ModManager;
 use App\Classes\Template;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -29,7 +30,7 @@ class FooterWidget
             $this->template->template .= '<div id="bb-foot">' . Template::Escape(Translator::Get('common.powered_by')) . '</div>';
 
         $this->template->Replace();
-        $this->template = $this->template->template;
+        $this->template = (string) ModManager::ApplyFilter('footer.content', $this->template->template);
     }
 
     /**

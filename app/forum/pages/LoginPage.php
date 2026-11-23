@@ -11,6 +11,7 @@ use App\Classes\PageBase;
 use App\Classes\SessionManager;
 use App\Classes\PasswordUtils;
 use App\Classes\LoginThrottle;
+use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\AccountController;
@@ -95,6 +96,13 @@ class LoginPage extends PageBase implements PageInterface
 
         SessionManager::Login($account);
         $throttle->ClearFailures($accountId);
+
+        ModManager::Dispatch('user.login', [
+            'user_id' => (int) $account['id'],
+            'username' => (string) $account['username'],
+            'email' => (string) $account['email'],
+        ]);
+
         UrlManager::Redirect($this->serverPath);
     }
 

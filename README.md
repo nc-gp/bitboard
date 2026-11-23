@@ -238,11 +238,14 @@ cannot be deleted.
 
 Trusted mods live under `app/mods/<slug>/` and are managed from **Admin → Mods**. New
 mods start disabled, and disabled mods are never loaded. Administrators can install a ZIP,
-create a starter skeleton, enable or disable a mod, and delete disabled mods.
+create a starter skeleton, upgrade a disabled mod, enable or disable a mod, and delete disabled
+mods.
 
-Mods can register action hooks, expose named theme variables such as `{mod:chat.widget}`, serve
-public routes and assets under `/mod/<slug>/`, declare admin-editable settings, run versioned
-schema migrations, and render their own templates under `app/mods/<slug>/templates/`.
+Mods can register action hooks and display filters, expose named theme variables such as
+`{mod:chat.widget}`, serve public routes and assets under `/mod/<slug>/`, protect routes with
+auth/permission/CSRF options, register their own admin pages and sidebar entries, declare
+admin-editable settings, run versioned schema migrations, and render their own templates under
+`app/mods/<slug>/templates/`.
 
 See [docs/MODS.md](docs/MODS.md) for the manifest format, lifecycle, hook API, routes, assets,
 settings, migrations, template rendering, admin actions, and security model. Mods execute trusted
@@ -266,7 +269,8 @@ assets/                   Global CSS/JS and installer assets
 app/storage/              Private attachments, mail logs, backups, and application logs
 themes/default/           Templates, styles, and images for the default theme
 themes/_admin/            Reserved admin-panel shell, templates, and styles
-tools/bitboard.php        CLI health check, backup, and restore commands
+tools/bitboard.php        CLI health check, backup, restore, and mod list
+tests/                    Dependency-free API checks
 docs/                     Mod, theme, and template documentation
 ```
 
@@ -274,15 +278,17 @@ docs/                     Mod, theme, and template documentation
 
 ```bash
 php tools/bitboard.php health
+php tools/bitboard.php mods
 php tools/bitboard.php backup
 php tools/bitboard.php backup /path/to/backup.sql
 php tools/bitboard.php restore /path/to/backup.sql --force
 ```
 
 Backups default to `app/storage/backups/`. Restoring into a non-empty database requires
-`--force`; take a fresh backup first. Application errors and warnings are written as JSON lines to
-`app/storage/logs/bitboard.log` and rotate at 5 MB. If bootstrap fails before the normal error page
-can load, a standalone 500 page is rendered.
+`--force`; take a fresh backup first. The `mods` command lists installed mods, their status, and
+manifest or boot errors without executing mod code. Application errors and warnings are written as
+JSON lines to `app/storage/logs/bitboard.log` and rotate at 5 MB. If bootstrap fails before the
+normal error page can load, a standalone 500 page is rendered.
 
 ## Localization
 
@@ -312,7 +318,7 @@ JavaScript reads a generated `window.BB_I18N` object emitted with the footer scr
 The full backlog lives in [TODO.md](TODO.md). Next up:
 
 - Thread merge/split and optional two-factor authentication.
-- An event/hook system.
+- First-party mods (live chat, Discord login).
 - Remaining translation coverage, RTL support, and an expanded test suite.
 
 ## Contributing
@@ -322,7 +328,8 @@ The full backlog lives in [TODO.md](TODO.md). Next up:
    Composer or npm packages.
 3. Follow the existing controller/page/widget/template structure.
 4. Test on a fresh installation and describe the manual verification steps in your pull request.
-   There is no automated test suite yet.
+   Run `php tests/mods_api.php` for the dependency-free mod API checks; other areas still rely on
+   manual verification.
 
 ## Security
 

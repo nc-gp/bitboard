@@ -72,6 +72,16 @@ class ContentController
             $db->RollBack();
             throw $e;
         }
+
+        ModManager::Dispatch('thread.updated', [
+            'thread_id' => $threadID,
+            'user_id' => $editorID,
+            'title' => $title,
+            'old_title' => (string) ($thread['thread_title'] ?? ''),
+            'content' => $content,
+            'old_content' => (string) ($thread['thread_content'] ?? ''),
+            'prefix_id' => $prefixID,
+        ]);
     }
 
     public static function UpdatePost(Database $db, int $postID, int $editorID, string $content): void
@@ -80,7 +90,7 @@ class ContentController
 
         try
         {
-            $post = $db->Query('SELECT post_content FROM bit_posts
+            $post = $db->Query('SELECT post_content, thread_id FROM bit_posts
                 WHERE id = ? FOR UPDATE', $postID)->FetchArray();
 
             if (empty($post))
@@ -98,6 +108,14 @@ class ContentController
             $db->RollBack();
             throw $e;
         }
+
+        ModManager::Dispatch('post.updated', [
+            'post_id' => $postID,
+            'thread_id' => (int) ($post['thread_id'] ?? 0),
+            'user_id' => $editorID,
+            'content' => $content,
+            'old_content' => (string) ($post['post_content'] ?? ''),
+        ]);
     }
 
     /**
@@ -143,6 +161,9 @@ class ContentController
      */
     public static function DeletePost(Database $db, int $postID): void
     {
+        $post = $db->Query('SELECT thread_id FROM bit_posts WHERE id = ? LIMIT 1', $postID)->FetchArray();
+        $threadID = (int) ($post['thread_id'] ?? 0);
+
         $db->BeginTransaction();
 
         try
@@ -170,6 +191,7 @@ class ContentController
 
         ModManager::Dispatch('post.deleted', [
             'post_id' => $postID,
+            'thread_id' => $threadID,
             'user_id' => SessionManager::UserId(),
         ]);
     }
