@@ -75,9 +75,6 @@ npm, or build step. Tabler Icons is the only external front-end asset and is pin
 - SEO slugs and canonical URLs, OpenGraph/Twitter metadata, `/sitemap.xml`, and `/feed.xml`.
 - Responsive layouts for desktop, tablet, and phone.
 
-Thread merges/splits and two-factor authentication are not implemented yet.
-See [TODO.md](TODO.md) for details.
-
 ### Content format
 
 Posts use a safe Markdown subset: headings, bold, italic, strikethrough, inline and fenced code,
@@ -320,9 +317,9 @@ JavaScript reads a generated `window.BB_I18N` object emitted with the footer scr
 
 The full backlog lives in [TODO.md](TODO.md). Next up:
 
-- Thread merge/split and optional two-factor authentication.
 - Discord login and remaining first-party mods.
 - Remaining translation coverage, RTL support, and an expanded test suite.
+- Security review and release hardening.
 
 ## Contributing
 

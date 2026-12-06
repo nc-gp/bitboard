@@ -258,7 +258,6 @@ Items marked **good first issue** are small and self-contained.
 - [x] Avatar upload limits are configurable from the Avatars tab: uploads enabled/disabled,
   maximum file size, allowed formats, and optional dimension limits, enforced in account
   settings.
-- [ ] Optional two-factor authentication (TOTP) after the core is stable.
 - [x] Ban/suspension records with reasons, optional expiry, active/history views, and lift actions
   instead of relying only on the "Banned" rank.
 
@@ -320,7 +319,6 @@ Items marked **good first issue** are small and self-contained.
 - [x] Move threads between forums and subforums from the moderation actions.
 - [x] Report queue with statuses, notes, and `VIEWING_REPORTS`. Users can report threads or
   replies; staff get a filtered queue with resolve/dismiss actions and resolution notes.
-- [ ] Merge and split threads (deferred; candidate for a future moderation mod).
 - [x] Admin category management: list, create, edit, delete, and manual ordering.
 - [x] Admin forum and subforum management: create, edit, delete, category assignment,
   manual ordering, and locked toggles. Forums cannot be deleted while they still contain
