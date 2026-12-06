@@ -8,6 +8,21 @@
         </div>
     </header>
 
+    <div class="bb-chat-admin-toolbar">
+        <form class="bb-chat-admin-search" method="get" action="{search_url}">
+            <input type="search" name="q" value="{search_value}" placeholder="{t:chat.admin_search}" aria-label="{t:chat.admin_search}">
+            <button type="submit">{t:chat.admin_filter}</button>
+        </form>
+
+        <span class="bb-chat-admin-total">{total}</span>
+
+        <form method="post" action="{clear_url}" data-confirm="{clear_confirm}">
+            <input type="hidden" name="csrf_token" value="{csrf_token}">
+            <button type="submit" class="danger-button">{t:chat.admin_clear}</button>
+        </form>
+    </div>
+
     <div class="bb-chat-admin-list">{rows}</div>
     <p class="bb-chat-admin-empty"{empty_hidden}>{empty}</p>
+    {pagination}
 </article>

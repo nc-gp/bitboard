@@ -13,6 +13,8 @@
     var input = form ? form.querySelector('input[name="message"]') : null;
     var feedback = root.querySelector('[data-bb-chat-feedback]');
     var counter = root.querySelector('[data-bb-chat-count]');
+    var online = root.querySelector('[data-bb-chat-online]');
+    var typing = root.querySelector('[data-bb-chat-typing]');
     var submit = form ? form.querySelector('button[type="submit"]') : null;
 
     if (!list || !form || !input || !feedback)
@@ -22,12 +24,14 @@
         messages: dataset.messagesUrl,
         post: dataset.postUrl,
         delete: dataset.deleteUrl,
+        typing: dataset.typingUrl,
         login: dataset.loginUrl
     };
     var csrf = dataset.csrf || '';
     var refresh = Math.max(5, parseInt(dataset.refresh, 10) || 10);
     var maxLength = Math.max(1, parseInt(dataset.maxLength, 10) || 500);
     var loading = false;
+    var typingSentAt = 0;
 
     function text(value) {
         return value === null || value === undefined ? '' : String(value);
@@ -75,7 +79,11 @@
 
         var name = document.createElement('strong');
         name.className = 'bb-chat-name';
-        name.textContent = text(message.username);
+
+        if (message.username_html)
+            name.innerHTML = message.username_html;
+        else
+            name.textContent = text(message.username);
 
         var rank = document.createElement('span');
         rank.className = 'bb-chat-rank';
@@ -153,6 +161,12 @@
             var offset = list.scrollTop;
             render(Array.isArray(data.messages) ? data.messages : []);
 
+            if (online && data.online)
+                online.textContent = data.online;
+
+            if (typing)
+                typing.textContent = data.typing || '';
+
             if (stick)
                 scrollToBottom();
             else
@@ -206,6 +220,31 @@
             setFeedback(dataset.networkError);
         }
     }
+
+    input.addEventListener('input', function () {
+        if (!input.value.trim())
+            return;
+
+        var now = Date.now();
+
+        if (now - typingSentAt < 3000)
+            return;
+
+        typingSentAt = now;
+
+        fetch(urls.typing, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRF-Token': csrf,
+                Accept: 'application/json'
+            },
+            body: new URLSearchParams()
+        }).catch(function () {
+            // Typing hints are best-effort.
+        });
+    });
 
     form.addEventListener('submit', async function (event) {
         event.preventDefault();

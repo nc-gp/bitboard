@@ -5,20 +5,24 @@ A first-party BitBoard chat mod.
 ## Features
 
 - Live AJAX chat for signed-in members on the index page, above the forum list.
-- Guests see a register/login prompt instead of the chat form.
-- Recent messages with avatars, ranks, and relative timestamps.
+- Guests see a read-only message list with register/login prompts.
+- Rank-formatted usernames, avatars, and relative timestamps.
+- Online count and a lightweight typing indicator.
+- `@username` mentions create normal forum notifications.
 - Members can delete their own messages; staff can delete any message.
-- Configurable refresh interval, message length, loaded message count, flood interval, and
-  retention limit.
-- Admin moderation page at `/<admin>/ext/chat/` with per-message deletion.
-- Uses the reserved `bit_mod_chat_messages` table and leaves core tables untouched.
+- Configurable heading, refresh interval, message length, loaded message count, flood interval,
+  and retention limit.
+- Admin moderation page at `/<admin>/ext/chat/` with search, pagination, per-message deletion,
+  and clear-all.
+- Uses the reserved `bit_mod_chat_messages` and `bit_mod_chat_typing` tables and leaves core
+  tables untouched.
 - Prunes old messages automatically so the table stays bounded.
 
 ## Installation
 
 1. Copy or install this folder as `app/mods/chat/`.
 2. Open **Admin → Mods**, enable **Live Chat**, and save settings.
-3. The chat appears on the index page for signed-in members.
+3. The chat appears above the forum list. Guests see a read-only list with a register prompt.
 
 The default theme uses the `index.top` filter, so no theme changes are required. Themes can
 also place `{mod:chat.widget}` directly. The widget is rendered above the forum list.
@@ -27,6 +31,7 @@ also place `{mod:chat.widget}` directly. The widget is rendered above the forum 
 
 - `GET /mod/chat/messages`
 - `POST /mod/chat/post`
+- `POST /mod/chat/typing`
 - `POST /mod/chat/delete`
 
 All endpoints require a signed-in member. Posting and deleting require a CSRF token.

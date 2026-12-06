@@ -43,6 +43,24 @@
     font-size: 0.75rem;
 }
 
+.bb-chat-online {
+    color: var(--muted-text);
+    font-size: 0.75rem;
+}
+
+.bb-chat-typing {
+    min-height: 1.1em;
+    margin: 0;
+    padding: 8px 20px 0;
+    color: var(--muted-text);
+    font-size: 0.78rem;
+    font-style: italic;
+}
+
+.bb-chat-typing:empty {
+    display: none;
+}
+
 .bb-chat-list {
     max-height: 360px;
     overflow-y: auto;
@@ -265,6 +283,61 @@
     gap: 8px;
 }
 
+.bb-chat-admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.bb-chat-admin-search {
+    display: flex;
+    flex: 1 1 260px;
+    gap: 6px;
+    margin: 0;
+}
+
+.bb-chat-admin-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: var(--border-radius);
+    background: var(--background-color, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+}
+
+.bb-chat-admin-toolbar form {
+    margin: 0;
+}
+
+.bb-chat-admin-total {
+    color: var(--muted-text);
+    font-size: 0.8rem;
+}
+
+.bb-chat-admin-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 14px;
+    color: var(--muted-text);
+    font-size: 0.8rem;
+}
+
+.bb-chat-admin-pagination a {
+    color: var(--link-color);
+    text-decoration: none;
+}
+
+.bb-chat-admin-pagination a:hover {
+    text-decoration: underline;
+}
+
 .bb-chat-admin-row {
     padding: 10px 0;
     border-bottom: 1px solid var(--opposite-x2);
@@ -309,6 +382,12 @@
 
     .bb-chat-header,
     .bb-chat-form {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .bb-chat-guest-notice,
+    .bb-chat-typing {
         padding-right: 16px;
         padding-left: 16px;
     }

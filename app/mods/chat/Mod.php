@@ -12,11 +12,16 @@ use App\Classes\Template;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\SessionManager;
+use App\Classes\UsernameUtils;
 
+use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\AuditController;
+use App\Forum\Controllers\MentionController;
+use App\Forum\Controllers\NotificationController;
 
 return static function (ModContext $mod): void {
     $table = 'bit_mod_chat_messages';
+    $typingTable = 'bit_mod_chat_typing';
     $templates = $mod->path('templates') . '/';
 
     $settingInt = static function (string $key, int $default, int $min, int $max) use ($mod): int {
@@ -28,10 +33,50 @@ return static function (ModContext $mod): void {
             || SessionManager::HasPermission(Permissions::ADMIN_PANEL_ACCESS);
     };
 
+    $onlineText = static function () use ($mod): string {
+        return Translator::Get('chat.online', [
+            'count' => AccountController::CountOnline($mod->database()),
+        ]);
+    };
+
+    $typingText = static function (int $viewerId) use ($mod, $typingTable): string {
+        if ($viewerId <= 0)
+            return '';
+
+        $rows = $mod->database()->Query(
+            'SELECT a.username
+                FROM ' . $typingTable . ' AS t
+                JOIN bit_accounts AS a ON a.id = t.user_id
+                WHERE t.user_id <> ?
+                    AND t.updated_at >= (NOW() - INTERVAL 8 SECOND)
+                ORDER BY a.username ASC
+                LIMIT 5',
+            $viewerId
+        )->FetchAll();
+
+        $names = [];
+
+        foreach ($rows as $row)
+        {
+            $name = trim((string) ($row['username'] ?? ''));
+
+            if ($name !== '')
+                $names[] = $name;
+        }
+
+        if ($names === [])
+            return '';
+
+        if (count($names) === 1)
+            return Translator::Get('chat.typing_one', ['name' => $names[0]]);
+
+        return Translator::Get('chat.typing_many', ['names' => implode(', ', $names)]);
+    };
+
     $fetch = static function (int $limit) use ($mod, $table): array {
         return array_reverse($mod->database()->Query(
             'SELECT m.id, m.user_id, m.message, m.created_at,
-                    a.username, a.avatar, r.rank_name
+                    a.username, a.avatar, r.rank_name, r.rank_format
                 FROM ' . $table . ' AS m
                 JOIN bit_accounts AS a ON a.id = m.user_id
                 LEFT JOIN bit_ranks AS r ON r.id = a.rank_id
@@ -40,13 +85,53 @@ return static function (ModContext $mod): void {
         )->FetchAll());
     };
 
+    $adminCount = static function (string $search) use ($mod, $table): int {
+        if ($search === '')
+            $row = $mod->database()->Query('SELECT COUNT(*) AS total FROM ' . $table)->FetchArray();
+        else
+            $row = $mod->database()->Query(
+                'SELECT COUNT(*) AS total
+                    FROM ' . $table . ' AS m
+                    JOIN bit_accounts AS a ON a.id = m.user_id
+                    WHERE m.message LIKE ? OR a.username LIKE ?',
+                '%' . $search . '%',
+                '%' . $search . '%'
+            )->FetchArray();
+
+        return (int) ($row['total'] ?? 0);
+    };
+
+    $adminFetch = static function (int $limit, int $offset, string $search) use ($mod, $table): array {
+        $sql = 'SELECT m.id, m.user_id, m.message, m.created_at,
+                    a.username, a.avatar, r.rank_name, r.rank_format
+                FROM ' . $table . ' AS m
+                JOIN bit_accounts AS a ON a.id = m.user_id
+                LEFT JOIN bit_ranks AS r ON r.id = a.rank_id';
+
+        if ($search !== '')
+            $sql .= ' WHERE m.message LIKE ? OR a.username LIKE ?';
+
+        $sql .= ' ORDER BY m.id DESC LIMIT ' . $limit . ' OFFSET ' . $offset;
+
+        if ($search === '')
+            return $mod->database()->Query($sql)->FetchAll();
+
+        return $mod->database()->Query(
+            $sql,
+            '%' . $search . '%',
+            '%' . $search . '%'
+        )->FetchAll();
+    };
+
     $format = static function (array $row) use ($canModerate): array {
         $userId = (int) ($row['user_id'] ?? 0);
+        $username = (string) ($row['username'] ?? '');
 
         return [
             'id' => (int) ($row['id'] ?? 0),
             'user_id' => $userId,
-            'username' => (string) ($row['username'] ?? ''),
+            'username' => $username,
+            'username_html' => UsernameUtils::Format((string) ($row['rank_format'] ?? ''), $username),
             'avatar' => AvatarUtils::GetPath((string) ($row['avatar'] ?? '')),
             'rank' => (string) ($row['rank_name'] ?? ''),
             'message' => (string) ($row['message'] ?? ''),
@@ -63,6 +148,10 @@ return static function (ModContext $mod): void {
         $item->AddEscapedEntry('{id}', (int) ($row['id'] ?? 0));
         $item->AddEscapedEntry('{user_id}', $userId);
         $item->AddEscapedEntry('{username}', (string) ($row['username'] ?? ''));
+        $item->AddEntry('{username_html}', UsernameUtils::Format(
+            (string) ($row['rank_format'] ?? ''),
+            (string) ($row['username'] ?? '')
+        ));
         $item->AddEscapedEntry('{avatar}', AvatarUtils::GetPath((string) ($row['avatar'] ?? '')));
         $item->AddEscapedEntry('{rank}', (string) ($row['rank_name'] ?? ''));
         $item->AddEscapedEntry('{time}', RelativeTime::Format((string) ($row['created_at'] ?? '')));
@@ -73,13 +162,14 @@ return static function (ModContext $mod): void {
         return $item->template;
     };
 
-    $widget = static function () use ($mod, $templates, $fetch, $settingInt, $messageHtml): string {
+    $widget = static function () use ($mod, $templates, $fetch, $settingInt, $messageHtml, $onlineText): string {
         if (!(bool) $mod->setting('enabled', true))
             return '';
 
         $limit = $settingInt('message_limit', 30, 5, 100);
         $rows = $fetch($limit);
         $messages = '';
+        $online = $onlineText();
         $title = trim((string) $mod->setting('title', ''));
 
         if ($title === '')
@@ -93,6 +183,7 @@ return static function (ModContext $mod): void {
             $guest = new Template($templates, 'chat/guest', true);
             $guest->AddEscapedEntry('{title}', $title);
             $guest->AddEscapedEntry('{count}', count($rows));
+            $guest->AddEscapedEntry('{online}', $online);
             $guest->AddEscapedEntry('{empty}', Translator::Get('chat.empty'));
             $guest->AddEscapedEntry('{asset_css}', $mod->asset('chat.css'));
             $guest->AddEscapedEntry('{register_url}', UrlManager::GetPath() . 'register');
@@ -127,6 +218,8 @@ return static function (ModContext $mod): void {
         $view->AddEscapedEntry('{max_length}', $settingInt('max_length', 500, 1, 1000));
         $view->AddEscapedEntry('{asset_css}', $mod->asset('chat.css'));
         $view->AddEscapedEntry('{asset_js}', $mod->asset('chat.js'));
+        $view->AddEscapedEntry('{online}', $online);
+        $view->AddEscapedEntry('{typing_url}', $mod->url('typing'));
         $view->AddEscapedEntry('{count}', count($rows));
         $view->AddEntry('{messages}', $messages);
         $view->AddEntry('{empty_hidden}', $messages === '' ? '' : ' hidden');
@@ -147,17 +240,50 @@ return static function (ModContext $mod): void {
         )');
     });
 
-    $mod->route('messages', static function (array $context) use ($mod, $fetch, $format, $settingInt): ?array {
+    $mod->migration(2, static function (Database $db) use ($typingTable): void {
+        $db->Query('CREATE TABLE IF NOT EXISTS ' . $typingTable . ' (
+            user_id INT UNSIGNED PRIMARY KEY,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT fk_chat_typing_user FOREIGN KEY (user_id) REFERENCES bit_accounts (id) ON DELETE CASCADE
+        )');
+    });
+
+    $mod->route('messages', static function (array $context) use ($mod, $fetch, $format, $settingInt, $onlineText, $typingText): ?array {
         if (!(bool) $mod->setting('enabled', true))
         {
             $mod->json(['error' => 'disabled', 'message' => Translator::Get('chat.disabled')], 403);
             return null;
         }
 
+        $userId = SessionManager::UserId();
         $messages = array_map($format, $fetch($settingInt('message_limit', 30, 5, 100)));
 
-        return ['ok' => true, 'messages' => $messages];
+        return [
+            'ok' => true,
+            'messages' => $messages,
+            'online' => $onlineText(),
+            'typing' => $typingText($userId),
+        ];
     }, ['auth' => true, 'methods' => ['GET'], 'json' => true]);
+
+    $mod->route('typing', static function (array $context) use ($mod, $typingTable): array {
+        $userId = SessionManager::UserId();
+
+        if ($userId > 0 && (bool) $mod->setting('enabled', true))
+        {
+            $mod->database()->Query(
+                'INSERT INTO ' . $typingTable . ' (user_id, updated_at) VALUES (?, NOW())
+                    ON DUPLICATE KEY UPDATE updated_at = NOW()',
+                $userId
+            );
+
+            $mod->database()->Query(
+                'DELETE FROM ' . $typingTable . ' WHERE updated_at < (NOW() - INTERVAL 1 MINUTE)'
+            );
+        }
+
+        return ['ok' => true];
+    }, ['auth' => true, 'methods' => ['POST'], 'csrf' => true, 'json' => true]);
 
     $mod->route('post', static function (array $context) use ($mod, $table, $format, $settingInt): ?array {
         if (!(bool) $mod->setting('enabled', true))
@@ -216,7 +342,7 @@ return static function (ModContext $mod): void {
         );
 
         $row = $mod->database()->Query(
-            'SELECT m.id, m.user_id, m.message, m.created_at, a.username, a.avatar, r.rank_name
+            'SELECT m.id, m.user_id, m.message, m.created_at, a.username, a.avatar, r.rank_name, r.rank_format
                 FROM ' . $table . ' AS m
                 JOIN bit_accounts AS a ON a.id = m.user_id
                 LEFT JOIN bit_ranks AS r ON r.id = a.rank_id
@@ -228,6 +354,47 @@ return static function (ModContext $mod): void {
         {
             $mod->json(['error' => 'not_found', 'message' => Translator::Get('chat.not_found')], 500);
             return null;
+        }
+
+        try
+        {
+            $handles = MentionController::Extract($message);
+
+            if (count($handles) > 0)
+            {
+                $placeholders = implode(',', array_fill(0, count($handles), '?'));
+                $accounts = $mod->database()->Query(
+                    'SELECT id, username FROM bit_accounts WHERE username IN (' . $placeholders . ')',
+                    $handles
+                )->FetchAll();
+                $actorName = (string) SessionManager::UserValue('username', '');
+                $url = UrlManager::GetPath() . '#bb-chat';
+
+                foreach ($accounts as $account)
+                {
+                    $targetID = (int) ($account['id'] ?? 0);
+
+                    if ($targetID <= 0 || $targetID === $userId)
+                        continue;
+
+                    NotificationController::Create(
+                        $mod->database(),
+                        $targetID,
+                        $userId,
+                        'mention',
+                        0,
+                        0,
+                        Translator::GetFor(NotificationController::LocaleFor($mod->database(), $targetID), 'notifications.chat_mention', [
+                            'actor' => $actorName,
+                        ]),
+                        $url
+                    );
+                }
+            }
+        }
+        catch (\Throwable $e)
+        {
+            error_log('BitBoard chat mention notification failed: ' . $e->getMessage());
         }
 
         return ['ok' => true, 'message' => $format($row)];
@@ -277,28 +444,76 @@ return static function (ModContext $mod): void {
         return ['ok' => true, 'message_id' => $id];
     }, ['auth' => true, 'methods' => ['POST'], 'csrf' => true, 'json' => true]);
 
-    $mod->adminPage('', static function (array $context) use ($mod, $templates, $fetch): string {
-        $rows = '';
+    $mod->adminPage('', static function (array $context) use ($mod, $templates, $adminFetch, $adminCount): string {
+        $page = max(1, (int) Request::Input('page', '1'));
+        $search = trim(Request::Input('q', ''));
+        $perPage = 50;
+        $total = $adminCount($search);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $pages);
+        $rows = $adminFetch($perPage, ($page - 1) * $perPage, $search);
+        $rowsHtml = '';
 
-        foreach ($fetch(100) as $row)
+        foreach ($rows as $row)
         {
             $item = new Template($templates, 'admin/row', true);
             $item->AddEscapedEntry('{id}', (int) ($row['id'] ?? 0));
             $item->AddEscapedEntry('{username}', (string) ($row['username'] ?? ''));
+            $item->AddEntry('{username_html}', UsernameUtils::Format(
+                (string) ($row['rank_format'] ?? ''),
+                (string) ($row['username'] ?? '')
+            ));
             $item->AddEscapedEntry('{time}', RelativeTime::Format((string) ($row['created_at'] ?? '')));
             $item->AddEscapedEntry('{message}', (string) ($row['message'] ?? ''));
             $item->AddEscapedEntry('{delete_url}', $mod->adminUrl('delete'));
             $item->AddEscapedEntry('{csrf_token}', $mod->csrf());
+            $item->AddEscapedEntry('{page}', $page);
+            $item->AddEscapedEntry('{q}', $search);
             $item->Replace();
 
-            $rows .= $item->template;
+            $rowsHtml .= $item->template;
+        }
+
+        $pagination = '';
+
+        if ($pages > 1)
+        {
+            $prevParams = ['page' => $page - 1];
+
+            if ($search !== '')
+                $prevParams['q'] = $search;
+
+            $nextParams = ['page' => $page + 1];
+
+            if ($search !== '')
+                $nextParams['q'] = $search;
+
+            $pagination .= '<div class="bb-chat-admin-pagination">';
+            $pagination .= $page > 1
+                ? '<a href="' . Template::Escape($mod->adminUrl() . '?' . http_build_query($prevParams)) . '">' . Template::Escape(Translator::Get('chat.admin_prev')) . '</a>'
+                : '<span></span>';
+            $pagination .= '<span>' . Template::Escape(Translator::Get('chat.admin_page', [
+                'page' => $page,
+                'pages' => $pages,
+            ])) . '</span>';
+            $pagination .= $page < $pages
+                ? '<a href="' . Template::Escape($mod->adminUrl() . '?' . http_build_query($nextParams)) . '">' . Template::Escape(Translator::Get('chat.admin_next')) . '</a>'
+                : '<span></span>';
+            $pagination .= '</div>';
         }
 
         $view = new Template($templates, 'admin/page', true);
-        $view->AddEntry('{rows}', $rows);
+        $view->AddEntry('{rows}', $rowsHtml);
         $view->AddEscapedEntry('{asset_css}', $mod->asset('chat.css'));
         $view->AddEscapedEntry('{empty}', Translator::Get('chat.admin_empty'));
-        $view->AddEntry('{empty_hidden}', $rows === '' ? '' : ' hidden');
+        $view->AddEntry('{empty_hidden}', $rowsHtml === '' ? '' : ' hidden');
+        $view->AddEscapedEntry('{search_url}', $mod->adminUrl());
+        $view->AddEscapedEntry('{search_value}', $search);
+        $view->AddEscapedEntry('{clear_url}', $mod->adminUrl('clear'));
+        $view->AddEscapedEntry('{clear_confirm}', Translator::Get('chat.admin_clear_confirm'));
+        $view->AddEscapedEntry('{csrf_token}', $mod->csrf());
+        $view->AddEscapedEntry('{total}', Translator::Get('chat.admin_total', ['count' => $total]));
+        $view->AddEntry('{pagination}', $pagination);
         $view->Replace();
 
         return $view->template;
@@ -319,6 +534,34 @@ return static function (ModContext $mod): void {
             );
         }
 
+        $params = [];
+        $page = (int) Request::Post('page');
+
+        if ($page > 1)
+            $params['page'] = $page;
+
+        $search = trim(Request::Post('q'));
+
+        if ($search !== '')
+            $params['q'] = $search;
+
+        $redirect = $mod->adminUrl();
+
+        if ($params !== [])
+            $redirect .= '?' . http_build_query($params);
+
+        $mod->redirect($redirect);
+    }, ['permission' => Permissions::MANAGING_MODS, 'methods' => ['POST'], 'csrf' => true]);
+
+    $mod->adminPage('clear', static function (array $context) use ($mod, $table): void {
+        $mod->database()->Query('DELETE FROM ' . $table);
+        AuditController::Log(
+            $mod->database(),
+            'chat.clear',
+            Translator::Get('chat.audit_cleared'),
+            'mod',
+            0
+        );
         $mod->redirect($mod->adminUrl());
     }, ['permission' => Permissions::MANAGING_MODS, 'methods' => ['POST'], 'csrf' => true]);
 
