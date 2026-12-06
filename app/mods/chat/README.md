@@ -7,7 +7,9 @@ A first-party BitBoard chat mod.
 - Live AJAX chat for signed-in members on the index page, above the forum list.
 - Guests see a read-only message list with register/login prompts.
 - Rank-formatted usernames, avatars, and relative timestamps.
-- Online count and a lightweight typing indicator.
+- Theme-matched bubble layout with own-message alignment, rank badges, and a collapsible room header.
+- Online count and avatar stack.
+- Lightweight typing indicator and emoji picker.
 - `@username` mentions create normal forum notifications.
 - Members can delete their own messages; staff can delete any message.
 - Configurable heading, refresh interval, message length, loaded message count, flood interval,

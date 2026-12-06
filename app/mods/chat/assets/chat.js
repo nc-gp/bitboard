@@ -12,9 +12,15 @@
     var form = root.querySelector('[data-bb-chat-form]');
     var input = form ? form.querySelector('input[name="message"]') : null;
     var feedback = root.querySelector('[data-bb-chat-feedback]');
-    var counter = root.querySelector('[data-bb-chat-count]');
     var online = root.querySelector('[data-bb-chat-online]');
+    var people = root.querySelector('[data-bb-chat-people]');
     var typing = root.querySelector('[data-bb-chat-typing]');
+    var typingText = root.querySelector('[data-bb-chat-typing-text]');
+    var room = root.querySelector('[data-bb-chat-room]');
+    var collapse = root.querySelector('[data-bb-chat-collapse]');
+    var collapseIcon = root.querySelector('[data-bb-chat-collapse-icon]');
+    var emojiButton = root.querySelector('[data-bb-chat-emoji]');
+    var emojiPicker = root.querySelector('[data-bb-chat-emoji-picker]');
     var submit = form ? form.querySelector('button[type="submit"]') : null;
 
     if (!list || !form || !input || !feedback)
@@ -50,29 +56,45 @@
     }
 
     function updateEmpty() {
-        var count = list.querySelectorAll('[data-message-id]').length;
-
         if (empty)
-            empty.hidden = count > 0;
+            empty.hidden = list.querySelectorAll('[data-message-id]').length > 0;
+    }
 
-        if (counter)
-            counter.textContent = String(count);
+    function createOnlineAvatar(user) {
+        var avatar = document.createElement('span');
+        avatar.className = 'bb-chat-online-avatar bb-chat-avatar--' + text(user.variant || 0);
+        avatar.textContent = text(user.initials) || '?';
+        avatar.title = text(user.username);
+        avatar.setAttribute('aria-label', text(user.username));
+
+        return avatar;
+    }
+
+    function renderOnlineUsers(users) {
+        if (!people)
+            return;
+
+        people.textContent = '';
+
+        users.forEach(function (user) {
+            people.appendChild(createOnlineAvatar(user));
+        });
     }
 
     function createMessage(message) {
         var article = document.createElement('article');
-        article.className = 'bb-chat-message';
+        article.className = 'bb-chat-message' + (message.is_own ? ' is-own' : '');
         article.dataset.messageId = text(message.id);
         article.dataset.userId = text(message.user_id);
 
-        var avatar = document.createElement('img');
-        avatar.className = 'bb-chat-avatar';
-        avatar.src = text(message.avatar);
-        avatar.alt = text(message.username);
-        avatar.loading = 'lazy';
+        var avatar = document.createElement('div');
+        avatar.className = 'bb-chat-avatar bb-chat-avatar--' + text(message.avatar_variant || 0);
+        avatar.textContent = text(message.initials) || '?';
+        avatar.title = text(message.username);
+        avatar.setAttribute('aria-hidden', 'true');
 
-        var body = document.createElement('div');
-        body.className = 'bb-chat-body';
+        var content = document.createElement('div');
+        content.className = 'bb-chat-content';
 
         var meta = document.createElement('div');
         meta.className = 'bb-chat-meta';
@@ -80,28 +102,39 @@
         var name = document.createElement('strong');
         name.className = 'bb-chat-name';
 
-        if (message.username_html)
+        if (message.is_own)
+            name.textContent = dataset.youLabel || 'You';
+        else if (message.username_html)
             name.innerHTML = message.username_html;
         else
             name.textContent = text(message.username);
 
         var rank = document.createElement('span');
-        rank.className = 'bb-chat-rank';
+        rank.className = 'bb-chat-rank' + (message.rank_class ? ' ' + message.rank_class : '');
         rank.textContent = text(message.rank);
+
+        if (message.is_own)
+            rank.hidden = true;
+
+        var time = document.createElement('time');
+        time.className = 'bb-chat-time';
+        time.textContent = text(message.time);
 
         meta.appendChild(name);
         meta.appendChild(rank);
+        meta.appendChild(time);
+
+        var bubble = document.createElement('div');
+        bubble.className = 'bb-chat-bubble';
 
         var textElement = document.createElement('p');
         textElement.className = 'bb-chat-text';
         textElement.textContent = text(message.message);
 
-        body.appendChild(meta);
-        body.appendChild(textElement);
+        bubble.appendChild(textElement);
 
-        var time = document.createElement('time');
-        time.className = 'bb-chat-time';
-        time.textContent = text(message.time);
+        var actions = document.createElement('div');
+        actions.className = 'bb-chat-actions';
 
         var button = document.createElement('button');
         button.type = 'button';
@@ -111,10 +144,12 @@
         button.innerHTML = '<i class="ti ti-trash" aria-hidden="true"></i>';
         button.hidden = !message.can_delete;
 
+        actions.appendChild(button);
+        content.appendChild(meta);
+        content.appendChild(bubble);
+        content.appendChild(actions);
         article.appendChild(avatar);
-        article.appendChild(body);
-        article.appendChild(time);
-        article.appendChild(button);
+        article.appendChild(content);
 
         return article;
     }
@@ -131,6 +166,10 @@
         });
 
         list.appendChild(fragment);
+
+        if (empty)
+            list.appendChild(empty);
+
         updateEmpty();
     }
 
@@ -164,8 +203,16 @@
             if (online && data.online)
                 online.textContent = data.online;
 
-            if (typing)
-                typing.textContent = data.typing || '';
+            if (Array.isArray(data.online_users))
+                renderOnlineUsers(data.online_users);
+
+            if (typing) {
+                var typingValue = data.typing || '';
+                typing.hidden = typingValue === '';
+
+                if (typingText)
+                    typingText.textContent = typingValue;
+            }
 
             if (stick)
                 scrollToBottom();
@@ -317,6 +364,44 @@
 
         deleteMessage(button.getAttribute('data-bb-chat-delete'));
     });
+
+    if (collapse && room) {
+        collapse.addEventListener('click', function () {
+            var expanded = collapse.getAttribute('aria-expanded') !== 'false';
+            var next = !expanded;
+
+            room.hidden = !next;
+            collapse.setAttribute('aria-expanded', next ? 'true' : 'false');
+            collapse.setAttribute('aria-label', next ? dataset.collapseLabel : dataset.expandLabel);
+
+            if (collapseIcon)
+                collapseIcon.className = 'ti ' + (next ? 'ti-chevron-up' : 'ti-chevron-down');
+        });
+    }
+
+    if (emojiButton && emojiPicker) {
+        emojiButton.addEventListener('click', function (event) {
+            event.stopPropagation();
+            emojiPicker.hidden = !emojiPicker.hidden;
+        });
+
+        emojiPicker.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-bb-chat-emoji-value]');
+
+            if (!button)
+                return;
+
+            input.value += button.getAttribute('data-bb-chat-emoji-value');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
+            emojiPicker.hidden = true;
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!emojiPicker.hidden && !emojiPicker.contains(event.target) && event.target !== emojiButton)
+                emojiPicker.hidden = true;
+        });
+    }
 
     updateEmpty();
     load();

@@ -2,7 +2,7 @@
     "name": "Live Chat",
     "slug": "chat",
     "description": "A live AJAX chat for registered members with an admin moderation page.",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "author": "BitBoard",
     "contact": "https://github.com/nc-gp/bitboard",
     "api": 1,

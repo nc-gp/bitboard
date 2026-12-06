@@ -39,6 +39,55 @@ return static function (ModContext $mod): void {
         ]);
     };
 
+    $initials = static function (string $username): string {
+        $username = trim($username);
+
+        if ($username === '')
+            return '?';
+
+        $parts = preg_split('/[\s._-]+/', $username) ?: [];
+
+        if (count($parts) >= 2 && $parts[0] !== '' && $parts[1] !== '')
+            return mb_strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[1], 0, 1));
+
+        return mb_strtoupper(mb_substr($username, 0, 2));
+    };
+
+    $avatarVariant = static fn (int $userId): int => abs($userId) % 5;
+
+    $rankClass = static function (string $rank): string {
+        $rank = strtolower($rank);
+
+        if (str_contains($rank, 'admin'))
+            return 'is-admin';
+
+        if (str_contains($rank, 'mod'))
+            return 'is-mod';
+
+        return '';
+    };
+
+    $onlineUsers = static function () use ($mod, $initials, $avatarVariant): array {
+        $users = [];
+
+        foreach (AccountController::GetOnline($mod->database(), 0, 3) as $row)
+        {
+            $userId = (int) ($row['id'] ?? 0);
+            $username = trim((string) ($row['username'] ?? ''));
+
+            if ($username === '')
+                continue;
+
+            $users[] = [
+                'username' => $username,
+                'initials' => $initials($username),
+                'variant' => $avatarVariant($userId),
+            ];
+        }
+
+        return $users;
+    };
+
     $typingText = static function (int $viewerId) use ($mod, $typingTable): string {
         if ($viewerId <= 0)
             return '';
@@ -123,46 +172,58 @@ return static function (ModContext $mod): void {
         )->FetchAll();
     };
 
-    $format = static function (array $row) use ($canModerate): array {
+    $format = static function (array $row) use ($canModerate, $initials, $avatarVariant, $rankClass): array {
         $userId = (int) ($row['user_id'] ?? 0);
         $username = (string) ($row['username'] ?? '');
+        $rank = (string) ($row['rank_name'] ?? '');
+        $isOwn = $userId === SessionManager::UserId();
 
         return [
             'id' => (int) ($row['id'] ?? 0),
             'user_id' => $userId,
             'username' => $username,
             'username_html' => UsernameUtils::Format((string) ($row['rank_format'] ?? ''), $username),
+            'initials' => $initials($username),
+            'avatar_variant' => $avatarVariant($userId),
+            'is_own' => $isOwn,
+            'rank' => $rank,
+            'rank_class' => $rankClass($rank),
             'avatar' => AvatarUtils::GetPath((string) ($row['avatar'] ?? '')),
-            'rank' => (string) ($row['rank_name'] ?? ''),
             'message' => (string) ($row['message'] ?? ''),
             'time' => RelativeTime::Format((string) ($row['created_at'] ?? '')),
-            'can_delete' => $userId === SessionManager::UserId() || $canModerate(),
+            'can_delete' => $isOwn || $canModerate(),
         ];
     };
 
-    $messageHtml = static function (array $row) use ($mod, $templates, $canModerate): string {
+    $messageHtml = static function (array $row) use ($mod, $templates, $canModerate, $initials, $avatarVariant, $rankClass): string {
         $userId = (int) ($row['user_id'] ?? 0);
-        $canDelete = $userId === SessionManager::UserId() || $canModerate();
+        $username = (string) ($row['username'] ?? '');
+        $rank = (string) ($row['rank_name'] ?? '');
+        $isOwn = $userId === SessionManager::UserId();
+        $canDelete = $isOwn || $canModerate();
 
         $item = new Template($templates, 'chat/message', true);
         $item->AddEscapedEntry('{id}', (int) ($row['id'] ?? 0));
         $item->AddEscapedEntry('{user_id}', $userId);
-        $item->AddEscapedEntry('{username}', (string) ($row['username'] ?? ''));
-        $item->AddEntry('{username_html}', UsernameUtils::Format(
-            (string) ($row['rank_format'] ?? ''),
-            (string) ($row['username'] ?? '')
-        ));
-        $item->AddEscapedEntry('{avatar}', AvatarUtils::GetPath((string) ($row['avatar'] ?? '')));
-        $item->AddEscapedEntry('{rank}', (string) ($row['rank_name'] ?? ''));
+        $item->AddEscapedEntry('{username}', $username);
+        $item->AddEntry('{display_html}', $isOwn
+            ? Template::Escape(Translator::Get('chat.you'))
+            : UsernameUtils::Format((string) ($row['rank_format'] ?? ''), $username));
+        $item->AddEscapedEntry('{initials}', $initials($username));
+        $item->AddEscapedEntry('{avatar_variant}', $avatarVariant($userId));
+        $item->AddEscapedEntry('{rank}', $rank);
+        $item->AddEscapedEntry('{rank_class}', $rankClass($rank));
+        $item->AddEntry('{rank_hidden}', $isOwn ? ' hidden' : '');
         $item->AddEscapedEntry('{time}', RelativeTime::Format((string) ($row['created_at'] ?? '')));
         $item->AddEscapedEntry('{message}', (string) ($row['message'] ?? ''));
+        $item->AddEntry('{own_class}', $isOwn ? ' is-own' : '');
         $item->AddEntry('{delete_hidden}', $canDelete ? '' : ' hidden');
         $item->Replace();
 
         return $item->template;
     };
 
-    $widget = static function () use ($mod, $templates, $fetch, $settingInt, $messageHtml, $onlineText): string {
+    $widget = static function () use ($mod, $templates, $fetch, $settingInt, $messageHtml, $onlineText, $onlineUsers): string {
         if (!(bool) $mod->setting('enabled', true))
             return '';
 
@@ -170,13 +231,34 @@ return static function (ModContext $mod): void {
         $rows = $fetch($limit);
         $messages = '';
         $online = $onlineText();
+        $onlineAvatars = '';
         $title = trim((string) $mod->setting('title', ''));
+        $hasOlderMessages = false;
+        $today = date('Y-m-d');
 
         if ($title === '')
             $title = Translator::Get('chat.title');
 
         foreach ($rows as $row)
+        {
             $messages .= $messageHtml($row);
+
+            if (substr((string) ($row['created_at'] ?? ''), 0, 10) !== $today)
+                $hasOlderMessages = true;
+        }
+
+        $dateLabel = $hasOlderMessages ? Translator::Get('chat.recent') : Translator::Get('chat.today');
+
+        foreach ($onlineUsers() as $user)
+        {
+            $avatar = new Template($templates, 'chat/online_avatar', true);
+            $avatar->AddEscapedEntry('{username}', $user['username']);
+            $avatar->AddEscapedEntry('{initials}', $user['initials']);
+            $avatar->AddEscapedEntry('{variant}', $user['variant']);
+            $avatar->Replace();
+
+            $onlineAvatars .= $avatar->template;
+        }
 
         if (!SessionManager::IsLogged())
         {
@@ -184,13 +266,15 @@ return static function (ModContext $mod): void {
             $guest->AddEscapedEntry('{title}', $title);
             $guest->AddEscapedEntry('{count}', count($rows));
             $guest->AddEscapedEntry('{online}', $online);
+            $guest->AddEscapedEntry('{date_label}', $dateLabel);
+            $guest->AddEntry('{online_avatars}', $onlineAvatars);
             $guest->AddEscapedEntry('{empty}', Translator::Get('chat.empty'));
             $guest->AddEscapedEntry('{asset_css}', $mod->asset('chat.css'));
-            $guest->AddEscapedEntry('{register_url}', UrlManager::GetPath() . 'register');
+            $guest->AddEscapedEntry('{prompt}', Translator::Get('chat.guest_prompt'));
             $guest->AddEscapedEntry('{login_url}', UrlManager::GetPath() . 'login');
-            $guest->AddEscapedEntry('{register}', Translator::Get('chat.guest_register'));
-            $guest->AddEscapedEntry('{suffix}', Translator::Get('chat.guest_suffix'));
+            $guest->AddEscapedEntry('{register_url}', UrlManager::GetPath() . 'register');
             $guest->AddEscapedEntry('{login}', Translator::Get('chat.guest_login'));
+            $guest->AddEscapedEntry('{register}', Translator::Get('chat.guest_register'));
             $guest->AddEntry('{messages}', $messages);
             $guest->AddEntry('{empty_hidden}', $messages === '' ? '' : ' hidden');
             $guest->Replace();
@@ -202,6 +286,9 @@ return static function (ModContext $mod): void {
         $view->AddEscapedEntry('{title}', $title);
         $view->AddEscapedEntry('{placeholder}', Translator::Get('chat.placeholder'));
         $view->AddEscapedEntry('{send}', Translator::Get('chat.send'));
+        $view->AddEscapedEntry('{you}', Translator::Get('chat.you'));
+        $view->AddEscapedEntry('{date_label}', $dateLabel);
+        $view->AddEntry('{online_avatars}', $onlineAvatars);
         $view->AddEscapedEntry('{empty}', Translator::Get('chat.empty'));
         $view->AddEscapedEntry('{error}', Translator::Get('chat.error'));
         $view->AddEscapedEntry('{network_error}', Translator::Get('chat.network_error'));
@@ -248,7 +335,7 @@ return static function (ModContext $mod): void {
         )');
     });
 
-    $mod->route('messages', static function (array $context) use ($mod, $fetch, $format, $settingInt, $onlineText, $typingText): ?array {
+    $mod->route('messages', static function (array $context) use ($mod, $fetch, $format, $settingInt, $onlineText, $onlineUsers, $typingText): ?array {
         if (!(bool) $mod->setting('enabled', true))
         {
             $mod->json(['error' => 'disabled', 'message' => Translator::Get('chat.disabled')], 403);
@@ -262,6 +349,7 @@ return static function (ModContext $mod): void {
             'ok' => true,
             'messages' => $messages,
             'online' => $onlineText(),
+            'online_users' => $onlineUsers(),
             'typing' => $typingText($userId),
         ];
     }, ['auth' => true, 'methods' => ['GET'], 'json' => true]);

@@ -3,36 +3,63 @@
     data-post-url="{post_url}"
     data-delete-url="{delete_url}"
     data-login-url="{login_url}"
+    data-typing-url="{typing_url}"
     data-csrf="{csrf_token}"
     data-refresh="{refresh_interval}"
     data-max-length="{max_length}"
-    data-typing-url="{typing_url}"
     data-empty-message="{empty_message}"
     data-too-long="{too_long}"
     data-error="{error}"
     data-network-error="{network_error}"
     data-delete-label="{t:chat.delete}"
     data-delete-confirm="{delete_confirm}"
-    data-delete-failed="{delete_failed}">
+    data-delete-failed="{delete_failed}"
+    data-you-label="{you}"
+    data-collapse-label="{t:chat.collapse}"
+    data-expand-label="{t:chat.expand}">
     <link rel="stylesheet" href="{asset_css}">
     <header class="bb-chat-header">
-        <span class="bb-chat-icon"><i class="ti ti-message" aria-hidden="true"></i></span>
-        <h2 class="bb-chat-title">{title}</h2>
-        <span class="bb-chat-online" data-bb-chat-online>{online}</span>
-        <span class="bb-chat-count" data-bb-chat-count>{count}</span>
-    </header>
-    <div class="bb-chat-list" data-bb-chat-list>
-        {messages}
-        <p class="bb-chat-empty" data-bb-chat-empty{empty_hidden}>{empty}</p>
-    </div>
-    <p class="bb-chat-typing" data-bb-chat-typing aria-live="polite"></p>
-    <form class="bb-chat-form" data-bb-chat-form>
-        <label class="bb-chat-label" for="bb-chat-input">{placeholder}</label>
-        <div class="bb-chat-row">
-            <input id="bb-chat-input" class="bb-chat-input" type="text" name="message" maxlength="{max_length}" autocomplete="off" required>
-            <button class="bb-chat-send" type="submit">{send}</button>
+        <span class="bb-chat-icon"><i class="ti ti-message-circle" aria-hidden="true"></i></span>
+        <div class="bb-chat-heading">
+            <h2 class="bb-chat-title">{title}</h2>
+            <p class="bb-chat-presence">
+                <span class="bb-chat-presence-dot" aria-hidden="true"></span>
+                <span data-bb-chat-online>{online}</span>
+            </p>
         </div>
-        <p class="bb-chat-feedback" data-bb-chat-feedback role="status" aria-live="polite"></p>
-    </form>
+        <div class="bb-chat-people">
+            <div class="bb-chat-people-stack" data-bb-chat-people>{online_avatars}</div>
+            <button type="button" class="bb-chat-collapse" data-bb-chat-collapse aria-expanded="true" aria-controls="bb-chat-room" aria-label="{t:chat.collapse}">
+                <i class="ti ti-chevron-up" data-bb-chat-collapse-icon aria-hidden="true"></i>
+            </button>
+        </div>
+    </header>
+    <div class="bb-chat-room" id="bb-chat-room" data-bb-chat-room>
+        <div class="bb-chat-list" data-bb-chat-list>
+            <div class="bb-chat-date">{date_label}</div>
+            {messages}
+            <p class="bb-chat-empty" data-bb-chat-empty{empty_hidden}>{empty}</p>
+        </div>
+        <p class="bb-chat-typing" data-bb-chat-typing aria-live="polite" hidden>
+            <span class="bb-chat-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span data-bb-chat-typing-text></span>
+        </p>
+        <form class="bb-chat-form" data-bb-chat-form>
+            <div class="bb-chat-composer">
+                <button type="button" class="bb-chat-emoji" data-bb-chat-emoji aria-label="{t:chat.emoji}">🙂</button>
+                <input id="bb-chat-input" class="bb-chat-input" type="text" name="message" maxlength="{max_length}" autocomplete="off" placeholder="{placeholder}" aria-label="{placeholder}" required>
+                <button class="bb-chat-send" type="submit" aria-label="{send}"><i class="ti ti-send" aria-hidden="true"></i></button>
+            </div>
+            <div class="bb-chat-emoji-picker" data-bb-chat-emoji-picker hidden>
+                <button type="button" data-bb-chat-emoji-value="👍">👍</button>
+                <button type="button" data-bb-chat-emoji-value="❤️">❤️</button>
+                <button type="button" data-bb-chat-emoji-value="😂">😂</button>
+                <button type="button" data-bb-chat-emoji-value="😮">😮</button>
+                <button type="button" data-bb-chat-emoji-value="😢">😢</button>
+                <button type="button" data-bb-chat-emoji-value="😡">😡</button>
+            </div>
+            <p class="bb-chat-feedback" data-bb-chat-feedback role="status" aria-live="polite"></p>
+        </form>
+    </div>
     <script src="{asset_js}" defer></script>
 </section>
