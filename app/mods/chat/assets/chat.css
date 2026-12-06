@@ -96,6 +96,7 @@
     justify-content: center;
     width: 38px;
     height: 38px;
+    margin: 0;
     padding: 0;
     border: 1px solid var(--opposite-x2);
     border-radius: 50%;
@@ -146,11 +147,16 @@
 }
 
 .bb-chat-message {
+    position: relative;
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr);
     gap: 10px;
     align-items: start;
-    margin-bottom: 16px;
+    margin: 0 0 16px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
 .bb-chat-message.is-own {
@@ -292,9 +298,12 @@
 }
 
 .bb-chat-actions {
+    position: absolute;
+    top: 2px;
+    right: 2px;
     display: flex;
     justify-content: flex-start;
-    margin-top: 4px;
+    margin: 0;
     opacity: 0.35;
     transition: opacity 0.15s ease-out;
 }
@@ -308,7 +317,13 @@
 }
 
 .bb-chat-delete {
-    padding: 3px 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -383,6 +398,7 @@
 }
 
 .bb-chat-form {
+    margin: 0;
     padding: 12px 20px 16px;
     border-top: 1px solid var(--opposite-x2);
 }
@@ -404,6 +420,7 @@
     justify-content: center;
     width: 34px;
     height: 34px;
+    margin: 0;
     padding: 0;
     border: 1px solid var(--opposite-x2);
     border-radius: 50%;
@@ -417,15 +434,19 @@
     background: var(--opposite-x2);
 }
 
-.bb-chat-input {
+.bb-chat-composer .bb-chat-input {
     flex: 1 1 auto;
     min-width: 0;
+    height: auto;
+    min-height: 0;
+    margin: 0;
     padding: 8px 4px;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     font-size: 0.9rem;
+    line-height: 1.35;
 }
 
 .bb-chat-input:focus {
@@ -439,6 +460,7 @@
     justify-content: center;
     width: 38px;
     height: 38px;
+    margin: 0;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -476,6 +498,7 @@
 }
 
 .bb-chat-emoji-picker button {
+    margin: 0;
     padding: 4px;
     border: 0;
     border-radius: 6px;
@@ -535,6 +558,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    margin: 0;
     padding: 8px 16px;
     border-radius: 10px;
     font-size: 0.84rem;
