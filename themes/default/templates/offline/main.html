@@ -1,21 +1,15 @@
 <!doctype html>
 <html lang="{locale}" dir="{direction}">
 {head}
-<body class="offline-page">
-    <main class="offline-shell">
-        <article class="offline-card">
-            <div class="offline-icon">
-                <i class="ti ti-cloud-off" aria-hidden="true"></i>
-            </div>
-
-            <p class="offline-kicker">{t:offline.kicker}</p>
+<body>
+    <main>
+        <header>
+            <span class="status-icon" aria-hidden="true"><i class="ti ti-cloud-off"></i></span>
             <h1>{forum_name} {t:offline.is_offline}</h1>
-            <p class="offline-message">{reason}</p>
-
-            <div class="offline-actions">
-                {offline_action}
-            </div>
-        </article>
+            <p class="status-message">{t:offline.kicker}</p>
+        </header>
+        <p class="status-message">{reason}</p>
+        <div class="status-actions">{offline_action}</div>
     </main>
     {scripts}
 </body>

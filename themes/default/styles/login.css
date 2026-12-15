@@ -24,8 +24,47 @@ main p {
     margin: 0;
 }
 
+.status-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: var(--opposite-x2);
+    color: var(--status-color, var(--link-color));
+    font-size: 1.6rem;
+}
+
 .center {
     text-align: center;
+}
+
+.status-message {
+    color: var(--muted-color);
+    text-align: center;
+    white-space: pre-line;
+}
+
+main > .status-message {
+    margin-bottom: var(--spacing);
+}
+
+.status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.status-actions:empty {
+    display: none;
+}
+
+.status-actions [role=button] {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .settings-hint {
@@ -109,4 +148,8 @@ main p {
 
 .login-provider i {
     font-size: 1.3rem;
+}
+
+.status-icon[data-tone=danger] {
+    color: var(--danger-text);
 }

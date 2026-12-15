@@ -1,15 +1,3 @@
-.banned-icon {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    margin: 0 auto 14px;
-    border-radius: 50%;
-    background: var(--opposite-x2);
-    color: var(--danger-text);
-    font-size: 1.6rem;
-}
-
 .banned-details {
     display: grid;
     gap: 10px;
