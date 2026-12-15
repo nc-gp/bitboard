@@ -59,6 +59,10 @@ footer .footer-column a:hover {
     color: var(--link-color);
 }
 
+footer .footer-column li {
+    list-style: none;
+}
+
 footer .footer-language ul {
     flex-direction: row;
     flex-wrap: wrap;
