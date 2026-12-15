@@ -3,14 +3,14 @@
 > **Status: v1 runtime implemented.** The mod manager supports action hooks, display filters,
 > named theme variables, templates, public routes, public assets, mod settings, schema migrations,
 > mod-owned admin pages and navigation, the admin lifecycle, and external login providers. The
-> first-party chat mod ships in `app/mods/chat/` and the Discord login provider in
-> `app/mods/discord/`.
+> first-party chat mod ships in `app/mods/chat/` and the Discord, Google, and GitHub login
+> providers in `app/mods/social-login/`.
 
 The first-party mod roadmap is:
 
 1. Live AJAX chat on the index page for registered members (implemented in `app/mods/chat/`).
 2. External login providers such as Discord, with an authentication extension API (implemented in
-   `app/mods/discord/`).
+   `app/mods/social-login/`).
 
 ## Goals
 
@@ -560,7 +560,12 @@ OAuthLogin::Register($mod, [
 ```
 
 The mod's `mod.json` declares the settings `client_id`, `client_secret`, `redirect_uri`, and
-`allow_signup`. The bundled `discord`, `google`, and `github` mods are complete examples.
+`allow_signup`, and the routes are `/mod/<slug>/login`, `/mod/<slug>/callback`, and so on.
+
+One mod can host several providers by passing `'namespace' => 'discord'`: the settings become
+`discord_client_id`, `discord_client_secret`, `discord_redirect_uri`, and `discord_allow_signup`,
+and the routes move under `/mod/<slug>/discord/`. The bundled `social-login` mod works this way:
+each file in `app/mods/social-login/providers/` returns one provider definition.
 Providers that do not use OAuth2 can use the lower-level API below.
 
 ### Registering a provider manually

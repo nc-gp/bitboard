@@ -25,8 +25,11 @@ use Throwable;
  *   username: string, display_name: string, email: string}. The email must be
  *   one the provider has verified, or ''. $http($method, $url, $headers, $body)
  *   returns [int $status, array $json].
+ * - namespace: optional. Lets one mod host several providers: settings are read
+ *   as <namespace>_client_id etc. and routes live under /mod/<slug>/<namespace>/.
  *
- * Mod settings read: client_id, client_secret, redirect_uri, allow_signup.
+ * Mod settings read: client_id, client_secret, redirect_uri, allow_signup
+ * (each prefixed with "<namespace>_" when a namespace is set).
  */
 final class OAuthLogin
 {
@@ -39,14 +42,21 @@ final class OAuthLogin
         $name = (string) $config['name'];
         $sessionKey = 'bb_oauth_' . $provider;
         $userReader = $config['user'];
+        $namespace = (string) ($config['namespace'] ?? '');
 
-        $clientId = static fn (): string => trim((string) $mod->setting('client_id', ''));
-        $clientSecret = static fn (): string => (string) $mod->setting('client_secret', '');
+        if ($namespace !== '' && preg_match('/^[a-z][a-z0-9_]{0,31}$/', $namespace) !== 1)
+            throw new RuntimeException('Invalid OAuth provider namespace: ' . $namespace);
+
+        $key = static fn (string $name): string => $namespace === '' ? $name : $namespace . '_' . $name;
+        $path = static fn (string $name): string => $namespace === '' ? $name : $namespace . '/' . $name;
+
+        $clientId = static fn (): string => trim((string) $mod->setting($key('client_id'), ''));
+        $clientSecret = static fn (): string => (string) $mod->setting($key('client_secret'), '');
         $configured = static fn (): bool => $clientId() !== '' && $clientSecret() !== '';
-        $redirectUri = static function () use ($mod): string {
-            $custom = trim((string) $mod->setting('redirect_uri', ''));
+        $redirectUri = static function () use ($mod, $key, $path): string {
+            $custom = trim((string) $mod->setting($key('redirect_uri'), ''));
 
-            return $custom !== '' ? $custom : $mod->url('callback');
+            return $custom !== '' ? $custom : $mod->url($path('callback'));
         };
 
         $fail = static function (string $page, string $message) use ($mod): void {
@@ -82,7 +92,7 @@ final class OAuthLogin
             ] + (array) ($config['authorize_params'] ?? []), '', '&', PHP_QUERY_RFC3986));
         };
 
-        $mod->filter('login.providers', static function (mixed $providers) use ($mod, $config, $configured): array {
+        $mod->filter('login.providers', static function (mixed $providers) use ($mod, $config, $configured, $path): array {
             $providers = is_array($providers) ? $providers : [];
 
             if (!$configured())
@@ -93,34 +103,34 @@ final class OAuthLogin
                 'name' => (string) $config['name'],
                 'icon' => (string) ($config['icon'] ?? 'ti-login'),
                 'color' => (string) ($config['color'] ?? ''),
-                'login_url' => $mod->url('login'),
-                'link_url' => $mod->url('connect'),
-                'unlink_url' => $mod->url('disconnect'),
+                'login_url' => $mod->url($path('login')),
+                'link_url' => $mod->url($path('connect')),
+                'unlink_url' => $mod->url($path('disconnect')),
             ];
 
             return $providers;
         });
 
-        $mod->route('login', static function () use ($mod, $start): void {
+        $mod->route($path('login'), static function () use ($mod, $start): void {
             if ($mod->loggedIn())
                 $mod->redirect(UrlManager::GetPath());
 
             $start('login');
         }, ['methods' => ['GET'], 'login' => true]);
 
-        $mod->route('connect', static function () use ($start): void {
+        $mod->route($path('connect'), static function () use ($start): void {
             $start('link');
         }, ['methods' => ['GET'], 'auth' => true]);
 
-        $mod->route('disconnect', static function () use ($mod, $provider, $name): void {
+        $mod->route($path('disconnect'), static function () use ($mod, $provider, $name): void {
             if ($mod->unlinkProvider($provider, $mod->userId()))
                 $mod->notice('account', Translator::Get('oauth.disconnected', ['provider' => $name]), true);
 
             $mod->redirect(UrlManager::GetPath() . 'settings');
         }, ['methods' => ['POST'], 'auth' => true, 'csrf' => true]);
 
-        $mod->route('callback', static function (array $context) use (
-            $mod, $config, $provider, $name, $sessionKey, $userReader,
+        $mod->route($path('callback'), static function (array $context) use (
+            $mod, $config, $provider, $name, $sessionKey, $userReader, $key,
             $clientId, $clientSecret, $redirectUri, $fail
         ): void {
             $flow = $_SESSION[$sessionKey] ?? null;
@@ -195,7 +205,7 @@ final class OAuthLogin
 
                 if ($userId === 0)
                 {
-                    if (!(bool) $mod->setting('allow_signup', true))
+                    if (!(bool) $mod->setting($key('allow_signup'), true))
                         throw new LoginProviderException(Translator::Get('oauth.signup_disabled', ['provider' => $name]));
 
                     if ($email === '')

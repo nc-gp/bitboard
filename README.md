@@ -241,10 +241,9 @@ mods.
 The bundled `app/mods/chat/` is a first-party example: a live AJAX chat above the forum list for
 signed-in members with its own moderation page. Enable it from **Admin → Mods**.
 
-The bundled `app/mods/discord/`, `app/mods/google/`, and `app/mods/github/` add "Sign in with
-Discord/Google/GitHub": sign-in, sign-up with a verified email, and connecting or disconnecting the
-account from account settings. Other providers can
-be added as mods through the `login.providers` API described in [docs/MODS.md](docs/MODS.md).
+The bundled `app/mods/social-login/` adds "Sign in with Discord/Google/GitHub": sign-in, sign-up
+with a verified email, and connecting or disconnecting the account from account settings. Other
+providers can be added as mods through the `login.providers` API described in [docs/MODS.md](docs/MODS.md).
 
 Mods can register action hooks and display filters, expose named theme variables such as
 `{mod:chat.widget}`, serve public routes and assets under `/mod/<slug>/`, protect routes with

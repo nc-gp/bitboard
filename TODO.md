@@ -378,7 +378,7 @@ Items marked **good first issue** are small and self-contained.
 - [x] Build the live AJAX chat index mod for registered members.
 - [x] Add the external login-provider API (`login.providers`, `bit_login_links`, account linking
   rules) shared OAuth2 flow
-  (`OAuthLogin`), and Discord, Google, and GitHub provider mods (OAuth2 with PKCE).
+  (`OAuthLogin`), and the Social Login mod with Discord, Google, and GitHub (OAuth2 with PKCE).
 - [ ] Web push/email notification channel.
 
 ### Themes and UX

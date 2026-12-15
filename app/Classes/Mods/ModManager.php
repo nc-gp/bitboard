@@ -316,6 +316,22 @@ final class ModManager
         foreach (self::ReadState()['enabled'] as $slug)
         {
             self::ClearRegistrations($slug);
+
+            // A mod folder removed from disk (deleted by hand or replaced in an
+            // update) leaves a stale entry that the admin page cannot disable.
+            if (!self::Exists($slug))
+            {
+                self::MutateState(static function (array &$state) use ($slug): void {
+                    $state['enabled'] = array_values(array_filter(
+                        $state['enabled'],
+                        static fn (string $value): bool => $value !== $slug
+                    ));
+                    unset($state['errors'][$slug]);
+                });
+                Log::Warning('BitBoard mod disabled because its folder is missing: ' . $slug);
+                continue;
+            }
+
             $inspection = self::Inspect($slug);
 
             if (!$inspection['valid'])
