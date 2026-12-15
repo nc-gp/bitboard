@@ -12,26 +12,29 @@
         </p>
     </fieldset>
 
+    <label for="settings-avatar-size">{t:admin.settings.avatar_size_aria}</label>
     <input type="number" id="settings-avatar-size" name="avatar_max_size" min="1" max="10240" step="1"
-        placeholder="{t:admin.settings.avatar_size_placeholder}" aria-label="{t:admin.settings.avatar_size_aria}"
+        placeholder="{t:admin.settings.avatar_size_placeholder}"
         aria-describedby="settings-avatar-size-hint" value="{avatar_max_size}">
     <p id="settings-avatar-size-hint" class="admin-field-hint">{t:admin.settings.avatar_size_hint}</p>
 
+    <label for="settings-avatar-formats">{t:admin.settings.avatar_formats_aria}</label>
     <input type="text" id="settings-avatar-formats" name="avatar_formats" maxlength="64"
         placeholder="{t:admin.settings.avatar_formats_placeholder}"
-        aria-label="{t:admin.settings.avatar_formats_aria}"
         aria-describedby="settings-avatar-formats-hint" value="{avatar_formats}">
     <p id="settings-avatar-formats-hint" class="admin-field-hint">
         {t:admin.settings.avatar_formats_hint}
     </p>
 
+    <label for="settings-avatar-width">{t:admin.settings.avatar_width_aria}</label>
     <input type="number" id="settings-avatar-width" name="avatar_max_width" min="0" max="10000" step="1"
-        placeholder="{t:admin.settings.avatar_width_placeholder}" aria-label="{t:admin.settings.avatar_width_aria}"
+        placeholder="{t:admin.settings.avatar_width_placeholder}"
         aria-describedby="settings-avatar-width-hint" value="{avatar_max_width}">
     <p id="settings-avatar-width-hint" class="admin-field-hint">{t:admin.settings.avatar_width_hint}</p>
 
+    <label for="settings-avatar-height">{t:admin.settings.avatar_height_aria}</label>
     <input type="number" id="settings-avatar-height" name="avatar_max_height" min="0" max="10000" step="1"
-        placeholder="{t:admin.settings.avatar_height_placeholder}" aria-label="{t:admin.settings.avatar_height_aria}"
+        placeholder="{t:admin.settings.avatar_height_placeholder}"
         aria-describedby="settings-avatar-height-hint" value="{avatar_max_height}">
     <p id="settings-avatar-height-hint" class="admin-field-hint">{t:admin.settings.avatar_height_hint}</p>
 </form>

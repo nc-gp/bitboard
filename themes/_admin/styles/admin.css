@@ -92,6 +92,9 @@
 .admin-settings-tabs {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-start;
+    width: fit-content;
+    max-width: 100%;
     gap: 6px;
     margin: 0;
     padding: 6px;

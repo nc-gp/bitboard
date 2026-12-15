@@ -1,10 +1,12 @@
 <form id="settingsForm" method="post" action="{admin_url}/settings">
     <input type="hidden" name="csrf_token" value="{csrf_token}">
-    <input type="text" id="settings-forum-name" name="forumname" placeholder="{t:admin.settings.forum_name_placeholder}" aria-label="{t:admin.settings.forum_name}"
+    <label for="settings-forum-name">{t:admin.settings.forum_name}</label>
+    <input type="text" id="settings-forum-name" name="forumname" placeholder="{t:admin.settings.forum_name_placeholder}"
         aria-describedby="settings-forum-name-hint" required="" value="{forum_name}">
     <p id="settings-forum-name-hint" class="admin-field-hint">{t:admin.settings.forum_name_hint}</p>
 
-    <input type="text" id="settings-forum-desc" name="forumdesc" placeholder="{t:admin.settings.forum_desc_placeholder}" aria-label="{t:admin.settings.forum_desc}"
+    <label for="settings-forum-desc">{t:admin.settings.forum_desc}</label>
+    <input type="text" id="settings-forum-desc" name="forumdesc" placeholder="{t:admin.settings.forum_desc_placeholder}"
         aria-describedby="settings-forum-desc-hint" required="" value="{forum_desc}">
     <p id="settings-forum-desc-hint" class="admin-field-hint">{t:admin.settings.forum_desc_hint}</p>
 
@@ -22,8 +24,9 @@
     </datalist>
     <p id="settings-forum-timezone-hint" class="admin-field-hint">{t:admin.settings.timezone_hint}</p>
 
+    <label for="settings-forum-offline">{t:admin.settings.forum_offline}</label>
     <input type="text" id="settings-forum-offline" name="forumonline" placeholder="{t:admin.settings.forum_offline_placeholder}"
-        aria-label="{t:admin.settings.forum_offline}" aria-describedby="settings-forum-offline-hint" value="{forum_online_msg}">
+        aria-describedby="settings-forum-offline-hint" value="{forum_online_msg}">
     <p id="settings-forum-offline-hint" class="admin-field-hint">{t:admin.settings.forum_offline_hint}</p>
 
     <fieldset>
