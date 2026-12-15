@@ -94,7 +94,7 @@ class SubforumPage extends PageBase implements PageInterface
 
         if ($this->threadsCount <= 0)
         {
-            $nothreadsTemplate = new Template('subforum/thread', 'thread_nothreads');
+            $nothreadsTemplate = new Template('forum/thread', 'thread_nothreads');
             $this->threads = $nothreadsTemplate->template;
             return;
         }
@@ -115,12 +115,12 @@ class SubforumPage extends PageBase implements PageInterface
         $threadPrefix = '';
         foreach ($threads as $thread) 
         {
-            $lastPostTemplate = new Template('subforum/thread', 'thread_nolastpost');
+            $lastPostTemplate = new Template('forum/thread', 'thread_nolastpost');
             $lastPost = $lastPosts[(int) $thread['id']] ?? [];
             $threadPrefix = '';
 
             if (!empty($lastPost)) {
-                $lastPostTemplate = new Template('subforum/thread', 'thread_lastpost');
+                $lastPostTemplate = new Template('forum/thread', 'thread_lastpost');
                 $lastPostTemplate->AddEscapedEntry('{user_id}', $lastPost['user_id']);
                 $lastPostTemplate->AddEntry('{avatar}', AvatarUtils::GetPath($lastPost['avatar']));
                 $lastPostTemplate->AddEscapedEntry('{post_date}', RelativeTime::Convert($lastPost['post_timestamp']));

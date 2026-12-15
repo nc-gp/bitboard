@@ -1,12 +1,12 @@
-<div class="presubforum">
-    <div class="subforum">
-        <div class="subforum_info">
-            <div class="subforum_title"><a href="{server_url}subforum/{id}/page/1">{subforum_title}</a></div>
-            <div class="subforum_desc">{subforum_desc}</div>
-        </div>
-        <div class="stats">{post_count} {t:index.posts} {t:index.and} {thread_count} {t:index.threads}</div>
-        <div class="lastpost">
-            {subforum_lastpost}
-        </div>
+<div class="bb-row">
+    <span class="bb-row-icon" aria-hidden="true"><i class="ti ti-folder"></i></span>
+    <div class="bb-row-main">
+        <h3 class="bb-row-title"><a class="bb-row-link" href="{server_url}subforum/{id}/page/1">{subforum_title}</a></h3>
+        <p class="bb-row-desc">{subforum_desc}</p>
     </div>
+    <div class="bb-row-stats">
+        <span><strong>{thread_count}</strong>{t:index.threads}</span>
+        <span><strong>{post_count}</strong>{t:index.posts}</span>
+    </div>
+    {subforum_lastpost}
 </div>

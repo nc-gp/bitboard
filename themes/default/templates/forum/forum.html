@@ -7,23 +7,19 @@
         {header}
 
         <div id="content" role="main">
-            <div id="subforums">
-                {subforums}
-            </div>
-            <div id="threads">
-                <div class="info">
-                    <div class="info-title">
-                        <i class="ti ti-messages"></i>
-                        <h1>{t:forum.threads_heading}</h1>
-                    </div>
-                    <div class="info-actions">
+            {subforums}
+            <section class="bb-panel" id="threads">
+                <header class="bb-panel-head">
+                    <i class="ti ti-messages" aria-hidden="true"></i>
+                    <h1>{t:forum.threads_heading}</h1>
+                    <div class="bb-panel-action">
                         {watch_button}
                         {new_thread_button}
                     </div>
-                </div>
+                </header>
                 {viewing}
                 {threads}
-            </div>
+            </section>
             {pagination}
         </div>
 

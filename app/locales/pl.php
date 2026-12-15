@@ -237,6 +237,7 @@ return [
     ],
     'forum' => [
         'threads_heading' => 'Wątki',
+        'subforums_heading' => 'Podfora',
         'new_thread' => 'Nowy wątek',
         'watch_forum' => 'Obserwuj forum',
         'watch_subforum' => 'Obserwuj podforum',

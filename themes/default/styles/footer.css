@@ -1,6 +1,5 @@
 footer.site-footer {
-    width: min(1200px, calc(100% - 40px));
-    margin: 72px auto 0;
+    margin: 48px 35px 0;
     border-top: 1px solid var(--opposite-x2);
     color: var(--muted-text);
 }
@@ -204,6 +203,12 @@ footer a:focus-visible {
 
     footer .footer-language {
         grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 760px) {
+    footer.site-footer {
+        margin: 40px 16px 0;
     }
 }
 
