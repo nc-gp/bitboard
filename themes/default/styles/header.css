@@ -534,8 +534,8 @@ header nav a {
         height: auto;
         min-height: 62px;
         flex-wrap: wrap;
-        gap: 2px;
-        padding: 6px 10px;
+        gap: 4px;
+        padding: 6px 8px;
     }
 
     header nav button {
@@ -552,6 +552,11 @@ header nav a {
 
     .nav-links {
         flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .nav-links a {
+        margin: 0;
     }
 
     #user-managment {
