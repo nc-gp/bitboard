@@ -40,30 +40,13 @@
             const body = new FormData(form);
             body.set('ajax', '1');
 
-            const response = await fetch(form.action, {
+            const data = await BB.ajax(form.action, {
                 method: 'POST',
                 body: body,
-                credentials: 'same-origin',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
+                responseType: 'json'
             });
 
-            const contentType = response.headers.get('content-type') || '';
-
-            if (!contentType.includes('application/json')) {
-                if (response.redirected && response.url) {
-                    window.location.href = response.url;
-                    return;
-                }
-
-                throw new Error('Unexpected response');
-            }
-
-            const data = await response.json();
-
-            if (!response.ok || !data || data.error) {
+            if (!data || data.error) {
                 notify(data && data.error ? data.error : t('postFailed', 'Unable to post your reply.'));
                 return;
             }
@@ -80,20 +63,17 @@
                 return;
             }
 
-            const pageResponse = await fetch(window.location.href.split('#')[0], {
-                cache: 'no-store',
-                credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            });
+            let html;
 
-            if (!pageResponse.ok) {
+            try {
+                html = await BB.ajax(window.location.href.split('#')[0], {
+                    responseType: 'text',
+                    cache: 'no-store'
+                });
+            } catch (pageError) {
                 window.location.href = data.post_url;
                 return;
             }
-
-            const html = await pageResponse.text();
             const documentPage = new DOMParser().parseFromString(html, 'text/html');
             const post = documentPage.getElementById('post-' + data.post_id);
 
@@ -124,7 +104,14 @@
 
             notify(t('replyPosted', 'Reply posted.'), '53, 255, 53');
         } catch (error) {
-            notify(t('postFailedRetry', 'Unable to post your reply. Please try again.'));
+            if (error && error.response && error.response.redirected && error.response.url) {
+                window.location.href = error.response.url;
+                return;
+            }
+
+            notify(error && error.message
+                ? error.message
+                : t('postFailedRetry', 'Unable to post your reply. Please try again.'));
         } finally {
             if (button) {
                 button.disabled = false;

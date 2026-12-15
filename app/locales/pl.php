@@ -16,6 +16,9 @@ return [
         'error' => 'Błąd',
         'success' => 'Sukces',
         'working' => 'Praca',
+        'request_failed' => 'Nie udało się wykonać żądania. Spróbuj ponownie.',
+        'network_error' => 'Błąd sieci. Sprawdź połączenie i spróbuj ponownie.',
+        'invalid_response' => 'Serwer zwrócił nieoczekiwaną odpowiedź.',
         'powered_by' => 'Napędzane przez BitBoard',
     ],
     'chat' => [

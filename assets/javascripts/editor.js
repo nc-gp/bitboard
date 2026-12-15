@@ -7,8 +7,6 @@
     const i18n = window.BB_I18N || {};
     const t = (key, fallback) => i18n[key] || fallback;
 
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
     const draftPrefix = 'bitboard-editor-draft:';
     const draftMaxAge = 1000 * 60 * 60 * 24 * 30;
 
@@ -151,30 +149,18 @@
                 const body = new URLSearchParams();
                 body.set('content', textarea.value);
 
-                const response = await fetch(previewUrl, {
+                const data = await BB.ajax(previewUrl, {
                     method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-                        'X-CSRF-Token': csrfToken,
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: body
+                    body: body,
+                    responseType: 'json'
                 });
 
-                const data = await response.json();
-
-                if (!response.ok) {
-                    preview.innerHTML = '<p class="bb-editor-preview-empty">' + t('previewFailed', 'Unable to render the preview.') + '</p>';
-                    notify(data && data.message ? data.message : t('previewFailed', 'Unable to render the preview.'));
-                    return;
-                }
-
-                preview.innerHTML = data.html
+                preview.innerHTML = data && data.html
                     ? data.html
                     : '<p class="bb-editor-preview-empty">' + t('nothingPreview', 'Nothing to preview yet.') + '</p>';
             } catch (error) {
                 preview.innerHTML = '<p class="bb-editor-preview-empty">' + t('previewFailed', 'Unable to render the preview.') + '</p>';
+                notify(error && error.message ? error.message : t('previewFailed', 'Unable to render the preview.'));
             }
         };
 

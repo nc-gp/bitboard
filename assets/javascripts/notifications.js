@@ -16,8 +16,6 @@
     if (!bell || !panel || !list || !badge || endpoint === '')
         return;
 
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
     const soundKey = 'bitboard-notification-sound';
     let previousUnread = parseInt(badge.textContent, 10) || 0;
     let loading = false;
@@ -255,20 +253,11 @@
             const url = new URL(endpoint, window.location.href);
             url.searchParams.set('ajax', '1');
 
-            const response = await fetch(url, {
+            const data = await BB.ajax(url, {
                 method: 'GET',
-                credentials: 'same-origin',
                 cache: 'no-store',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
+                responseType: 'json'
             });
-
-            if (!response.ok)
-                throw new Error('Notification request failed');
-
-            const data = await response.json();
             const nextUnread = Math.max(0, parseInt(data.unread, 10) || 0);
             const added = nextUnread - previousUnread;
 
@@ -322,31 +311,18 @@
 
     if (markAll) {
         markAll.addEventListener('click', async () => {
-            if (csrfToken === '')
-                return;
-
             markAll.disabled = true;
 
             try {
                 const body = new URLSearchParams();
                 body.set('action', 'read_all');
-                body.set('csrf_token', csrfToken);
 
-                const response = await fetch(endpoint, {
+                const data = await BB.ajax(endpoint, {
                     method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-Token': csrfToken
-                    },
-                    body: body
+                    body: body,
+                    responseType: 'json'
                 });
 
-                if (!response.ok)
-                    throw new Error('Unable to mark notifications read');
-
-                const data = await response.json();
                 setCount(data.unread, false);
                 renderItems(data.notifications);
                 loaded = true;

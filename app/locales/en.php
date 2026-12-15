@@ -16,6 +16,9 @@ return [
         'error' => 'Error',
         'success' => 'Success',
         'working' => 'Working',
+        'request_failed' => 'Request failed. Please try again.',
+        'network_error' => 'Network error. Check your connection and try again.',
+        'invalid_response' => 'The server returned an unexpected response.',
         'powered_by' => 'Powered by BitBoard',
     ],
     'chat' => [

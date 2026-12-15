@@ -74,21 +74,13 @@
         body.set('reaction', reaction);
 
         try {
-            const response = await fetch(form.action, {
+            const data = await BB.ajax(form.action, {
                 method: 'POST',
                 body: body,
-                credentials: 'same-origin',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
+                responseType: 'json'
             });
 
-            if (!response.ok)
-                throw new Error('Reaction request failed');
-
-            const data = await response.json();
-            if (typeof data.count === 'undefined' || typeof data.counts !== 'object')
+            if (!data || typeof data.count === 'undefined' || typeof data.counts !== 'object')
                 throw new Error('Invalid reaction response');
 
             const total = trigger.querySelector('.reaction-total');
