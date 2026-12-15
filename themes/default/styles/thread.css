@@ -32,8 +32,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    font-size: 2rem;
-    box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
+    padding: 18px 22px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.25;
+    border: 1px solid var(--opposite-x2);
+    border-radius: 10px;
 }
 
 #thread-title .prf {
@@ -91,8 +95,8 @@
 }
 
 .thread-moderation-status.is-locked {
-    background: #aa2727;
-    color: #ffffff;
+    background: rgba(220, 53, 53, .18);
+    color: var(--danger-text);
 }
 
 .thread-moderation-status i {
@@ -145,12 +149,12 @@
 .prepost {
     margin-top: 10px;
     position: relative;
-    grid-template-columns: 0.5fr 2fr;
+    grid-template-columns: 200px minmax(0, 1fr);
     grid-template-rows: 1fr;
-    gap: 0 10px;
-    grid-template-areas: ". .inherit";
+    gap: 0 20px;
     display: grid;
-    box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
+    border: 1px solid var(--opposite-x2);
+    border-radius: 10px;
 }
 
 .prepost.is-new-post {
@@ -184,7 +188,12 @@
 
 #thread-author,
 .post-author {
-    margin: 0 30px 30px 30px;
+    margin: -15px 0 -15px -15px;
+    padding: 22px 16px;
+    border-inline-end: 1px solid var(--opposite-x2);
+    background: var(--opposite);
+    border-radius: 10px 0 0 10px;
+    grid-row: 1 / span 2;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -229,15 +238,19 @@
     text-align: center;
 }
 
+#thread-userstats ul li,
+.post-userstats ul li {
+    font-weight: 600;
+}
+
 #thread-userstats ul li span,
 .post-userstats ul li span {
     display: block;
+    color: var(--muted-color);
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .06em;
     text-transform: uppercase;
-}
-
-#thread-userstats ul li span:first-letter,
-.post-userstats ul li span:first-letter {
-    font-weight: bold;
 }
 
 #thread-username,
@@ -250,7 +263,8 @@
 #thread-userrank,
 .post-userrank {
     margin-top: 10px;
-    font-size: 0.9rem;
+    color: var(--muted-color);
+    font-size: .8rem;
 }
 
 #thread-useravatar,
@@ -273,13 +287,21 @@
 
 #thread-username,
 .post-username {
-    font-size: 1.2rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+#thread-username a,
+.post-username a {
+    text-decoration: none;
 }
 
 #thread-timestamp,
 .post-timestamp {
     margin-bottom: 15px;
-    font-size: 0.88rem;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--opposite-x2);
+    font-size: .8rem;
     color: var(--muted-text);
 }
 
@@ -289,9 +311,9 @@
 
 #fast-reply {
     padding: 20px;
-    border-radius: var(--border-radius);
+    border-radius: 10px;
     background: var(--opposite);
-    box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
+    border: 1px solid var(--opposite-x2);
 }
 
 .fast-reply-header {
@@ -722,8 +744,12 @@
     #thread-author,
     .post-author {
         margin: 0 0 12px;
-        padding-bottom: 12px;
+        padding: 0 0 12px;
+        border-inline-end: 0;
         border-bottom: 1px solid var(--opposite-x2);
+        border-radius: 0;
+        background: none;
+        grid-row: auto;
     }
 
     .post-author {

@@ -8,9 +8,9 @@
 #post-form,
 #post-denied {
     padding: 30px;
-    border-radius: var(--border-radius);
+    border-radius: 10px;
     background: var(--opposite);
-    box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
+    border: 1px solid var(--opposite-x2);
 }
 
 #post-form header {

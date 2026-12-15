@@ -79,9 +79,9 @@
 .report-card {
     padding: 14px 16px;
     border-left: 3px solid var(--primary);
-    border-radius: var(--border-radius);
+    border-radius: 10px;
     background: var(--opposite);
-    box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
+    border: 1px solid var(--opposite-x2);
 }
 
 .report-card.is-resolved {
@@ -244,10 +244,10 @@
 
 .reports-empty {
     padding: 42px 24px;
-    border-radius: var(--border-radius);
+    border-radius: 10px;
     background: var(--opposite);
     text-align: center;
-    box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
+    border: 1px solid var(--opposite-x2);
 }
 
 .reports-empty i {
