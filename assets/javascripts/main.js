@@ -371,7 +371,7 @@ const themeSwitcher = {
 
     // Config
     _scheme: "auto",
-    menuTarget: "details[role='list']",
+    _choice: "auto",
     buttonsTarget: "a[data-theme-switcher]",
     buttonAttribute: "data-theme-switcher",
     rootAttribute: "data-theme",
@@ -406,16 +406,44 @@ const themeSwitcher = {
         buttons.forEach((button) => {
             button.addEventListener("click", event => {
                 event.preventDefault();
-                // Set scheme
                 this.scheme = button.getAttribute(this.buttonAttribute);
-                // Close dropdown
-                document.querySelector(this.menuTarget).removeAttribute("open");
+                this.closeMenu(button.closest(".nav-drop"));
             }, false);
+        });
+
+        document.querySelectorAll(".nav-drop").forEach((drop) => {
+            const toggle = drop.querySelector(":scope > button");
+            if (!toggle) return;
+            toggle.addEventListener("pointerdown", () => drop.classList.remove("is-closed"));
+            drop.addEventListener("mouseleave", () => drop.classList.remove("is-closed"));
+        });
+
+        this.markActive();
+    },
+
+    // Close a dropdown, including one kept open by a touch "hover"
+    closeMenu(drop) {
+        if (!drop) return;
+        drop.classList.add("is-closed");
+        if (drop.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+    },
+
+    // Highlight the chosen option
+    markActive() {
+        document.querySelectorAll(this.buttonsTarget).forEach((button) => {
+            const active = button.getAttribute(this.buttonAttribute) === this._choice;
+            button.classList.toggle("is-active", active);
+            button.setAttribute("aria-pressed", active ? "true" : "false");
         });
     },
 
     // Set scheme
     set scheme(scheme) {
+        if (scheme == "auto" || scheme == "dark" || scheme == "light") {
+            this._choice = scheme;
+        }
         if (scheme == "auto") {
             this.preferedColorScheme == "dark"
                 ? (this._scheme = "dark")
@@ -425,6 +453,7 @@ const themeSwitcher = {
         }
         this.applyScheme();
         this.schemeToLocalStorage();
+        this.markActive();
     },
 
     // Get scheme
@@ -442,7 +471,7 @@ const themeSwitcher = {
     // Store scheme to local storage
     schemeToLocalStorage() {
         if (typeof window.localStorage !== "undefined") {
-            window.localStorage.setItem(this.localStorageKey, this.scheme);
+            window.localStorage.setItem(this.localStorageKey, this._choice);
         }
     },
 };

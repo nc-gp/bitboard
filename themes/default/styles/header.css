@@ -656,3 +656,18 @@ header nav a {
         height: 36px;
     }
 }
+
+.nav-drop.is-closed > ul {
+    display: none !important;
+}
+
+header nav .nav-drop:last-child > ul {
+    right: 0;
+    left: auto;
+    margin: 0;
+}
+
+.nav-drop a[data-theme-switcher].is-active {
+    background-color: var(--primary-focus);
+    color: var(--link-color);
+}
