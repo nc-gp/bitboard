@@ -23,7 +23,7 @@
             "label": "Discord: Client secret",
             "type": "password",
             "default": "",
-            "hint": "Leave blank to keep the saved secret."
+            "hint": ""
         },
         {
             "key": "discord_redirect_uri",
@@ -51,7 +51,7 @@
             "label": "Google: Client secret",
             "type": "password",
             "default": "",
-            "hint": "Leave blank to keep the saved secret."
+            "hint": ""
         },
         {
             "key": "google_redirect_uri",
@@ -79,7 +79,7 @@
             "label": "GitHub: Client secret",
             "type": "password",
             "default": "",
-            "hint": "Leave blank to keep the saved secret."
+            "hint": ""
         },
         {
             "key": "github_redirect_uri",

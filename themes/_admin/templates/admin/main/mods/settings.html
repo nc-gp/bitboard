@@ -1,9 +1,19 @@
-<form class="admin-theme-install-form admin-mod-settings" method="post" action="{url}">
-    <input type="hidden" name="csrf_token" value="{csrf_token}">
+<dialog id="mod-settings-{slug}" class="admin-mod-dialog" aria-labelledby="mod-settings-{slug}-title">
+    <form class="admin-mod-settings" method="post" action="{url}">
+        <input type="hidden" name="csrf_token" value="{csrf_token}">
 
-    <h4>{t:admin.mods.settings}</h4>
+        <div class="admin-mod-dialog-header">
+            <h3 id="mod-settings-{slug}-title">{t:admin.mods.settings}: {name}</h3>
+            <button type="button" class="admin-mod-dialog-close" data-dialog-close aria-label="{t:common.close}"><i class="ti ti-x" aria-hidden="true"></i></button>
+        </div>
 
-    {fields}
+        <div class="admin-mod-dialog-body">
+            {fields}
+        </div>
 
-    <button type="submit">{t:admin.mods.save_settings}</button>
-</form>
+        <div class="admin-mod-dialog-actions">
+            <button type="submit">{t:admin.mods.save_settings}</button>
+            <button type="button" data-dialog-close>{t:common.cancel}</button>
+        </div>
+    </form>
+</dialog>

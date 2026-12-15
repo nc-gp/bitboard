@@ -2643,6 +2643,14 @@ class AdminPage extends PageBase implements PageInterface
             $actions .= $form->template;
         }
 
+        if ($mod['valid'] && !empty($mod['settings']))
+        {
+            $button = new Template('admin/main/mods', 'settings_button');
+            $button->AddEscapedEntry('{slug}', $mod['slug']);
+            $button->Replace();
+            $actions .= $button->template;
+        }
+
         if (!$mod['enabled'])
         {
             $upgrade = new Template('admin/main/mods', 'upgrade');
@@ -2706,6 +2714,8 @@ class AdminPage extends PageBase implements PageInterface
         $form = new Template('admin/main/mods', 'settings');
         $form->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
         $form->AddEscapedEntry('{url}', $this->AdminUrl('mods/settings/' . $mod['slug']));
+        $form->AddEscapedEntry('{slug}', $mod['slug']);
+        $form->AddEscapedEntry('{name}', $mod['name']);
         $form->AddEntry('{fields}', $fields);
         $form->Replace();
 

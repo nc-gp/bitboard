@@ -309,3 +309,36 @@ themeSwitcher.init();
         }, 0);
     }, true);
 })();
+// Native <dialog> windows: [data-dialog-open="id"] opens one, [data-dialog-close]
+// or a click on the backdrop closes it.
+document.addEventListener('click', event => {
+    const opener = event.target.closest('[data-dialog-open]');
+
+    if (opener !== null) {
+        const dialog = document.getElementById(opener.getAttribute('data-dialog-open'));
+
+        if (dialog instanceof HTMLDialogElement) {
+            event.preventDefault();
+            dialog.showModal();
+        }
+
+        return;
+    }
+
+    const closer = event.target.closest('[data-dialog-close]');
+
+    if (closer !== null && closer.closest('dialog') !== null) {
+        event.preventDefault();
+        closer.closest('dialog').close();
+        return;
+    }
+
+    if (event.target instanceof HTMLDialogElement && event.target.open) {
+        const box = event.target.getBoundingClientRect();
+        const inside = event.clientX >= box.left && event.clientX <= box.right
+            && event.clientY >= box.top && event.clientY <= box.bottom;
+
+        if (!inside)
+            event.target.close();
+    }
+});
