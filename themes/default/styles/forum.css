@@ -1,7 +1,3 @@
-#content {
-    margin: 30px 35px;
-}
-
 #threads .bb-panel-head h1 {
     margin: 0;
     font-size: 1.15rem;
@@ -110,10 +106,6 @@
 }
 
 @media (max-width: 760px) {
-    #content {
-        margin: 20px 16px;
-    }
-
     #threads .bb-panel-head {
         flex-wrap: wrap;
     }

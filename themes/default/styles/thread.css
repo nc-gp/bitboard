@@ -726,10 +726,6 @@
 }
 
 @media (max-width: 900px) {
-    #content {
-        margin: 20px 16px;
-    }
-
     #thread-title {
         font-size: 1.5rem;
     }

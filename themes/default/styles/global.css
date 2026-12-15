@@ -697,3 +697,15 @@ textarea:focus-visible {
         grid-column: 2;
     }
 }
+
+/* One content width for every forum page, aligned with the header and footer */
+#content {
+    display: block;
+    margin: 30px 35px;
+}
+
+@media (max-width: 760px) {
+    #content {
+        margin: 20px 16px;
+    }
+}

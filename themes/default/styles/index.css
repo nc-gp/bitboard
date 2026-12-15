@@ -1,7 +1,3 @@
-#content {
-    margin: 30px 35px;
-}
-
 /* Members online */
 .online-users-count {
     padding: 1px 8px;
@@ -99,10 +95,6 @@
 }
 
 @media (max-width: 760px) {
-    #content {
-        margin: 20px 16px;
-    }
-
     .index-stats {
         grid-template-columns: repeat(3, 1fr);
     }
