@@ -628,6 +628,13 @@
     pointer-events: none;
 }
 
+.reaction-form::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 10px;
+}
+
 .reaction-picker:hover .reaction-form,
 .reaction-picker:focus-within .reaction-form,
 .reaction-picker.is-open .reaction-form {
