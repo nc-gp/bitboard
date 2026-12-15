@@ -341,13 +341,13 @@ BitBoard is **not production-ready**. Do not expose it to untrusted users until 
 [TODO.md](TODO.md) are resolved.
 
 Report security issues privately through
-[GitHub Security Advisories](https://github.com/bit-paper/bitboard/security/advisories/new)
+[GitHub Security Advisories](https://github.com/nc-gp/bitboard/security/advisories/new)
 instead of opening a public issue with exploit details.
 
 ## Credits
 
-<a href="https://github.com/bit-paper/bitboard/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=bit-paper/bitboard" alt="Contributors" />
+<a href="https://github.com/nc-gp/bitboard/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=nc-gp/bitboard" alt="Contributors" />
 </a>
 
 Built with PHP, MySQLi, and vanilla JavaScript. [Tabler Icons](https://tabler.io/icons) 3.49.0

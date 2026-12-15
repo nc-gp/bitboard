@@ -7,7 +7,7 @@ class Theme
         'desc' => 'Classic BitBoard Theme',
         'version' => '1.0',
         'author' => 'bitpaper, Sherfy, tragedy',
-        'contact' => 'https://github.com/bit-paper/bitboard'
+        'contact' => 'https://github.com/nc-gp/bitboard'
     );
 }
 
