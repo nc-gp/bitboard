@@ -2,13 +2,15 @@
 
 > **Status: v1 runtime implemented.** The mod manager supports action hooks, display filters,
 > named theme variables, templates, public routes, public assets, mod settings, schema migrations,
-> mod-owned admin pages and navigation, and the admin lifecycle. The first-party chat mod ships in
-> `app/mods/chat/`; login providers are next.
+> mod-owned admin pages and navigation, the admin lifecycle, and external login providers. The
+> first-party chat mod ships in `app/mods/chat/` and the Discord login provider in
+> `app/mods/discord/`.
 
 The first-party mod roadmap is:
 
 1. Live AJAX chat on the index page for registered members (implemented in `app/mods/chat/`).
-2. External login providers such as Discord, with an authentication extension API.
+2. External login providers such as Discord, with an authentication extension API (implemented in
+   `app/mods/discord/`).
 
 ## Goals
 
@@ -157,8 +159,10 @@ documented below.
 
 | Event | Payload |
 | --- | --- |
-| `user.registered` | `user_id`, `username`, `email` |
-| `user.login` | `user_id`, `username`, `email` |
+| `user.registered` | `user_id`, `username`, `email`, `provider` (provider sign-ups only) |
+| `user.provider_linked` | `user_id`, `provider`, `provider_user_id` |
+| `user.provider_unlinked` | `user_id`, `provider` |
+| `user.login` | `user_id`, `username`, `email`, `provider` (provider logins only) |
 | `user.logout` | `user_id`, `username` |
 | `user.banned` | `ban_id`, `user_id`, `issued_by`, `reason`, `duration_days`, `expires_at` |
 | `user.unbanned` | `ban_id`, `user_id`, `lifted_by` |
@@ -230,6 +234,7 @@ Core filters available in API version 1:
 | `footer.content` | Footer HTML | none |
 | `footer.scripts` | Footer script HTML | none |
 | `index.top` | Index page content above the forum list | none |
+| `login.providers` | Array of login provider definitions | none |
 
 Display filters run after core sanitization. They can add trusted markup but must not insert
 untrusted user data without escaping it. Filters that mutate stored content are not provided.
@@ -325,6 +330,7 @@ $mod->route('messages', $handler, [
 | `methods` | Allowed HTTP methods. Omit to allow any method. |
 | `json` | Return JSON errors instead of a login redirect or themed error page. |
 | `csrf` | Require a valid CSRF token on non-GET requests. |
+| `login` | The route is part of a sign-in flow and stays reachable when the forum requires login. |
 
 When a rule fails:
 
@@ -518,19 +524,109 @@ $mod->migration(2, static function (Database $db): void {
 - Disabling or deleting a mod does not roll back migrations or drop tables. Destructive cleanup is
   deliberately explicit.
 
-## Login providers (future)
+## Login providers
 
-Discord, GitHub, and similar login providers need an authentication extension point, not just action
-hooks. The planned API is:
+External sign-in (Discord, GitHub, Google, …) is split between the core and a provider mod:
 
-- A `login.providers` filter that returns provider definitions.
-- A provider contract for building the authorization URL and handling the callback.
-- Mod-owned configuration stored through the settings API.
-- State and PKCE handling owned by the provider mod.
-- Callback routes registered through `ModContext::route()`.
-- Account linking rules kept explicit so a provider cannot silently take over an existing account.
+- The **mod** owns the protocol: settings (client ID/secret), the authorization URL, `state` and
+  PKCE, the callback route, the token exchange, and reading the external user.
+- The **core** (`App\Classes\LoginProviders`) owns everything that touches accounts: the
+  `bit_login_links` table, linking and unlinking, signing a member in, creating an account, and the
+  buttons on the login, register, and account settings pages.
 
-This is intentionally deferred until the first-party mods prove the route, asset, and settings APIs.
+### OAuth2 providers
+
+Most providers use the OAuth2 authorization code flow. `App\Classes\OAuthLogin::Register()`
+implements it once (state, PKCE, token exchange, linking, sign-in, sign-up) and registers the
+`login.providers` entry and the `login`, `connect`, `disconnect`, and `callback` routes. A provider
+mod only describes the provider:
+
+```php
+OAuthLogin::Register($mod, [
+    'id' => 'github',
+    'name' => 'GitHub',
+    'icon' => 'ti-brand-github',
+    'color' => '#24292F',
+    'authorize_url' => 'https://github.com/login/oauth/authorize',
+    'token_url' => 'https://github.com/login/oauth/access_token',
+    'scope' => 'read:user user:email',
+    'authorize_params' => [],              // optional extra query parameters
+    'user' => static function (callable $http, string $token): array {
+        [$status, $user] = $http('GET', 'https://api.github.com/user', ['Authorization' => 'Bearer ' . $token]);
+        // ...
+        return ['id' => '...', 'username' => '...', 'display_name' => '...', 'email' => 'verified email or ""'];
+    },
+]);
+```
+
+The mod's `mod.json` declares the settings `client_id`, `client_secret`, `redirect_uri`, and
+`allow_signup`. The bundled `discord`, `google`, and `github` mods are complete examples.
+Providers that do not use OAuth2 can use the lower-level API below.
+
+### Registering a provider manually
+
+Return a definition from the `login.providers` filter. Only providers that are ready (for example,
+configured) should add themselves:
+
+```php
+$mod->filter('login.providers', static function (mixed $providers) use ($mod): array {
+    $providers = is_array($providers) ? $providers : [];
+    $providers[] = [
+        'id' => 'discord',                    // lowercase, 1–32 chars: a-z 0-9 _ -
+        'name' => 'Discord',
+        'icon' => 'ti-brand-discord',         // Tabler icon class
+        'color' => '#5865F2',                 // optional button color
+        'login_url' => $mod->url('login'),    // guests: starts sign-in/sign-up
+        'link_url' => $mod->url('connect'),   // signed-in members: starts linking
+        'unlink_url' => $mod->url('disconnect'), // POST target with csrf_token
+    ];
+
+    return $providers;
+});
+```
+
+The core renders `{login_providers}` on the login and register pages and `{connected_accounts}` on
+the account settings page. Themes that override those templates should keep the placeholders.
+
+Register sign-in routes with the `login` option so they work when the forum requires login:
+
+```php
+$mod->route('login', $start, ['methods' => ['GET'], 'login' => true]);
+$mod->route('callback', $callback, ['methods' => ['GET'], 'login' => true]);
+$mod->route('connect', $link, ['methods' => ['GET'], 'auth' => true]);
+$mod->route('disconnect', $unlink, ['methods' => ['POST'], 'auth' => true, 'csrf' => true]);
+```
+
+### Account API
+
+| Helper | Purpose |
+| --- | --- |
+| `$mod->providerUser($provider, $externalId)` | Linked account ID, or `0`. |
+| `$mod->providerLinks($userId)` | The member's links, keyed by provider ID. |
+| `$mod->linkProvider($provider, $externalId, $userId, $displayName)` | Link an identity to an account. |
+| `$mod->unlinkProvider($provider, $userId)` | Remove a link. |
+| `$mod->loginWithProvider($userId, $provider)` | Sign a linked member in. |
+| `$mod->registerWithProvider($data, $provider, $externalId, $username, $email, $displayName)` | Create, verify, and link a new account; returns its ID. |
+| `$mod->notice($page, $message, $success)` | One-time notice on `login`, `register`, or `account` (settings). |
+
+Refusals throw `App\Classes\LoginProviderException` with a translated, user-safe message.
+`notice()` saves and closes the session, so call it last, right before redirecting.
+
+### Account linking rules
+
+- An identity is linked to an account only by `linkProvider()` (an explicit "Connect" by the
+  signed-in member) or by `registerWithProvider()` when it creates a new account.
+- A matching email address never signs anyone in. If the provider's email already belongs to an
+  account, sign-up is refused and the member is told to sign in with their password and connect the
+  provider from account settings.
+- One identity belongs to at most one account, and an account has at most one identity per
+  provider.
+- Sign-up requires open registration, an email address the provider has verified, the email domain
+  policy, and the per-IP registration limit. The new account is created verified, with an unusable
+  random password; the member can set a password in account settings.
+- `loginWithProvider()` refuses system accounts and unverified email addresses. Bans apply on the
+  next request, exactly like password sign-ins.
+- Links are removed when an account is deleted.
 
 Stored-content filters, stoppable events, and automatic page-output injection are deliberately
 postponed. Display filters and named theme variables are the supported output hooks.

@@ -1,0 +1,292 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Classes;
+
+use App\Classes\Mods\ModContext;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Shared OAuth2 authorization-code flow (with PKCE) for login provider mods.
+ *
+ * A provider mod calls OAuthLogin::Register($mod, [...]) with its endpoints and a
+ * user callback. This registers the login.providers entry and the routes
+ * login, connect, disconnect, and callback under /mod/<slug>/. Account
+ * decisions (linking, sign-in, sign-up) stay in LoginProviders.
+ *
+ * Config keys:
+ * - id, name, icon, color: provider definition shown on the buttons.
+ * - authorize_url, token_url: OAuth2 endpoints.
+ * - scope: requested scopes (space separated).
+ * - authorize_params: optional extra query parameters for the authorize URL.
+ * - user: callable(callable $http, string $accessToken): array{id: string,
+ *   username: string, display_name: string, email: string}. The email must be
+ *   one the provider has verified, or ''. $http($method, $url, $headers, $body)
+ *   returns [int $status, array $json].
+ *
+ * Mod settings read: client_id, client_secret, redirect_uri, allow_signup.
+ */
+final class OAuthLogin
+{
+    private const STATE_LIFETIME = 600;
+
+    /** @param array<string, mixed> $config */
+    public static function Register(ModContext $mod, array $config): void
+    {
+        $provider = (string) $config['id'];
+        $name = (string) $config['name'];
+        $sessionKey = 'bb_oauth_' . $provider;
+        $userReader = $config['user'];
+
+        $clientId = static fn (): string => trim((string) $mod->setting('client_id', ''));
+        $clientSecret = static fn (): string => (string) $mod->setting('client_secret', '');
+        $configured = static fn (): bool => $clientId() !== '' && $clientSecret() !== '';
+        $redirectUri = static function () use ($mod): string {
+            $custom = trim((string) $mod->setting('redirect_uri', ''));
+
+            return $custom !== '' ? $custom : $mod->url('callback');
+        };
+
+        $fail = static function (string $page, string $message) use ($mod): void {
+            $mod->notice($page, $message);
+            $mod->redirect(UrlManager::GetPath() . ($page === 'account' ? 'settings' : 'login'));
+        };
+
+        $start = static function (string $intent) use ($mod, $config, $sessionKey, $clientId, $configured, $redirectUri, $fail): void {
+            $page = $intent === 'link' ? 'account' : 'login';
+
+            if (!$configured())
+                $fail($page, Translator::Get('oauth.not_configured'));
+
+            $state = self::Base64Url(random_bytes(32));
+            $verifier = self::Base64Url(random_bytes(48));
+
+            $_SESSION[$sessionKey] = [
+                'state' => $state,
+                'verifier' => $verifier,
+                'intent' => $intent,
+                'user_id' => $intent === 'link' ? SessionManager::UserId() : 0,
+                'created' => time(),
+            ];
+
+            $mod->redirect((string) $config['authorize_url'] . '?' . http_build_query([
+                'response_type' => 'code',
+                'client_id' => $clientId(),
+                'scope' => (string) $config['scope'],
+                'redirect_uri' => $redirectUri(),
+                'state' => $state,
+                'code_challenge' => self::Base64Url(hash('sha256', $verifier, true)),
+                'code_challenge_method' => 'S256',
+            ] + (array) ($config['authorize_params'] ?? []), '', '&', PHP_QUERY_RFC3986));
+        };
+
+        $mod->filter('login.providers', static function (mixed $providers) use ($mod, $config, $configured): array {
+            $providers = is_array($providers) ? $providers : [];
+
+            if (!$configured())
+                return $providers;
+
+            $providers[] = [
+                'id' => (string) $config['id'],
+                'name' => (string) $config['name'],
+                'icon' => (string) ($config['icon'] ?? 'ti-login'),
+                'color' => (string) ($config['color'] ?? ''),
+                'login_url' => $mod->url('login'),
+                'link_url' => $mod->url('connect'),
+                'unlink_url' => $mod->url('disconnect'),
+            ];
+
+            return $providers;
+        });
+
+        $mod->route('login', static function () use ($mod, $start): void {
+            if ($mod->loggedIn())
+                $mod->redirect(UrlManager::GetPath());
+
+            $start('login');
+        }, ['methods' => ['GET'], 'login' => true]);
+
+        $mod->route('connect', static function () use ($start): void {
+            $start('link');
+        }, ['methods' => ['GET'], 'auth' => true]);
+
+        $mod->route('disconnect', static function () use ($mod, $provider, $name): void {
+            if ($mod->unlinkProvider($provider, $mod->userId()))
+                $mod->notice('account', Translator::Get('oauth.disconnected', ['provider' => $name]), true);
+
+            $mod->redirect(UrlManager::GetPath() . 'settings');
+        }, ['methods' => ['POST'], 'auth' => true, 'csrf' => true]);
+
+        $mod->route('callback', static function (array $context) use (
+            $mod, $config, $provider, $name, $sessionKey, $userReader,
+            $clientId, $clientSecret, $redirectUri, $fail
+        ): void {
+            $flow = $_SESSION[$sessionKey] ?? null;
+            unset($_SESSION[$sessionKey]);
+
+            $intent = is_array($flow) && ($flow['intent'] ?? '') === 'link' ? 'link' : 'login';
+            $page = $intent === 'link' ? 'account' : 'login';
+            $state = isset($_GET['state']) && is_string($_GET['state']) ? $_GET['state'] : '';
+
+            if (!is_array($flow) || $state === '' || !hash_equals((string) ($flow['state'] ?? ''), $state)
+                || time() - (int) ($flow['created'] ?? 0) > self::STATE_LIFETIME)
+            {
+                $fail($page, Translator::Get('oauth.expired'));
+            }
+
+            if (isset($_GET['error']))
+                $fail($page, Translator::Get('oauth.cancelled', ['provider' => $name]));
+
+            $code = isset($_GET['code']) && is_string($_GET['code']) ? $_GET['code'] : '';
+
+            if ($code === '' || strlen($code) > 1024)
+                $fail($page, Translator::Get('oauth.failed', ['provider' => $name]));
+
+            try
+            {
+                [$status, $token] = self::Http('POST', (string) $config['token_url'], ['Content-Type' => 'application/x-www-form-urlencoded'], http_build_query([
+                    'grant_type' => 'authorization_code',
+                    'code' => $code,
+                    'redirect_uri' => $redirectUri(),
+                    'client_id' => $clientId(),
+                    'client_secret' => $clientSecret(),
+                    'code_verifier' => (string) $flow['verifier'],
+                ]));
+
+                if ($status !== 200 || !isset($token['access_token']) || !is_string($token['access_token']))
+                    throw new RuntimeException('token exchange failed with HTTP ' . $status . ' ' . (string) ($token['error'] ?? ''));
+
+                $user = $userReader([self::class, 'Http'], $token['access_token']);
+                $externalId = (string) ($user['id'] ?? '');
+
+                if ($externalId === '' || strlen($externalId) > 191)
+                    throw new RuntimeException('provider returned no user ID');
+            }
+            catch (Throwable $e)
+            {
+                Log::Warning('BitBoard ' . $name . ' login failed: ' . $e->getMessage());
+                $fail($page, Translator::Get('oauth.failed', ['provider' => $name]));
+            }
+
+            $username = (string) ($user['username'] ?? '');
+            $displayName = (string) ($user['display_name'] ?? '');
+            $displayName = $displayName !== '' ? $displayName : $username;
+            $email = (string) ($user['email'] ?? '');
+
+            try
+            {
+                if ($intent === 'link')
+                {
+                    // The member who started the link must still be the one signed in.
+                    if (!$mod->loggedIn() || $mod->userId() !== (int) ($flow['user_id'] ?? 0))
+                        $fail('login', Translator::Get('oauth.expired'));
+
+                    $mod->linkProvider($provider, $externalId, $mod->userId(), $displayName);
+                    $mod->notice('account', Translator::Get('oauth.connected', ['provider' => $name]), true);
+                    $mod->redirect(UrlManager::GetPath() . 'settings');
+                }
+
+                if ($mod->loggedIn())
+                    $mod->redirect(UrlManager::GetPath());
+
+                $userId = $mod->providerUser($provider, $externalId);
+
+                if ($userId === 0)
+                {
+                    if (!(bool) $mod->setting('allow_signup', true))
+                        throw new LoginProviderException(Translator::Get('oauth.signup_disabled', ['provider' => $name]));
+
+                    if ($email === '')
+                        throw new LoginProviderException(Translator::Get('oauth.email_required'));
+
+                    $preferred = $displayName !== '' ? $displayName : $username;
+                    $userId = $mod->registerWithProvider($context['data'], $provider, $externalId, $preferred, $email, $displayName);
+                }
+
+                $mod->loginWithProvider($userId, $provider);
+            }
+            catch (LoginProviderException $e)
+            {
+                $fail($page, $e->getMessage());
+            }
+
+            $mod->redirect(UrlManager::GetPath());
+        }, ['methods' => ['GET'], 'login' => true]);
+    }
+
+    /**
+     * Minimal HTTPS JSON client: cURL when available, PHP streams otherwise.
+     *
+     * @param array<string, string> $headers
+     * @return array{0: int, 1: array<mixed>}
+     */
+    public static function Http(string $method, string $url, array $headers = [], ?string $body = null): array
+    {
+        if (!str_starts_with($url, 'https://'))
+            throw new RuntimeException('only HTTPS endpoints are allowed');
+
+        $headerLines = ['Accept: application/json', 'User-Agent: BitBoard-Login/1.0'];
+
+        foreach ($headers as $key => $value)
+            $headerLines[] = $key . ': ' . $value;
+
+        if (function_exists('curl_init'))
+        {
+            $curl = curl_init($url);
+            curl_setopt_array($curl, [
+                CURLOPT_CUSTOMREQUEST => $method,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER => $headerLines,
+                CURLOPT_TIMEOUT => 10,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            ]);
+
+            if ($body !== null)
+                curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
+
+            $response = curl_exec($curl);
+            $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+            $error = curl_error($curl);
+            curl_close($curl);
+
+            if ($response === false)
+                throw new RuntimeException('request failed: ' . $error);
+        }
+        else
+        {
+            $context = stream_context_create(['http' => [
+                'method' => $method,
+                'header' => implode("\r\n", $headerLines),
+                'content' => $body ?? '',
+                'timeout' => 10,
+                'ignore_errors' => true,
+                'follow_location' => 0,
+            ]]);
+
+            $response = @file_get_contents($url, false, $context);
+            $status = 0;
+
+            foreach ($http_response_header ?? [] as $line)
+            {
+                if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $match))
+                    $status = (int) $match[1];
+            }
+
+            if ($response === false)
+                throw new RuntimeException('request failed');
+        }
+
+        $decoded = json_decode((string) $response, true);
+
+        return [$status, is_array($decoded) ? $decoded : []];
+    }
+
+    private static function Base64Url(string $bytes): string
+    {
+        return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    }
+}

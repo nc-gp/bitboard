@@ -452,7 +452,7 @@ final class ModManager
      * - json: return JSON errors instead of redirects/themed pages
      * - csrf: require a valid CSRF token for non-GET requests
      *
-     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool} $options
+     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool, login?: bool} $options
      */
     public static function AddRoute(string $slug, string $path, callable $handler, array $options = []): void
     {
@@ -1004,6 +1004,28 @@ final class ModManager
     }
 
     /**
+     * Whether a request path is a mod route registered with the "login"
+     * option. Such routes belong to a sign-in flow (for example an OAuth
+     * callback) and stay reachable when the forum requires login.
+     *
+     * @param array<int, string> $segments Request path segments.
+     */
+    public static function IsLoginRoute(array $segments): bool
+    {
+        if (($segments[0] ?? '') !== 'mod' || !isset($segments[1]) || !is_string($segments[1]))
+            return false;
+
+        $slug = $segments[1];
+
+        if (!self::IsValidSlug($slug) || !self::IsEnabled($slug))
+            return false;
+
+        $path = implode('/', array_slice($segments, 2));
+
+        return !empty(self::$routes[$slug][$path]['options']['login']);
+    }
+
+    /**
      * Stop a route request that failed auth, permission, method, or CSRF checks.
      *
      * @param array{auth: bool, permission: int, methods: array<int, string>, json: bool, csrf: bool} $options
@@ -1059,11 +1081,12 @@ final class ModManager
             'methods' => [],
             'json' => false,
             'csrf' => false,
+            'login' => false,
         ];
 
         foreach ($options as $key => $value)
         {
-            if ($key === 'auth' || $key === 'json' || $key === 'csrf')
+            if ($key === 'auth' || $key === 'json' || $key === 'csrf' || $key === 'login')
             {
                 if (!is_bool($value))
                     throw new RuntimeException('Mod route option "' . $key . '" must be a boolean.');

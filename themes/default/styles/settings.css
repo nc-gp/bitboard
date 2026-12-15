@@ -608,3 +608,51 @@
         width: 100%;
     }
 }
+
+/* Connected accounts */
+.settings-providers {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.settings-provider {
+    --provider-color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: var(--border-radius);
+    list-style: none;
+}
+
+.settings-provider > i {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--provider-color);
+    color: #fff;
+    font-size: 1.3rem;
+}
+
+.settings-provider > div {
+    flex: 1;
+    display: grid;
+}
+
+.settings-provider small {
+    color: var(--muted-text);
+}
+
+.settings-provider form,
+.settings-provider [role="button"],
+.settings-provider button {
+    margin: 0;
+    width: auto;
+}

@@ -11,6 +11,7 @@ use App\Classes\PageBase;
 use App\Classes\SessionManager;
 use App\Classes\PasswordUtils;
 use App\Classes\LoginThrottle;
+use App\Classes\LoginProviders;
 use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\UrlManager;
@@ -141,6 +142,7 @@ class LoginPage extends PageBase implements PageInterface
         $this->template->AddEntry('{register_prompt}', $registerPrompt);
         $this->template->AddEntry('{register_url}', $this->serverPath . 'register');
         $this->template->AddEntry('{forgot_url}', $this->serverPath . 'forgot');
+        $this->template->AddEntry('{login_providers}', LoginProviders::RenderButtons('login'));
         $this->template->AddEntry('{error}', $this->error);
         
         parent::RenderPage('login');

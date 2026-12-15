@@ -163,6 +163,7 @@ class AccountController
 
             $db->Query('DELETE FROM bit_login_attempts WHERE account_id = ? OR identifier = ? OR identifier = ?',
                 $userID, (string) $user['username'], (string) $user['email']);
+            $db->Query('DELETE FROM ' . \App\Classes\LoginProviders::TABLE . ' WHERE user_id = ?', $userID);
             $db->Query('DELETE FROM bit_accounts WHERE id = ?', $userID);
 
             $db->Query('UPDATE bit_threads AS t

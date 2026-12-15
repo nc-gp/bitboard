@@ -14,6 +14,7 @@ use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\LoginProviders;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
@@ -219,6 +220,7 @@ class RegisterPage extends PageBase implements PageInterface
         $this->template->AddEscapedEntry('{register_title}', Translator::Get('auth.register_title', ['forum' => $this->forumName]));
         $this->template->AddEscapedEntry('{form_nonce}', $_SESSION['bb_register_nonce'] ?? '');
         $this->template->AddEscapedEntry('{terms_text}', $terms);
+        $this->template->AddEntry('{login_providers}', LoginProviders::RenderButtons('register'));
         $this->template->AddEntry('{error}', $this->error);
 
         parent::RenderPage('register');

@@ -168,7 +168,9 @@ class BitBoard
 
         if($this->data->forum_force_login && !SessionManager::IsLogged())
         {
-            if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true) && !$isModAssetRoute)
+            if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true)
+                && !$isModAssetRoute
+                && !ModManager::IsLoginRoute($segments))
                 UrlManager::Redirect(UrlManager::GetPath() . 'login');
         }
 

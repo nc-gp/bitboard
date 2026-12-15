@@ -175,3 +175,63 @@ main textarea::placeholder {
 main .settings-hint {
     color: #c9c9c9;
 }
+
+/* External login providers */
+.login-providers {
+    margin-top: 18px;
+}
+
+.login-providers-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    color: var(--muted-color, #9e9e9e);
+    font-size: .85rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+
+.login-providers-divider::before,
+.login-providers-divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+.login-providers-list {
+    display: grid;
+    gap: 10px;
+}
+
+.login-provider {
+    --provider-color: #3a3a3a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    border: none;
+    background: var(--provider-color);
+    color: #fff;
+    text-decoration: none;
+    transition: filter .15s ease-in-out;
+}
+
+.login-provider:hover,
+.login-provider:focus-visible {
+    filter: brightness(1.12);
+    color: #fff;
+}
+
+.login-provider i {
+    font-size: 1.3rem;
+}
+
+@media (max-width: 540px) {
+    main {
+        min-width: 0;
+        width: calc(100vw - 24px);
+    }
+}

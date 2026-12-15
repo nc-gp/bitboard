@@ -15,6 +15,7 @@ use App\Classes\PasswordUtils;
 use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\LoginProviders;
 use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -420,6 +421,7 @@ class SettingsPage extends PageBase implements PageInterface
         $this->template->AddEntry('{avatar}', AvatarUtils::GetPath((string) (SessionManager::UserValue('avatar') ?? 'default.webp')));
         $this->template->AddEntry('{avatar_upload_controls}', $this->BuildAvatarControls());
         $this->template->AddEntry('{avatar_remove}', $this->BuildAvatarRemove());
+        $this->template->AddEntry('{connected_accounts}', LoginProviders::RenderSettings($this->database, SessionManager::UserId(), SessionManager::CsrfToken()));
         $this->template->AddEntry('{error}', $this->error);
 
         parent::RenderPage('settings');

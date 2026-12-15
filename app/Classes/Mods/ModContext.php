@@ -6,6 +6,7 @@ namespace App\Classes\Mods;
 
 use App\Classes\AdminPath;
 use App\Classes\Database;
+use App\Classes\LoginProviders;
 use App\Classes\ForbiddenException;
 use App\Classes\Request;
 use App\Classes\Response;
@@ -72,7 +73,7 @@ final class ModContext
      * Supported options: auth, permission, methods, json, and csrf. See
      * docs/MODS.md for the full route option reference.
      *
-     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool} $options
+     * @param array{auth?: bool, permission?: int, methods?: array<int, string>, json?: bool, csrf?: bool, login?: bool} $options
      */
     public function route(string $path, callable $handler, array $options = []): void
     {
@@ -204,6 +205,71 @@ final class ModContext
 
         if (!SessionManager::HasPermission($permission))
             throw new ForbiddenException();
+    }
+
+    /**
+     * Account ID linked to an external identity of this provider, or 0.
+     */
+    public function providerUser(string $provider, string $providerUserId): int
+    {
+        return LoginProviders::FindUser($this->database, $provider, $providerUserId);
+    }
+
+    /**
+     * @return array<string, array{provider_user_id: string, display_name: string, created_at: string}>
+     */
+    public function providerLinks(int $userId): array
+    {
+        return LoginProviders::LinksForUser($this->database, $userId);
+    }
+
+    /**
+     * Link an external identity to an account. Throws LoginProviderException
+     * with a translated message when the identity belongs to someone else.
+     */
+    public function linkProvider(string $provider, string $providerUserId, int $userId, string $displayName = ''): void
+    {
+        LoginProviders::Link($this->database, $provider, $providerUserId, $userId, $displayName);
+    }
+
+    public function unlinkProvider(string $provider, int $userId): bool
+    {
+        return LoginProviders::Unlink($this->database, $provider, $userId);
+    }
+
+    /**
+     * Sign a linked member in. Throws LoginProviderException on refusal.
+     */
+    public function loginWithProvider(int $userId, string $provider): void
+    {
+        LoginProviders::LoginUser($this->database, $userId, $provider);
+    }
+
+    /**
+     * Create and link an account for a provider identity with a verified
+     * email address. Throws LoginProviderException on refusal.
+     */
+    public function registerWithProvider(
+        object $forumData,
+        string $provider,
+        string $providerUserId,
+        string $username,
+        string $email,
+        string $displayName = ''
+    ): int {
+        return LoginProviders::RegisterUser($this->database, $forumData, $provider, $providerUserId, $username, $email, $displayName);
+    }
+
+    /**
+     * Queue a one-time notice for a core page: "login", "register", or
+     * "account" (settings).
+     */
+    public function notice(string $page, string $message, bool $success = false): void
+    {
+        if (!in_array($page, ['login', 'register', 'account'], true))
+            return;
+
+        SessionManager::AddInformation($page, $message, true, $success ? '53, 255, 53' : null);
     }
 
     public function method(): string

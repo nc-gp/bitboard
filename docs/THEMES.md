@@ -102,7 +102,7 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `index/online_user.html` | `{avatar}`, `{id}`, `{username}` |
 | `index/stats.html` | `{lastRegistered}`, `{totalPosts}`, `{totalThreads}`, `{totalUsers}` |
 | `index/stats/last_registered.html` | `{avatar}`, `{id}`, `{regdate}`, `{username}` |
-| `login/login.html` | `{forgot_url}`, `{login_title}`, `{register_prompt}` |
+| `login/login.html` | `{forgot_url}`, `{login_providers}`, `{login_title}`, `{register_prompt}` |
 | `login/register_prompt.html` | `{register_url}` |
 | `members/member.html` | `{avatar}`, `{contact}`, `{id}`, `{lastseen}`, `{online}`, `{rank}`, `{regdate}`, `{username}` |
 | `members/members.html` | `{members}`, `{pagination}`, `{search}`, `{sort_options}` |
@@ -137,7 +137,7 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `reaction/picker.html` | `{count}`, `{form}`, `{trigger_class}`, `{trigger_icon}` |
 | `reaction/static.html` | `{breakdown}`, `{count}` |
 | `register/closed.html` | `{login_url}`, `{message}` |
-| `register/register.html` | `{form_nonce}`, `{register_title}`, `{terms_text}` |
+| `register/register.html` | `{form_nonce}`, `{login_providers}`, `{register_title}`, `{terms_text}` |
 | `report/form.html` | `{cancel_url}`, `{details}`, `{id}`, `{page}`, `{reason_options}`, `{type}` |
 | `report/notice.html` | `{back_label}`, `{back_url}`, `{icon}`, `{message}`, `{title}` |
 | `report/report.html` | `{content}`, `{heading}`, `{subheading}` |
@@ -149,7 +149,7 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `search/search.html` | `{author}`, `{date_options}`, `{forum_options}`, `{pagination}`, `{prefix_options}`, `{query}`, `{results}`, `{sort_options}`, `{summary}` |
 | `settings/avatar_upload.html` | `{accept}`, `{hint}` |
 | `settings/language_option.html` | `{checked}`, `{label}`, `{value}` |
-| `settings/settings.html` | `{avatar}`, `{avatar_remove}`, `{avatar_upload_controls}`, `{bio}`, `{email}`, `{language_options}`, `{notify_mentions_checked}`, `{notify_reactions_checked}`, `{notify_replies_checked}`, `{signature}`, `{timezone_options}`, `{username}` |
+| `settings/settings.html` | `{avatar}`, `{avatar_remove}`, `{avatar_upload_controls}`, `{bio}`, `{connected_accounts}`, `{email}`, `{language_options}`, `{notify_mentions_checked}`, `{notify_reactions_checked}`, `{notify_replies_checked}`, `{signature}`, `{timezone_options}`, `{username}` |
 | `settings/timezone_option.html` | `{label}`, `{selected}`, `{value}` |
 | `state/state.html` | `{class}`, `{icon}`, `{message}`, `{role}`, `{title}` |
 | `subforum/subforum.html` | `{new_thread_button}`, `{pagination}`, `{threads}`, `{viewing}`, `{watch_button}` |
@@ -169,3 +169,7 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `thread/thread_user_stats.html` | `{user_postcount}`, `{user_reputation}` |
 | `viewing/viewing.html` | `{viewing_label}`, `{viewing_more}`, `{viewing_users}` |
 | `viewing/viewing_user.html` | `{avatar}`, `{id}`, `{username}`, `{username_plain}` |
+
+`{login_providers}` (login and register pages) and `{connected_accounts}` (account settings) hold the
+external login buttons and the "Connected accounts" card. They are empty when no login provider mod
+is enabled. Themes that override these templates should keep them.
