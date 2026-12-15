@@ -564,7 +564,7 @@ header nav a {
 
 /* Phone app bar: the banner scrolls away, the bar stays pinned on top. */
 @media (max-width: 760px) {
-    header {
+    .bit-container > header {
         position: sticky;
         top: -96px;
         z-index: 100;
@@ -580,6 +580,7 @@ header nav a {
     }
 
     header nav {
+        position: relative;
         height: 56px;
         padding: 0 6px;
         background: linear-gradient(var(--opposite), var(--opposite)), var(--background-color, #11191f);
@@ -623,14 +624,18 @@ header nav a {
         height: 40px;
     }
 
+    .notification-center {
+        position: static;
+    }
+
     .notification-panel {
-        position: fixed;
-        top: 64px;
+        position: absolute;
+        top: calc(100% + 8px);
         right: 8px;
         left: 8px;
         width: auto;
         max-width: none;
-        max-height: calc(100vh - 80px);
+        max-height: calc(100vh - 72px);
     }
 
     .notification-panel::before {
