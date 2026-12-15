@@ -55,10 +55,32 @@
     cursor: pointer;
 }
 
-.bb-editor-button:hover,
+.bb-editor-button,
+.bb-editor-button:is(:hover, :active, :focus) {
+    --box-shadow: none;
+    box-shadow: none;
+    outline: none;
+}
+
+.bb-editor-button {
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bb-editor-button:hover {
+    background: var(--opposite-x2);
+    color: var(--h2-color);
+}
+
+.bb-editor-button:active {
+    background: var(--primary-focus);
+    color: var(--link-color);
+}
+
 .bb-editor-button:focus-visible {
     background: var(--opposite-x2);
-    color: var(--link-color);
+    color: var(--h2-color);
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
 }
 
 .bb-editor-preview-toggle {
