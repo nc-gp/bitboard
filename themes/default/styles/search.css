@@ -275,8 +275,12 @@
         flex-shrink: 0;
         justify-content: center;
         width: 46px;
+        height: 46px;
         padding: 0 !important;
-        align-self: stretch;
+    }
+
+    .search-main input {
+        height: 46px;
     }
 
     .search-main button[type="submit"] span {
