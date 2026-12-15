@@ -233,6 +233,7 @@ return [
         'no_categories' => 'Brak kategorii',
         'no_categories_desc' => 'Administrator może utworzyć pierwszą kategorię w panelu administracji.',
         'no_members_yet' => 'Brak członków',
+        'newest_member' => 'Najnowszy członek',
     ],
     'forum' => [
         'threads_heading' => 'Wątki',

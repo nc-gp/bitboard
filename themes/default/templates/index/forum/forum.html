@@ -1,14 +1,13 @@
-<div class="forum_stats">{forum_posts} {t:index.posts} {t:index.and} {forum_threads} {t:index.threads}</div>
-<div class="preforum">
-    <div class="forum">
-        <div class="forum_icon"><i class="ti ti-{forum_icon}"></i></div>
-        <div class="forum_info">
-            <hgroup>
-                <a href="{server_url}forum/{forum_id}/page/1" aria-label="{forum_title}"></a><h2 onclick="location.href='{server_url}forum/{forum_id}/page/1'">{forum_title}</h2>
-                <h3>{forum_description}</h3>
-            </hgroup>
-            {subforums}
-        </div>
-        <div class="forum_lastpost">{forum_lastpost}</div>
+<div class="bb-row">
+    <span class="bb-row-icon" aria-hidden="true"><i class="ti ti-{forum_icon}"></i></span>
+    <div class="bb-row-main">
+        <h3 class="bb-row-title"><a class="bb-row-link" href="{server_url}forum/{forum_id}/page/1">{forum_title}</a></h3>
+        <p class="bb-row-desc">{forum_description}</p>
+        {subforums}
     </div>
+    <div class="bb-row-stats">
+        <span><strong>{forum_threads}</strong>{t:index.threads}</span>
+        <span><strong>{forum_posts}</strong>{t:index.posts}</span>
+    </div>
+    {forum_lastpost}
 </div>

@@ -1,12 +1,10 @@
-<div class="category">
-    <div class="category_info">
-        <i class="ti ti-{category_icon}"></i>
-        <hgroup>
-            <h1>{category_title}</h1>
-            <h2>{category_description}</h2>
-        </hgroup>
-    </div>
-    <div class="category_container">
-        {forums}
-    </div>
-</div>
+<section class="bb-panel">
+    <header class="bb-panel-head">
+        <i class="ti ti-{category_icon}" aria-hidden="true"></i>
+        <div>
+            <h2>{category_title}</h2>
+            <p>{category_description}</p>
+        </div>
+    </header>
+    {forums}
+</section>

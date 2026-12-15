@@ -1,11 +1,9 @@
-<div id="online-users">
-    <div class="online-users-header">
-        <div class="online-users-title">
-            <i class="ti ti-users" aria-hidden="true"></i>
-            <span>{t:index.members_online}</span>
-            <span class="online-users-count">{online_count}</span>
-        </div>
-        <a href="{server_url}online/page/1" class="online-users-link">{t:index.view_all}</a>
-    </div>
+<section class="bb-panel" id="online-users">
+    <header class="bb-panel-head">
+        <i class="ti ti-users" aria-hidden="true"></i>
+        <h2>{t:index.members_online}</h2>
+        <span class="online-users-count">{online_count}</span>
+        <a href="{server_url}online/page/1" class="bb-panel-action">{t:index.view_all}</a>
+    </header>
     <div class="online-users-list">{online_users}</div>
-</div>
+</section>

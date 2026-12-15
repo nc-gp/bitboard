@@ -233,6 +233,7 @@ return [
         'no_categories' => 'No categories yet',
         'no_categories_desc' => 'An administrator can create the first category from the admin panel.',
         'no_members_yet' => 'No members yet',
+        'newest_member' => 'Newest member',
     ],
     'forum' => [
         'threads_heading' => 'Threads',

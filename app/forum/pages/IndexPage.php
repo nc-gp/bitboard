@@ -213,7 +213,7 @@ class IndexPage extends PageBase implements PageInterface
                 $forumTemplate->AddEscapedEntry('{forum_description}', $forum->forum_desc);
                 $forumTemplate->AddEscapedEntry('{forum_posts}', $forum->post_count);
                 $forumTemplate->AddEscapedEntry('{forum_threads}', $forum->thread_count);
-                $forumTemplate->AddEntry('{subforums}', $subforums);
+                $forumTemplate->AddEntry('{subforums}', $subforums === '' ? '' : '<div class="bb-row-children">' . $subforums . '</div>');
                 $forumTemplate->AddEntry('{forum_lastpost}', $lastPostTemplate->template);
                 $forumTemplate->Replace();
 

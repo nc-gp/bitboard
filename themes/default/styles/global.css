@@ -488,3 +488,212 @@ textarea:focus-visible {
 .rank-admin {
     color: var(--rank-admin);
 }
+
+/* Shared list panel: a bordered card with a header and divided rows.
+   Used by the forum index, forum pages, and thread lists. */
+.bb-panel {
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--opposite-x2);
+    border-radius: 10px;
+    background: var(--opposite);
+    overflow: hidden;
+}
+
+.bb-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--opposite-x2);
+}
+
+.bb-panel-head > i {
+    color: var(--link-color);
+    font-size: 1.4rem;
+}
+
+.bb-panel-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.bb-panel-head p {
+    margin: 0;
+    color: var(--muted-color);
+    font-size: .82rem;
+}
+
+.bb-panel-head .bb-panel-action {
+    margin-inline-start: auto;
+    font-size: .85rem;
+}
+
+.bb-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 150px 240px;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    position: relative;
+    transition: background-color var(--transition);
+}
+
+.bb-row + .bb-row {
+    border-top: 1px solid var(--opposite-x2);
+}
+
+.bb-row:hover {
+    background: var(--opposite);
+}
+
+.bb-row-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--primary-focus);
+    color: var(--link-color);
+    font-size: 1.35rem;
+}
+
+.bb-row-main {
+    min-width: 0;
+}
+
+.bb-row-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.bb-row-title a {
+    color: var(--h2-color, inherit);
+    text-decoration: none;
+}
+
+/* The title link covers the whole row; other links sit above it. */
+.bb-row-title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.bb-row a:not(.bb-row-link) {
+    position: relative;
+    z-index: 1;
+}
+
+.bb-row-title a.bb-row-link {
+    position: static;
+}
+
+.bb-row-desc {
+    margin: 2px 0 0;
+    color: var(--muted-color);
+    font-size: .85rem;
+}
+
+.bb-row-children {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 6px;
+    font-size: .8rem;
+}
+
+.bb-row-children a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted-color);
+    text-decoration: none;
+}
+
+.bb-row-children a:hover {
+    color: var(--link-color);
+}
+
+.bb-row-stats {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    color: var(--muted-color);
+    font-size: .75rem;
+    text-align: center;
+}
+
+.bb-row-stats strong {
+    display: block;
+    color: var(--color);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.bb-last {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: .8rem;
+}
+
+.bb-last img {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--opposite-x2);
+}
+
+.bb-last-info {
+    min-width: 0;
+    color: var(--muted-color);
+}
+
+.bb-last-info > a:first-child {
+    display: block;
+    overflow: hidden;
+    color: var(--h2-color);
+    font-size: .88rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.bb-last-info > a:first-child:hover {
+    color: var(--link-color);
+}
+
+.bb-last-info a {
+    text-decoration: none;
+}
+
+.bb-last-empty {
+    color: var(--muted-color);
+    font-size: .85rem;
+}
+
+@media (max-width: 900px) {
+    .bb-row {
+        grid-template-columns: 42px minmax(0, 1fr) 200px;
+    }
+
+    .bb-row-stats {
+        display: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .bb-row {
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 10px 14px;
+    }
+
+    .bb-row > .bb-last,
+    .bb-row > .bb-last-empty {
+        grid-column: 2;
+    }
+}

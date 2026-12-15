@@ -1,26 +1,6 @@
-<div id="stats">
-    <div class="stat">
-        <div class="iconstat">
-            <i class="ti ti-message-circle-2"></i>
-            {totalPosts}
-        </div>
-        <div class="txt">{t:index.posts}</div>
-    </div>
-    <div class="stat">
-        <div class="iconstat">
-            <i class="ti ti-book"></i>
-            {totalThreads}
-        </div>
-        <div class="txt">{t:index.threads}</div>
-    </div>
-    <div class="stat">
-        <div class="iconstat">
-            <i class="ti ti-user-circle"></i>
-            {totalUsers}
-        </div>
-        <div class="txt">{t:index.users}</div>
-    </div>
-    <div class="stat">
-        {lastRegistered}
-    </div>
-</div>
+<section class="bb-panel index-stats">
+    <div class="index-stat"><i class="ti ti-message-circle-2" aria-hidden="true"></i><strong>{totalPosts}</strong><span>{t:index.posts}</span></div>
+    <div class="index-stat"><i class="ti ti-book" aria-hidden="true"></i><strong>{totalThreads}</strong><span>{t:index.threads}</span></div>
+    <div class="index-stat"><i class="ti ti-user-circle" aria-hidden="true"></i><strong>{totalUsers}</strong><span>{t:index.users}</span></div>
+    {lastRegistered}
+</section>
