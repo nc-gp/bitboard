@@ -108,7 +108,7 @@ class PageBase
         }
 
         $headerTemplate = new HeaderWidget($this->database, $offlineNotice, $this->BuildPreviewNotice());
-        $footerTemplate = new FooterWidget($this->forumData->forum_credits ?? true);
+        $footerTemplate = new FooterWidget($this->forumData->forum_credits ?? true, (string) $this->forumName, $this->database);
 
         /**
          * Here we can add more global variables in HTML.

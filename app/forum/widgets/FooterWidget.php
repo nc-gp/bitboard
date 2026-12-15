@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Forum\Widgets;
 
+use App\Classes\Database;
 use App\Classes\Mods\ModManager;
+use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
+use Throwable;
 
 /**
  * The FooterWidget class provides methods for rendering a footer section using a template.
@@ -17,20 +20,63 @@ class FooterWidget
     public $template;
 
     /**
-     * Constructor to initialize a FooterWidget with a theme.
-     *
      * @param bool $showCredits Whether to show the BitBoard credit line.
+     * @param string $forumName Forum name for the logo alt text and copyright line.
+     * @param Database|null $database Used to check whether registration is open.
      */
-    public function __construct(bool $showCredits = true)
+    public function __construct(bool $showCredits = true, string $forumName = 'BitBoard', ?Database $database = null)
     {
         $this->template = new Template('footer', 'footer');
         $this->template->AddEntry('{language}', $this->BuildLanguageSwitcher());
-
-        if ($showCredits)
-            $this->template->template .= '<div id="bb-foot">' . Template::Escape(Translator::Get('common.powered_by')) . '</div>';
-
+        $this->template->AddEntry('{account_links}', $this->BuildAccountLinks($database));
+        $this->template->AddEntry('{credits}', $showCredits ? $this->Render('credits') : '');
+        $this->template->AddEscapedEntry('{forum_name}', $forumName !== '' ? $forumName : 'BitBoard');
+        $this->template->AddEscapedEntry('{year}', date('Y'));
         $this->template->Replace();
         $this->template = (string) ModManager::ApplyFilter('footer.content', $this->template->template);
+    }
+
+    /**
+     * Account links: settings and log out for members, log in and (when open)
+     * register for guests.
+     */
+    private function BuildAccountLinks(?Database $database): string
+    {
+        if (SessionManager::IsLogged())
+            return $this->Render('account_user');
+
+        $registrationEnabled = true;
+
+        if ($database !== null)
+        {
+            try
+            {
+                $settings = $database->Query("SELECT registration_enabled FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+
+                if (!empty($settings))
+                    $registrationEnabled = (int) $settings['registration_enabled'] === 1;
+            }
+            catch (Throwable $e)
+            {
+                // Keep the register link when the setting cannot be read.
+            }
+        }
+
+        $guest = new Template('footer', 'account_guest');
+        $guest->AddEntry('{register_link}', $registrationEnabled
+            ? '<li><a href="' . Template::Escape(UrlManager::GetPath() . 'register') . '">' . Template::Escape(Translator::Get('header.register')) . '</a></li>'
+            : '');
+        $guest->Replace();
+
+        return $guest->template;
+    }
+
+    private function Render(string $name): string
+    {
+        $template = new Template('footer', $name);
+        $template->Replace();
+
+        return $template->template;
     }
 
     /**
