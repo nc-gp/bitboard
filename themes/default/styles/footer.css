@@ -215,9 +215,14 @@ footer .footer-separator {
     color: var(--primary-inverse);
 }
 
-.back-to-top:hover i,
 .back-to-top:focus-visible i {
     transform: translateY(-3px);
+}
+
+@media (hover: hover) {
+    .back-to-top:hover i {
+        transform: translateY(-3px);
+    }
 }
 
 @media (max-width: 760px) {
