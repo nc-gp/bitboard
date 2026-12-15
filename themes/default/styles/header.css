@@ -125,6 +125,7 @@ header nav a {
     display: flex;
     justify-content: end;
     align-items: center;
+    gap: 8px;
 }
 
 .notification-center {

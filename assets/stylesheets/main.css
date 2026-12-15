@@ -2262,6 +2262,17 @@ nav details[role=list] summary[role=link]+ul {
     margin-inline-start: calc(var(--nav-element-spacing-horizontal) - var(--nav-link-spacing-horizontal))
 }
 
+/* Invisible bridge over the gap above the menu, so moving the pointer from the
+   trigger to the menu does not end :hover and close it. */
+.nav-drop>ul::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: calc(var(--nav-link-spacing-vertical) + var(--outline-width) + 4px)
+}
+
 .nav-drop>a::after {
     background-image: var(--icon-chevron)
 }
