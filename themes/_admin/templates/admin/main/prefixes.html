@@ -34,16 +34,8 @@
 </article>
 
 <script>
-    const closeEmbed = () => {
-        const embedder = document.querySelector('embedder');
-        const embed = document.querySelector('#embed');
-
-        if (embedder !== null)
-            embedder.setAttribute('visibility', 'false');
-
-        if (embed !== null)
-            embed.innerHTML = '';
-    };
+    // main.js loads after this script, so look the helper up when it is needed.
+    const closePrefixModal = () => window.BB.closeEmbed();
 
     const updatePrefixRow = (type, prefixId, formObject) => {
         const editModal = document.getElementById('edit-' + prefixId);
@@ -161,8 +153,7 @@
         });
     }
 
-    // The modal is cloned by main.js when it is displayed, so listeners attached to the
-    // original hidden modal would be lost. Delegate from the document instead.
+    // Delegate from the document: the modal is moved into the embedder while open.
     document.addEventListener('click', event => {
         const button = event.target.closest('#embed .modal button[type="submit"]');
 
@@ -214,8 +205,9 @@
                 }
 
                 toast(response.data.message, 5, '53, 255, 53');
+                // Close first: main.js puts the open modal back next to its row.
+                closePrefixModal();
                 updatePrefixRow(type, prefixId, formObject);
-                closeEmbed();
             } catch (error) {
                 toast(((window.BB_I18N && window.BB_I18N.parseError) || 'Error parsing JSON data: ') + error.message);
             }

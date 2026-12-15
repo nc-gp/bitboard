@@ -1,107 +1,239 @@
-const action_elements = document.querySelectorAll('[bb-action]')
+/*
+ * bb-action: declarative actions on any element.
+ *
+ *   bb-action="display" target="#id"  show an element in the embedder overlay
+ *   bb-action="web"     target="url"  show a URL in an iframe in the embedder
+ *   bb-action="window"  target="url"  open a URL in a new window
+ *   bb-action="close"                  close the embedder
+ *   bb-action="modal" title message    confirmation; dispatches bb:modal-confirm
+ *
+ * Clicks are handled on the document, so elements added after page load work
+ * too. A hidden element (a modal template) is moved into the embedder and put
+ * back on close, keeping its listeners, IDs, and labels intact. A visible
+ * element (such as the avatar) is shown as a copy. The embedder behaves as a
+ * modal dialog: focus moves in, Tab stays inside, Escape or a click on the
+ * backdrop closes it, and focus returns to the trigger.
+ */
 const embedder = document.querySelector('embedder')
 const embed = document.querySelector('#embed')
 
-action_elements.forEach(element => {
-    element.addEventListener('click', event => {
-        let trigger = event.currentTarget
-        let action = trigger.getAttribute('bb-action')
-        let target = trigger.getAttribute('target')
-        if (target) {
-            embedder.setAttribute('visibility', true)
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), '
+    + 'select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])'
+
+let embedState = null
+
+const isEmbedOpen = () => embedder !== null && embedder.getAttribute('visibility') === 'true'
+
+const visibleFocusables = (root) => [...root.querySelectorAll(FOCUSABLE)]
+    .filter(element => element.getClientRects().length > 0)
+
+/** Put a moved element back and empty the embedder, without touching focus. */
+const resetEmbed = () => {
+    if (embedState !== null && embedState.placeholder !== null) {
+        embedState.node.setAttribute('hidden', '')
+        embedState.placeholder.replaceWith(embedState.node)
+    }
+
+    embedState = null
+    embed.innerHTML = ''
+}
+
+const openEmbed = (opener, fill) => {
+    const previousOpener = embedState !== null ? embedState.opener : null
+    resetEmbed()
+    embedState = fill()
+    embedState.opener = opener ?? previousOpener ?? document.activeElement
+
+    embedder.setAttribute('role', 'dialog')
+    embedder.setAttribute('aria-modal', 'true')
+    embedder.setAttribute('visibility', true)
+
+    const first = visibleFocusables(embed).find(element => !element.matches('button[bb-action="close"]'))
+        ?? visibleFocusables(embedder)[0]
+
+    if (first !== undefined)
+        first.focus()
+}
+
+const closeEmbed = () => {
+    if (embedder === null)
+        return
+
+    const opener = embedState !== null ? embedState.opener : null
+    resetEmbed()
+    embedder.setAttribute('visibility', false)
+
+    if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus()
+}
+
+const display = (identifier, opener = null) => {
+    const target = identifier ? document.querySelector(identifier) : null
+
+    if (target === null || embedder === null)
+        return
+
+    openEmbed(opener, () => {
+        if (target.hasAttribute('hidden')) {
+            const placeholder = document.createComment('bb-action display')
+            target.replaceWith(placeholder)
+            target.removeAttribute('hidden')
+            embed.appendChild(target)
+
+            return { node: target, placeholder: placeholder }
         }
 
-        switch (action) {
-            case 'web':
-                web(target)
-                break;
-            case 'display':
-                display(target)
-                break;
-            case 'close':
-                embed.innerHTML = ''
-                embedder.setAttribute('visibility', false)
-                break;
-            case 'window':
-                window.open(target)
-                break;
-            case 'modal':
-                let title = trigger.getAttribute('title') ?? ''
-                let message = trigger.getAttribute('message') ?? ''
-                modal(title, message, () => {
-                    trigger.dispatchEvent(new CustomEvent('bb:modal-confirm', {
-                        bubbles: true,
-                        detail: {
-                            trigger: trigger,
-                            action: trigger.getAttribute('data-confirm-action'),
-                            value: trigger.getAttribute('data-confirm-value')
-                        }
-                    }))
-                })
-                break;
-        }
+        const clone = target.cloneNode(true)
+        clone.removeAttribute('id')
+        clone.removeAttribute('bb-action')
+        clone.removeAttribute('tabindex')
+        clone.removeAttribute('role')
+        embed.appendChild(clone)
+
+        return { node: clone, placeholder: null }
     })
-});
+}
 
-const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-        if (mutation.target === embedder) {
-            if (mutation.type === 'attributes' && mutation.attributeName === 'visibility') {
-                document.body.style.overflow = embedder.getAttribute('visibility') === 'true' ? 'hidden' : 'auto';
-            }
-        }
-    });
-});
+const web = (target, opener = null) => {
+    if (!target || target === 'none' || embedder === null)
+        return
 
-observer.observe(embedder, {
-    attributes: true
-});
+    openEmbed(opener, () => {
+        const iframe = document.createElement('iframe')
+        iframe.setAttribute('allow', 'autoplay')
+        iframe.setAttribute('src', target)
+        embed.appendChild(iframe)
 
-// Modal content is cloned after page load, so delegated close controls inside
-// the embed need their own listener.
+        return { node: iframe, placeholder: null }
+    })
+}
+
+const runAction = (trigger) => {
+    const action = trigger.getAttribute('bb-action')
+    const target = trigger.getAttribute('target')
+
+    switch (action) {
+        case 'web':
+            web(target, trigger)
+            break
+        case 'display':
+            display(target, trigger)
+            break
+        case 'close':
+            closeEmbed()
+            break
+        case 'window':
+            if (target)
+                window.open(target)
+            break
+        case 'modal':
+            modal(trigger.getAttribute('title') ?? '', trigger.getAttribute('message') ?? '', () => {
+                trigger.dispatchEvent(new CustomEvent('bb:modal-confirm', {
+                    bubbles: true,
+                    detail: {
+                        trigger: trigger,
+                        action: trigger.getAttribute('data-confirm-action'),
+                        value: trigger.getAttribute('data-confirm-value')
+                    }
+                }))
+            }, trigger)
+            break
+        default:
+            return false
+    }
+
+    return true
+}
+
 document.addEventListener('click', event => {
-    const trigger = event.target.closest('#embed [bb-action="close"]');
+    const trigger = event.target.closest('[bb-action]')
 
-    if (trigger === null)
-        return;
+    if (trigger !== null) {
+        if (runAction(trigger))
+            event.preventDefault()
 
-    event.preventDefault();
-    embed.innerHTML = '';
-    embedder.setAttribute('visibility', false);
-});
-
-
-const web = (target) => {
-    if (target !== 'none') {
-        embed.innerHTML = '';
-        const iframe = document.createElement('iframe');
-        iframe.setAttribute('allow', 'autoplay'); // Allow autoplay
-        embed.appendChild(iframe);
-        iframe.setAttribute('src', target);
-        embedder.setAttribute('visibility', true);
-    }
-};
-
-const display = (identifier) => {
-    const target = document.querySelector(identifier);
-    const clone = target.cloneNode(true);
-
-    embed.innerHTML = '';
-    embed.appendChild(clone);
-
-    const embedChild = document.querySelector('#embed').firstElementChild;
-    if (embedChild.hasAttribute('hidden')) {
-        embedChild.removeAttribute('hidden');
+        return
     }
 
-    // The hidden original stays in the page; drop the clone's ID so it is not
-    // duplicated, and move focus into the opened content.
-    embedChild.removeAttribute('id');
-    const focusable = embedChild.querySelector('input:not([type="hidden"]), select, textarea');
-    if (focusable !== null) {
-        focusable.focus();
+    // A click on the backdrop: the embed itself or a .modal wrapper, not its content.
+    if (isEmbedOpen() && (event.target === embed || (event.target.classList.contains('modal') && event.target.parentElement === embed)))
+        closeEmbed()
+})
+
+// Elements that are not native controls get keyboard support: focusable, and
+// Enter or Space runs the action.
+const NATIVE_CONTROL = 'a[href], button, input, select, textarea, summary'
+
+const prepareTriggers = (root = document) => {
+    root.querySelectorAll('[bb-action]').forEach(element => {
+        if (element.matches(NATIVE_CONTROL))
+            return
+
+        if (!element.hasAttribute('tabindex'))
+            element.setAttribute('tabindex', '0')
+
+        if (!element.hasAttribute('role'))
+            element.setAttribute('role', 'button')
+    })
+}
+
+prepareTriggers()
+
+document.addEventListener('keydown', event => {
+    const trigger = event.target instanceof Element ? event.target.closest('[bb-action]') : null
+
+    if (trigger !== null && trigger === event.target && !trigger.matches(NATIVE_CONTROL)
+        && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault()
+        runAction(trigger)
+        return
     }
-};
+
+    if (!isEmbedOpen())
+        return
+
+    if (event.key === 'Escape') {
+        event.preventDefault()
+        closeEmbed()
+        return
+    }
+
+    // Keep Tab inside the embedder while it is open.
+    if (event.key === 'Tab') {
+        const focusables = visibleFocusables(embedder)
+
+        if (focusables.length === 0) {
+            event.preventDefault()
+            return
+        }
+
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+
+        if (!embedder.contains(document.activeElement)) {
+            event.preventDefault()
+            first.focus()
+        } else if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault()
+            last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
+        }
+    }
+})
+
+if (embedder !== null) {
+    new MutationObserver(() => {
+        document.body.style.overflow = isEmbedOpen() ? 'hidden' : 'auto'
+    }).observe(embedder, { attributes: true, attributeFilter: ['visibility'] })
+}
+
+window.BB = Object.assign(window.BB || {}, {
+    display: display,
+    web: web,
+    closeEmbed: closeEmbed
+})
 
 /**
  * Function makes an API call to the specified URL with the method.
@@ -164,48 +296,75 @@ const req = (method, url, data = null, callback = null) => {
  * @param {String} message Modal message.
  * @param {Function|null} onConfirm Optional callback invoked on confirmation.
  */
-const modal = (title, message, onConfirm = null) => {
+const modal = (title, message, onConfirm = null, opener = null) => {
     const i18n = window.BB_I18N || {};
+    const returnFocus = opener ?? document.activeElement;
     document.body.style.overflow = 'hidden';
-    let modal = document.createElement('div');
-    modal.classList.add('modal');
 
-    let modalContent = document.createElement('div');
-    modalContent.classList.add('modal-content');
+    const overlay = document.createElement('div');
+    overlay.classList.add('modal');
 
-    let modalTitle = document.createElement('h2');
-    modalTitle.textContent = title ?? '';
+    const content = document.createElement('div');
+    content.classList.add('modal-content');
+    content.setAttribute('role', 'alertdialog');
+    content.setAttribute('aria-modal', 'true');
 
-    let modalMessage = document.createElement('p');
-    modalMessage.textContent = message ?? '';
+    const heading = document.createElement('h2');
+    heading.id = 'bb-modal-title-' + Date.now();
+    heading.textContent = title ?? '';
+    content.setAttribute('aria-labelledby', heading.id);
 
-    let cancelButton = document.createElement('button');
-    cancelButton.textContent = i18n.close || 'Close';
-    cancelButton.addEventListener('click', function () {
-        document.body.style.overflow = '';
-        document.body.removeChild(modal);
-    });
+    const text = document.createElement('p');
+    text.textContent = message ?? '';
 
-    let okButton = document.createElement('button');
+    const okButton = document.createElement('button');
+    okButton.type = 'button';
     okButton.textContent = i18n.continue || 'Continue';
-    okButton.addEventListener('click', function () {
+
+    const cancelButton = document.createElement('button');
+    cancelButton.type = 'button';
+    cancelButton.textContent = i18n.close || 'Close';
+
+    const close = () => {
+        document.removeEventListener('keydown', onKey, true);
+        document.body.style.overflow = isEmbedOpen() ? 'hidden' : '';
+        overlay.remove();
+
+        if (returnFocus instanceof HTMLElement && returnFocus.isConnected)
+            returnFocus.focus();
+    };
+
+    // Escape cancels, Tab stays between the two buttons.
+    const onKey = event => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+        } else if (event.key === 'Tab') {
+            event.preventDefault();
+            (document.activeElement === okButton ? cancelButton : okButton).focus();
+        }
+    };
+
+    cancelButton.addEventListener('click', close);
+    okButton.addEventListener('click', () => {
         try {
-            if (typeof onConfirm === 'function') {
+            if (typeof onConfirm === 'function')
                 onConfirm();
-            }
         } finally {
-            document.body.style.overflow = '';
-            document.body.removeChild(modal);
+            close();
         }
     });
+    overlay.addEventListener('click', event => {
+        if (event.target === overlay)
+            close();
+    });
+    document.addEventListener('keydown', onKey, true);
 
-    modalContent.appendChild(modalTitle);
-    modalContent.appendChild(modalMessage);
-    modalContent.appendChild(okButton);
-    modalContent.appendChild(cancelButton);
-    modal.appendChild(modalContent);
-
-    document.body.appendChild(modal);
+    content.append(heading, text, okButton, cancelButton);
+    overlay.appendChild(content);
+    document.body.appendChild(overlay);
+    okButton.focus();
 }
 //Theme switcher
 const themeSwitcher = {
@@ -318,19 +477,3 @@ themeSwitcher.init();
     }, true);
 })();
 
-const closeEmbed = () => {
-    embed.innerHTML = '';
-    embedder.setAttribute('visibility', false);
-};
-
-// Close the embedder with Escape, or with a click on a modal's backdrop
-// (the .modal wrapper itself, not its content).
-document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && embedder.getAttribute('visibility') === 'true')
-        closeEmbed();
-});
-
-embed.addEventListener('click', event => {
-    if (event.target.classList.contains('modal') && event.target.parentElement === embed)
-        closeEmbed();
-});
