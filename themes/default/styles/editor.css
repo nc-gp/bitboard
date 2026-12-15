@@ -7,25 +7,47 @@
 
 .bb-editor-toolbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
-    padding: 6px;
+    gap: 6px;
+    padding: 5px;
     border: 1px solid var(--opposite-x2);
-    border-radius: var(--border-radius);
+    border-radius: 10px;
     background: var(--opposite);
+}
+
+.bb-editor-tools {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.bb-editor-tools::-webkit-scrollbar {
+    display: none;
+}
+
+.bb-editor-separator {
+    flex-shrink: 0;
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background: var(--opposite-x2);
 }
 
 .bb-editor-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     width: 32px;
     height: 32px;
     margin: 0;
     padding: 0 !important;
     border: 0;
-    border-radius: var(--border-radius);
+    border-radius: 8px;
     background: transparent;
     color: var(--muted-text);
     font-size: 0.8rem;
@@ -39,6 +61,20 @@
     color: var(--link-color);
 }
 
+.bb-editor-preview-toggle {
+    position: relative;
+    margin-left: 7px;
+}
+
+.bb-editor-preview-toggle::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    width: 1px;
+    height: 18px;
+    background: var(--opposite-x2);
+}
+
 .bb-editor-button.is-active {
     background: var(--primary-focus);
     color: var(--link-color);
@@ -48,11 +84,8 @@
     font-size: 1.05rem;
 }
 
-.bb-editor-spacer {
-    flex: 1 1 auto;
-}
-
 .bb-editor-status {
+    flex-shrink: 0;
     color: var(--muted-text);
     font-size: 0.75rem;
     white-space: nowrap;
@@ -177,13 +210,10 @@
 }
 
 @media (max-width: 620px) {
-    .bb-editor-toolbar {
-        gap: 3px;
-    }
-
-    .bb-editor-button {
-        width: 30px;
-        height: 30px;
+    .bb-editor-tools {
+        padding-right: 16px;
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
     }
 
     .bb-editor-status {
