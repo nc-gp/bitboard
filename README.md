@@ -321,9 +321,9 @@ JavaScript reads a generated `window.BB_I18N` object emitted with the footer scr
 
 The full backlog lives in [TODO.md](TODO.md). Next up:
 
-- Discord login and remaining first-party mods.
-- Remaining translation coverage, RTL support, and an expanded test suite.
-- Security review and release hardening.
+- RTL layout support.
+- Web push and email notification channels.
+- Pagination/query-count tests, an expanded test suite, security review, and release hardening.
 
 ## Contributing
 
@@ -337,8 +337,8 @@ The full backlog lives in [TODO.md](TODO.md). Next up:
 
 ## Security
 
-BitBoard is **not production-ready**. Do not expose it to untrusted users until the P0 items in
-[TODO.md](TODO.md) are resolved.
+BitBoard is **not production-ready**. Do not expose it to untrusted users until the release gate
+in [TODO.md](TODO.md) is complete.
 
 Report security issues privately through
 [GitHub Security Advisories](https://github.com/nc-gp/bitboard/security/advisories/new)

@@ -714,24 +714,24 @@ configuration, and size/file-count limits.
 
 ## Security checklist
 
-- [ ] `app/mods/` remains blocked by the existing `/app` web-server rule.
-- [ ] Slug and path validation on every filesystem operation.
-- [ ] ZIP extraction rejects traversal, symlinks, and server configuration files.
-- [ ] Upload size and file-count limits.
-- [ ] Manifest, API version, and requirement checks before enabling.
-- [ ] Disabled mods are never required or booted.
-- [ ] Disabled mods expose no routes, theme variables, or assets.
-- [ ] Mod routes live under the reserved `/mod/<slug>/` prefix.
-- [ ] Mod admin pages live under the reserved `ext/<slug>/` admin namespace.
-- [ ] Admin nav entries respect their declared permission.
-- [ ] Mod install, upgrade, enable, disable, delete, and settings actions are audited.
-- [ ] Asset serving uses an extension allowlist, canonical paths, and no directory listing.
-- [ ] Settings keys and field values are validated before writing.
-- [ ] Migration versions are recorded only after a successful callback.
-- [ ] Listener exceptions are logged without breaking the request.
-- [ ] Mod errors are visible to administrators.
-- [ ] Only administrators with the `MANAGING_MODS` permission can manage mods.
-- [ ] The admin UI states plainly that mods execute trusted PHP.
+- [x] `app/mods/` remains blocked by the existing `/app` web-server rule.
+- [x] Slug and path validation on every filesystem operation.
+- [x] ZIP extraction rejects traversal, symlinks, and server configuration files.
+- [x] Upload size and file-count limits.
+- [x] Manifest, API version, and requirement checks before enabling.
+- [x] Disabled mods are never required or booted.
+- [x] Disabled mods expose no routes, theme variables, or assets.
+- [x] Mod routes live under the reserved `/mod/<slug>/` prefix.
+- [x] Mod admin pages live under the reserved `ext/<slug>/` admin namespace.
+- [x] Admin nav entries respect their declared permission.
+- [x] Mod install, upgrade, enable, disable, delete, and settings actions are audited.
+- [x] Asset serving uses an extension allowlist, canonical paths, and no directory listing.
+- [x] Settings keys and field values are validated before writing.
+- [x] Migration versions are recorded only after a successful callback.
+- [x] Listener exceptions are logged without breaking the request.
+- [x] Mod errors are visible to administrators.
+- [x] Only administrators with the `MANAGING_MODS` permission can manage mods.
+- [x] The admin UI states plainly that mods execute trusted PHP.
 
 ## Testing plan
 
