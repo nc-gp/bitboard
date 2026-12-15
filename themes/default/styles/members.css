@@ -69,8 +69,15 @@
 }
 
 @media (max-width: 620px) {
+    #mem-container,
+    #members_toolbar {
+        padding: 0;
+    }
+
     .member {
-        width: calc(100% - 40px);
+        width: 100%;
+        max-width: none;
+        margin: 10px 0;
     }
 }
 
