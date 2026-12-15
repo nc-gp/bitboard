@@ -368,25 +368,31 @@ function Health(array $config): int
         else
             $report('FAIL', 'Core tables', 'missing: ' . implode(', ', $missing));
 
-        $settings = $db->query("SHOW COLUMNS FROM bit_settings LIKE 'forum_locale'");
-        $localeColumn = $settings !== false && $settings->num_rows > 0;
-        if ($settings !== false)
-            $settings->free();
+        $missingColumns = [];
+        $columnGroups = [
+            'bit_settings' => ['forum_locale', 'forum_timezone'],
+            'bit_accounts' => ['locale', 'timezone', 'notify_replies', 'notify_mentions', 'notify_reactions'],
+        ];
 
-        $settings = $db->query("SHOW COLUMNS FROM bit_settings LIKE 'forum_timezone'");
-        $timezoneColumn = $settings !== false && $settings->num_rows > 0;
-        if ($settings !== false)
-            $settings->free();
+        foreach ($columnGroups as $table => $columns)
+        {
+            foreach ($columns as $column)
+            {
+                $result = $db->query("SHOW COLUMNS FROM `" . $table . "` LIKE '" . $column . "'");
+                $exists = $result !== false && $result->num_rows > 0;
 
-        $accounts = $db->query("SHOW COLUMNS FROM bit_accounts LIKE 'locale'");
-        $accountLocaleColumn = $accounts !== false && $accounts->num_rows > 0;
-        if ($accounts !== false)
-            $accounts->free();
+                if ($result !== false)
+                    $result->free();
 
-        if ($localeColumn && $timezoneColumn && $accountLocaleColumn)
-            $report('OK', 'Locale and timezone columns');
+                if (!$exists)
+                    $missingColumns[] = $table . '.' . $column;
+            }
+        }
+
+        if (empty($missingColumns))
+            $report('OK', 'Locale, timezone, and notification columns');
         else
-            $report('FAIL', 'Locale and timezone columns', 'run the installer schema updates');
+            $report('FAIL', 'Locale, timezone, and notification columns', 'missing: ' . implode(', ', $missingColumns) . ' (reload the site to apply pending migrations)');
 
         $db->close();
     }
