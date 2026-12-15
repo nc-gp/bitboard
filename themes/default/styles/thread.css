@@ -789,6 +789,11 @@
         font-size: 0.8rem;
     }
 
+    #thread-author > div > div,
+    .post-author > div > div {
+        justify-content: flex-start;
+    }
+
     .post-userstats,
     #thread-author #thread-userstats {
         display: none;
@@ -813,6 +818,7 @@
     .post-footer {
         grid-column: 1;
         justify-content: flex-start;
+        margin-top: 14px;
         padding-bottom: 0;
     }
 
