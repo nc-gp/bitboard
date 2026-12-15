@@ -376,7 +376,9 @@ Items marked **good first issue** are small and self-contained.
   dedicated `MANAGING_MODS` permission.
 - [x] Add dependency-free mod API checks in `tests/mods_api.php`.
 - [x] Build the live AJAX chat index mod for registered members.
-- [ ] Add the external login-provider API and a Discord provider mod.
+- [x] Add the external login-provider API (`login.providers`, `bit_login_links`, account linking
+  rules) shared OAuth2 flow
+  (`OAuthLogin`), and Discord, Google, and GitHub provider mods (OAuth2 with PKCE).
 - [ ] Web push/email notification channel.
 
 ### Themes and UX

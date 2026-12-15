@@ -23,6 +23,12 @@
 !/app/mods/.gitkeep
 !/app/mods/chat/
 !/app/mods/chat/**
+!/app/mods/discord/
+!/app/mods/discord/**
+!/app/mods/google/
+!/app/mods/google/**
+!/app/mods/github/
+!/app/mods/github/**
 
 # Custom themes are installed locally; only the bundled default theme ships with BitBoard.
 /themes/*

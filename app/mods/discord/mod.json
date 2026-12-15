@@ -1,0 +1,43 @@
+{
+    "name": "Discord Login",
+    "slug": "discord",
+    "description": "Sign in, sign up, and connect accounts with Discord (OAuth2 with PKCE).",
+    "version": "1.0.0",
+    "author": "BitBoard",
+    "contact": "https://github.com/nc-gp/bitboard",
+    "api": 1,
+    "requires": {
+        "core": "1.0.0",
+        "php": "8.0"
+    },
+    "settings": [
+        {
+            "key": "client_id",
+            "label": "Client ID",
+            "type": "text",
+            "default": "",
+            "hint": "OAuth2 Client ID from the Discord Developer Portal."
+        },
+        {
+            "key": "client_secret",
+            "label": "Client secret",
+            "type": "password",
+            "default": "",
+            "hint": "OAuth2 Client Secret. Leave blank to keep the saved secret."
+        },
+        {
+            "key": "redirect_uri",
+            "label": "Redirect URL",
+            "type": "url",
+            "default": "",
+            "hint": "Optional. Defaults to <forum>/mod/discord/callback; add the same URL under OAuth2 → Redirects in Discord."
+        },
+        {
+            "key": "allow_signup",
+            "label": "Allow sign-up with Discord",
+            "type": "checkbox",
+            "default": true,
+            "hint": "Create a new account when an unknown Discord account with a verified email signs in. Forum registration must be open."
+        }
+    ]
+}
