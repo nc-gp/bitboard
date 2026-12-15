@@ -533,58 +533,6 @@ header nav a {
     }
 }
 
-@media (max-width: 760px) {
-    header #bg {
-        min-height: 170px;
-    }    header nav {
-        height: auto;
-        min-height: 62px;
-        flex-wrap: wrap;
-        gap: 4px;
-        padding: 6px 8px;
-    }
-
-    header nav button {
-        max-width: none;
-    }
-
-    nav button {
-        padding: 8px !important;
-    }
-
-    nav i {
-        font-size: 1.4rem;
-    }
-
-    .nav-links {
-        flex-wrap: wrap;
-        gap: 4px;
-    }
-
-    .nav-links a {
-        margin: 0;
-    }
-
-    #user-managment {
-        gap: 2px;
-    }
-
-    #user-managment .username {
-        display: none;
-    }
-
-    #user-managment img {
-        width: 38px;
-        height: 38px;
-    }
-
-    .notification-bell {
-        width: 38px;
-        height: 38px;
-        margin: 0;
-    }
-}
-
 .theme-preview-notice {
     display: flex;
     flex-wrap: wrap;
@@ -613,30 +561,93 @@ header nav a {
 .theme-preview-notice a:hover {
     color: var(--primary);
 }
-@media (max-width: 400px) {
-    header nav {
-        flex-wrap: nowrap;
-        padding: 6px;
+
+/* Phone app bar: the banner scrolls away, the bar stays pinned on top. */
+@media (max-width: 760px) {
+    header {
+        position: sticky;
+        top: -96px;
+        z-index: 100;
     }
 
-    .nav-links {
-        flex-wrap: nowrap;
+    header #bg {
+        min-height: 96px;
+    }
+
+    #i > img {
+        width: min(62%, 240px);
+        height: auto;
+    }
+
+    header nav {
+        height: 56px;
+        padding: 0 6px;
+        background: linear-gradient(var(--opposite), var(--opposite)), var(--background-color, #11191f);
+        border-bottom: 1px solid var(--opposite-x2);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .nav-links,
+    #user-managment,
+    .login_register {
+        gap: 2px;
     }
 
     .nav-icon-link,
-    .nav-drop > button {
-        width: 42px;
-        height: 42px;
-    }
-
-    nav i {
-        font-size: 1.2rem;
-    }
-
-    #user-managment img,
+    .nav-drop > button,
     .notification-bell {
         flex-shrink: 0;
-        width: 34px;
-        height: 34px;
+        width: 40px;
+        height: 40px;
+        margin: 0;
+        padding: 0 !important;
+    }
+
+    nav i,
+    .notification-bell i {
+        font-size: 1.25rem;
+    }
+
+    #user-managment .username {
+        display: none;
+    }
+
+    #user-managment > div:has(> #avatar) {
+        display: flex;
+        padding: 0 4px;
+    }
+
+    #user-managment img {
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+    }
+
+    .notification-panel {
+        position: fixed;
+        top: 64px;
+        right: 8px;
+        left: 8px;
+        width: auto;
+        max-width: none;
+        max-height: calc(100vh - 80px);
+    }
+
+    .notification-panel::before {
+        display: none;
+    }
+}
+
+@media (max-width: 360px) {
+    header nav {
+        padding: 0 2px;
+    }
+
+    .nav-icon-link,
+    .nav-drop > button,
+    .notification-bell,
+    #user-managment img {
+        width: 36px;
+        height: 36px;
     }
 }
