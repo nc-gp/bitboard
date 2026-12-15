@@ -9,35 +9,60 @@
 #members_toolbar {
     max-width: 1200px;
     margin: 20px auto 0;
-    padding: 0 20px;
+    padding: 0 40px;
 }
 
 #members_toolbar form {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
+    margin: 0;
+    padding: 12px !important;
+    border: 1px solid var(--opposite-x2);
+    border-radius: 10px;
+    background: var(--opposite);
+}
+
+#members_toolbar input,
+#members_toolbar select,
+#members_toolbar button {
+    height: 46px;
+    margin: 0;
 }
 
 #members_toolbar input {
-    flex: 1;
-    min-width: 220px;
-    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 #members_toolbar select {
-    width: auto;
-    margin: 0;
+    flex: 0 0 210px;
+    width: 210px;
+    padding-top: 0;
+    padding-bottom: 0;
 }
 
 #members_toolbar button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 7px;
     width: auto;
-    margin: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    white-space: nowrap;
+}
+
+#members_toolbar button i {
+    font-size: 18px;
+    line-height: 1;
 }
 
 .members-reset {
+    flex-shrink: 0;
+    padding: 0 4px;
     color: var(--link-color);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     text-decoration: none;
 }
 
@@ -72,6 +97,30 @@
     #mem-container,
     #members_toolbar {
         padding: 0;
+    }
+
+    #members_toolbar form {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    #members_toolbar input {
+        flex-basis: calc(100% - 54px);
+    }
+
+    #members_toolbar button {
+        justify-content: center;
+        width: 46px;
+        padding: 0 !important;
+    }
+
+    #members_toolbar button span {
+        display: none;
+    }
+
+    #members_toolbar select {
+        flex: 1 1 auto;
+        width: auto;
     }
 
     .member {
