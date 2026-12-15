@@ -1,19 +1,19 @@
-<dialog id="mod-settings-{slug}" class="admin-mod-dialog" aria-labelledby="mod-settings-{slug}-title">
-    <form class="admin-mod-settings" method="post" action="{url}">
+<div id="mod-settings-{slug}" class="modal admin-mod-modal" hidden>
+    <form class="admin-mod-settings" method="post" action="{url}" role="dialog" aria-modal="true" aria-label="{t:admin.mods.settings}: {name}">
         <input type="hidden" name="csrf_token" value="{csrf_token}">
 
-        <div class="admin-mod-dialog-header">
-            <h3 id="mod-settings-{slug}-title">{t:admin.mods.settings}: {name}</h3>
-            <button type="button" class="admin-mod-dialog-close" data-dialog-close aria-label="{t:common.close}"><i class="ti ti-x" aria-hidden="true"></i></button>
+        <div class="admin-mod-modal-header">
+            <h3>{t:admin.mods.settings}: {name}</h3>
+            <button type="button" class="admin-mod-modal-close" bb-action="close" aria-label="{t:common.close}"><i class="ti ti-x" aria-hidden="true"></i></button>
         </div>
 
-        <div class="admin-mod-dialog-body">
+        <div class="admin-mod-modal-body">
             {fields}
         </div>
 
-        <div class="admin-mod-dialog-actions">
+        <div class="admin-mod-modal-actions">
             <button type="submit">{t:admin.mods.save_settings}</button>
-            <button type="button" data-dialog-close>{t:common.cancel}</button>
+            <button type="button" bb-action="close">{t:common.cancel}</button>
         </div>
     </form>
-</dialog>
+</div>

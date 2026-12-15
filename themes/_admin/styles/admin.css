@@ -1022,71 +1022,59 @@ a.admin-stat:hover {
     font-size: 1.1rem;
 }
 
-/* main.css styles every <dialog> as a full-screen overlay; undo that here. */
-.admin-mod-dialog {
-    display: block;
-    inset: 0;
-    margin: auto;
-    min-width: 0;
-    min-height: 0;
-    height: fit-content;
-    width: min(640px, calc(100vw - 32px));
-    max-height: calc(100vh - 48px);
-    padding: 0;
-    border: none;
-    border-radius: var(--border-radius);
-    background: var(--background-color);
-    color: inherit;
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35), 0 0 0 var(--outline-width) var(--primary-focus);
+.admin-mod-modal {
+    padding: 16px;
 }
 
-.admin-mod-dialog:not([open]) {
+/* The modal has its own close buttons, so hide the embedder's controller. */
+embedder:has(.admin-mod-modal) #controller {
     display: none;
 }
 
-.admin-mod-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(2px);
-}
-
-.admin-mod-settings {
+.admin-mod-modal .admin-mod-settings {
     display: flex;
     flex-direction: column;
-    width: 100%;
-    max-height: calc(100vh - 48px);
     margin: 0;
-    padding: 0 !important;
+    padding: 0;
+    width: min(640px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    border-radius: var(--border-radius);
+    background: var(--background-color);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35), 0 0 0 var(--outline-width) var(--primary-focus);
 }
 
-.admin-mod-dialog-header,
-.admin-mod-dialog-actions {
+.admin-mod-modal-header,
+.admin-mod-modal-actions {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 14px 18px;
 }
 
-.admin-mod-dialog-header {
+.admin-mod-modal-header {
     justify-content: space-between;
     border-bottom: 1px solid var(--opposite-x2);
 }
 
-.admin-mod-dialog-header h3 {
+.admin-mod-modal-header h3 {
     margin: 0;
     font-size: 1rem;
 }
 
-.admin-mod-dialog button {
+.admin-mod-modal button {
     width: auto;
     margin: 0;
 }
 
-.admin-mod-dialog-close {
+.admin-mod-modal-close {
     padding: 4px 8px;
     line-height: 1;
 }
 
-.admin-mod-dialog-body {
+.admin-mod-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-wrap: wrap;
     gap: 12px 16px;
@@ -1094,7 +1082,7 @@ a.admin-stat:hover {
     overflow-y: auto;
 }
 
-.admin-mod-dialog-actions {
+.admin-mod-modal-actions {
     justify-content: flex-end;
     border-top: 1px solid var(--opposite-x2);
 }
