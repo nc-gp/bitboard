@@ -709,3 +709,22 @@ textarea:focus-visible {
         margin: 20px 16px;
     }
 }
+
+/* File pickers match the theme's secondary buttons */
+input[type="file"]::file-selector-button {
+    margin-inline-end: 12px;
+    padding: 6px 14px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: 999px;
+    background: var(--opposite-x2);
+    color: var(--h2-color);
+    font-weight: 600;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+
+input[type="file"]:hover::file-selector-button {
+    border-color: var(--primary);
+    background: var(--primary-focus);
+}

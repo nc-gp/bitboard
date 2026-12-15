@@ -1,5 +1,7 @@
 #post-form,
 #post-denied {
+    max-width: 860px;
+    margin: 0 auto;
     padding: 30px;
     border-radius: 10px;
     background: var(--opposite);
