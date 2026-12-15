@@ -506,3 +506,28 @@ themeSwitcher.init();
     }, true);
 })();
 
+
+// Floating back-to-top button with scroll progress
+(() => {
+    const button = document.querySelector(".back-to-top");
+    if (!button) return;
+    let queued = false;
+    const update = () => {
+        queued = false;
+        const max = document.documentElement.scrollHeight - innerHeight;
+        const y = scrollY;
+        button.classList.toggle("is-visible", y > innerHeight * 0.6);
+        button.style.setProperty("--progress", max > 0 ? Math.min(y / max, 1).toFixed(3) : 0);
+    };
+    addEventListener("scroll", () => {
+        if (!queued) { queued = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    addEventListener("resize", update);
+    button.addEventListener("click", (event) => {
+        event.preventDefault();
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        button.blur();
+    });
+    update();
+})();
