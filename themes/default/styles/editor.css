@@ -103,7 +103,9 @@
 }
 
 .bb-editor-button i {
-    font-size: 1.05rem;
+    display: block;
+    font-size: 18px;
+    line-height: 1;
 }
 
 .bb-editor-status {
