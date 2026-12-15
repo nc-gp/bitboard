@@ -11,10 +11,13 @@
 					<div class="search-main">
 						<input type="search" name="q" value="{query}" maxlength="128"
 							placeholder="{t:search.placeholder}" aria-label="{t:search.label}">
-						<button type="submit"><i class="ti ti-search"></i> {t:search.button}</button>
+						<button type="submit" aria-label="{t:search.button}"><i class="ti ti-search" aria-hidden="true"></i><span>{t:search.button}</span></button>
+						<button type="button" class="search-filters-toggle" aria-expanded="false" aria-controls="search_filters">
+							<i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>{t:search.filters}</span><span class="search-filters-count" hidden></span>
+						</button>
 					</div>
 
-					<div class="search-filters">
+					<div class="search-filters" id="search_filters">
 						<label class="search-field">
 							<span>{t:search.forum}</span>
 							<select name="forum">{forum_options}</select>

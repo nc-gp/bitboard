@@ -531,3 +531,21 @@ themeSwitcher.init();
     });
     update();
 })();
+
+// Search page: collapsible filters on narrow screens
+(() => {
+    const form = document.getElementById("search_form");
+    const toggle = form && form.querySelector(".search-filters-toggle");
+    if (!toggle) return;
+    const count = toggle.querySelector(".search-filters-count");
+    const fields = [...form.querySelectorAll(".search-filters select, .search-filters input")];
+    const active = fields.filter((field) => field.name !== "sort" && field.value !== (field.tagName === "SELECT" ? field.options[0]?.value : "")).length;
+    if (active) {
+        count.textContent = active;
+        count.hidden = false;
+    }
+    toggle.addEventListener("click", () => {
+        const open = form.classList.toggle("filters-open");
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+})();

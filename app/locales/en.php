@@ -493,6 +493,7 @@ return [
         'date' => 'Date',
         'sort' => 'Sort',
         'reset' => 'Reset',
+        'filters' => 'Filters',
         'all_forums' => 'All forums',
         'any_prefix' => 'Any prefix',
         'no_prefix' => 'No prefix',

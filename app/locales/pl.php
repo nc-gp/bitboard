@@ -493,6 +493,7 @@ return [
         'date' => 'Data',
         'sort' => 'Sortowanie',
         'reset' => 'Resetuj',
+        'filters' => 'Filtry',
         'all_forums' => 'Wszystkie fora',
         'any_prefix' => 'Dowolny prefiks',
         'no_prefix' => 'Bez prefiksu',
