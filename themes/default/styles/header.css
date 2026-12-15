@@ -661,10 +661,45 @@ header nav a {
     display: none !important;
 }
 
-header nav .nav-drop:last-child > ul {
+header nav .nav-drop > ul {
+    top: calc(100% + 8px);
     right: 0;
     left: auto;
+    min-width: 190px;
     margin: 0;
+    padding: 6px;
+    gap: 2px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: 12px;
+    background: var(--dropdown-background-color);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+header nav .nav-drop > ul::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 8px;
+}
+
+header nav .nav-drop > ul li {
+    margin: 0;
+    padding: 0;
+}
+
+header nav .nav-drop > ul li a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+}
+
+header nav .nav-drop > ul li a i {
+    font-size: 1.1rem;
 }
 
 .nav-drop a[data-theme-switcher].is-active {
