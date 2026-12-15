@@ -608,3 +608,30 @@ header nav a {
 .theme-preview-notice a:hover {
     color: var(--primary);
 }
+@media (max-width: 400px) {
+    header nav {
+        flex-wrap: nowrap;
+        padding: 6px;
+    }
+
+    .nav-links {
+        flex-wrap: nowrap;
+    }
+
+    .nav-icon-link,
+    .nav-drop > button {
+        width: 42px;
+        height: 42px;
+    }
+
+    nav i {
+        font-size: 1.2rem;
+    }
+
+    #user-managment img,
+    .notification-bell {
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+    }
+}
