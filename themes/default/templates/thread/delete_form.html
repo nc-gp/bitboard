@@ -1,0 +1,9 @@
+<form class="content-delete-form" action="{server_url}edit" method="post" data-inline-delete="{type}" data-confirm="{confirm}">
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+    <input type="hidden" name="type" value="{type}">
+    <input type="hidden" name="id" value="{id}">
+    <input type="hidden" name="action" value="delete">
+    <button type="submit" class="content-edit-link content-delete-link">
+        <i class="ti ti-trash" aria-hidden="true"></i> <span>{label}</span>
+    </button>
+</form>

@@ -13,6 +13,7 @@ use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\RelativeTime;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
@@ -80,7 +81,16 @@ class EditPage extends PageBase implements PageInterface
             throw new PageNotFoundException();
 
         if (!SessionManager::IsLogged())
+        {
+            if (Request::IsAjax())
+                Response::Json([
+                    'ok' => false,
+                    'message' => Translator::Get('auth.session_expired'),
+                    'redirect' => $this->serverPath . 'login',
+                ], 401);
+
             UrlManager::Redirect($this->serverPath . 'login');
+        }
 
         if ($this->type === 'thread')
             $this->LoadThread();
@@ -88,7 +98,12 @@ class EditPage extends PageBase implements PageInterface
             $this->LoadPost();
 
         if ($this->denied)
+        {
+            if (Request::IsAjax())
+                Response::Json(['ok' => false, 'message' => $this->deniedMessage], 403);
+
             return;
+        }
 
         $this->forumDesc = $this->heading;
         $this->ogTitle = $this->heading . ' - ' . $this->forumName;
@@ -181,8 +196,13 @@ class EditPage extends PageBase implements PageInterface
 
     private function HandleSubmission(): void
     {
+        $isAjax = Request::IsAjax();
+
         if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
+            if ($isAjax)
+                Response::Json(['ok' => false, 'message' => Translator::Get('edit.invalid_request')], 403);
+
             $this->error = Translator::Get('edit.invalid_request');
             return;
         }
@@ -193,6 +213,9 @@ class EditPage extends PageBase implements PageInterface
         {
             if (!$this->canDelete)
             {
+                if ($isAjax)
+                    Response::Json(['ok' => false, 'message' => Translator::Get('edit.no_delete_permission')], 403);
+
                 $this->Deny(Translator::Get('edit.no_delete_permission'));
                 return;
             }
@@ -218,6 +241,15 @@ class EditPage extends PageBase implements PageInterface
                         ? $this->serverPath . 'subforum/' . (int) $this->content['subforum_id'] . '/page/1'
                         : $this->serverPath . 'forum/' . (int) $this->content['forum_id'] . '/page/1';
 
+                    if ($isAjax)
+                        Response::Json([
+                            'ok' => true,
+                            'type' => 'thread',
+                            'id' => $this->id,
+                            'message' => Translator::Get('edit.delete_thread_success'),
+                            'redirect' => $redirect,
+                        ]);
+
                     UrlManager::Redirect($redirect);
                 }
 
@@ -234,15 +266,30 @@ class EditPage extends PageBase implements PageInterface
                     );
                 }
 
-                UrlManager::Redirect(UrlManager::ThreadUrl(
+                $redirect = UrlManager::ThreadUrl(
                     $this->threadID,
                     Slug::FromTitle($this->content['thread_title']),
                     1
-                ));
+                );
+
+                if ($isAjax)
+                    Response::Json([
+                        'ok' => true,
+                        'type' => 'post',
+                        'id' => $this->id,
+                        'message' => Translator::Get('edit.delete_post_success'),
+                        'redirect' => $redirect,
+                    ]);
+
+                UrlManager::Redirect($redirect);
             }
             catch (Exception $e)
             {
                 error_log('BitBoard content delete failed: ' . $e->getMessage());
+
+                if ($isAjax)
+                    Response::Json(['ok' => false, 'message' => Translator::Get('edit.delete_failed')], 500);
+
                 $this->error = Translator::Get('edit.delete_failed');
             }
 

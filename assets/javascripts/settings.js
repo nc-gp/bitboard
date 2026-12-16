@@ -70,7 +70,7 @@
             setStatus(status, t('saving', 'Saving…'));
 
             try {
-                const data = await window.BB.ajax(form.action, {
+                const data = await window.BB.ajax(form.getAttribute('action') || window.location.href, {
                     method: 'POST',
                     body: new FormData(form),
                     responseType: 'json',
@@ -137,7 +137,7 @@
             const button = deleteForm.querySelector('button[type="submit"]');
 
             try {
-                const data = await window.BB.ajax(deleteForm.action, {
+                const data = await window.BB.ajax(deleteForm.getAttribute('action') || window.location.href, {
                     method: 'POST',
                     body: new FormData(deleteForm),
                     responseType: 'json',

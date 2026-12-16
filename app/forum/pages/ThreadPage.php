@@ -203,15 +203,18 @@ class ThreadPage extends PageBase implements PageInterface
         $canEditThread = ContentController::CanEditThread((int) $thread['user_id']);
         $canDeleteThread = ContentController::CanDeleteThread((int) $thread['user_id']);
 
-        if ($canEditThread || $canDeleteThread)
+        if ($canEditThread)
         {
             $editTemplate = new Template('thread', 'edit_link');
             $editTemplate->AddEscapedEntry('{edit_url}', $this->serverPath . 'edit?type=thread&id=' . $this->threadID);
-            $editTemplate->AddEscapedEntry('{label}', $canEditThread ? Translator::Get('thread.edit') : Translator::Get('thread.delete'));
-            $editTemplate->AddEscapedEntry('{icon}', $canEditThread ? 'ti-pencil' : 'ti-trash');
+            $editTemplate->AddEscapedEntry('{label}', Translator::Get('thread.edit'));
+            $editTemplate->AddEscapedEntry('{icon}', 'ti-pencil');
             $editTemplate->Replace();
-            $threadEdit = $editTemplate->template;
+            $threadEdit .= $editTemplate->template;
         }
+
+        if ($canDeleteThread)
+            $threadEdit .= $this->BuildDeleteAction('thread', $this->threadID, Translator::Get('edit.delete_thread_confirm'));
         $threadContentTemplate->AddEntry('{thread_edit}', $threadEdit);
 
         $threadSubscribe = '';
@@ -370,15 +373,18 @@ class ThreadPage extends PageBase implements PageInterface
             $canEditPost = ContentController::CanEditPost((int) $post['user_id']);
             $canDeletePost = ContentController::CanDeletePost((int) $post['user_id']);
 
-            if ($canEditPost || $canDeletePost)
+            if ($canEditPost)
             {
                 $editTemplate = new Template('thread', 'edit_link');
                 $editTemplate->AddEscapedEntry('{edit_url}', $this->serverPath . 'edit?type=post&id=' . $post['id']);
-                $editTemplate->AddEscapedEntry('{label}', $canEditPost ? Translator::Get('thread.edit') : Translator::Get('thread.delete'));
-                $editTemplate->AddEscapedEntry('{icon}', $canEditPost ? 'ti-pencil' : 'ti-trash');
+                $editTemplate->AddEscapedEntry('{label}', Translator::Get('thread.edit'));
+                $editTemplate->AddEscapedEntry('{icon}', 'ti-pencil');
                 $editTemplate->Replace();
-                $postEdit = $editTemplate->template;
+                $postEdit .= $editTemplate->template;
             }
+
+            if ($canDeletePost)
+                $postEdit .= $this->BuildDeleteAction('post', (int) $post['id'], Translator::Get('edit.delete_post_confirm'));
             $postTemplate->AddEntry('{post_edit}', $postEdit);
 
             $reactionWidget = new ReactionWidget(
@@ -479,6 +485,19 @@ class ThreadPage extends PageBase implements PageInterface
         $template->AddEscapedEntry('{icon}', $icon);
         $template->AddEscapedEntry('{thread_id}', $this->threadID);
         $template->AddEscapedEntry('{page}', $this->threadPage);
+        $template->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+        $template->Replace();
+
+        return $template->template;
+    }
+
+    private function BuildDeleteAction(string $type, int $id, string $confirm): string
+    {
+        $template = new Template('thread', 'delete_form');
+        $template->AddEscapedEntry('{type}', $type);
+        $template->AddEscapedEntry('{id}', $id);
+        $template->AddEscapedEntry('{confirm}', $confirm);
+        $template->AddEscapedEntry('{label}', Translator::Get('thread.delete'));
         $template->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
         $template->Replace();
 

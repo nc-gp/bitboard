@@ -831,3 +831,40 @@
         left: 0;
     }
 }
+
+/* Inline moderation */
+.thread-moderation-statuses {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.thread-moderation-statuses:empty {
+    display: none;
+}
+
+.content-delete-form {
+    display: inline-flex;
+    margin: 0;
+    padding: 0 !important;
+}
+
+.content-delete-form .content-delete-link {
+    width: auto;
+    margin: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 0.8rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.content-delete-form .content-delete-link:hover {
+    border-color: var(--danger-text);
+    color: var(--danger-text);
+}
+
+.content-delete-form .content-delete-link i {
+    font-size: 0.95rem;
+}

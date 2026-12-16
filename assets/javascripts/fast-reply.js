@@ -40,7 +40,7 @@
             const body = new FormData(form);
             body.set('ajax', '1');
 
-            const data = await BB.ajax(form.action, {
+            const data = await BB.ajax(form.getAttribute('action') || window.location.href, {
                 method: 'POST',
                 body: body,
                 responseType: 'json'

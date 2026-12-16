@@ -296,10 +296,11 @@ const req = (method, url, data = null, callback = null) => {
  * @param {String} message Modal message.
  * @param {Function|null} onConfirm Optional callback invoked on confirmation.
  */
-const modal = (title, message, onConfirm = null, opener = null) => {
+const modal = (title, message, onConfirm = null, opener = null, onCancel = null) => {
     const i18n = window.BB_I18N || {};
     const returnFocus = opener ?? document.activeElement;
     document.body.style.overflow = 'hidden';
+    let confirmed = false;
 
     const overlay = document.createElement('div');
     overlay.classList.add('modal');
@@ -330,6 +331,9 @@ const modal = (title, message, onConfirm = null, opener = null) => {
         document.body.style.overflow = isEmbedOpen() ? 'hidden' : '';
         overlay.remove();
 
+        if (!confirmed && typeof onCancel === 'function')
+            onCancel();
+
         if (returnFocus instanceof HTMLElement && returnFocus.isConnected)
             returnFocus.focus();
     };
@@ -348,6 +352,8 @@ const modal = (title, message, onConfirm = null, opener = null) => {
 
     cancelButton.addEventListener('click', close);
     okButton.addEventListener('click', () => {
+        confirmed = true;
+
         try {
             if (typeof onConfirm === 'function')
                 onConfirm();

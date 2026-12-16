@@ -14,6 +14,7 @@ use App\Classes\Permissions;
 use App\Classes\Mods\ModManager;
 use App\Classes\RelativeTime;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\Router;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
@@ -92,11 +93,35 @@ class ReportsPage extends PageBase implements PageInterface
         $this->canonicalUrl = $this->serverPath . 'reports/page/' . $this->page . ($this->status !== 'open' ? '?status=' . $this->status : '');
     }
 
+    private function SubmissionError(string $message, int $status = 422): void
+    {
+        if (Request::IsAjax())
+            Response::Json(['ok' => false, 'message' => $message], $status);
+
+        $this->error = $message;
+    }
+
+    private function SummaryFor(string $status, int $total): string
+    {
+        if ($status === 'all')
+            return $total === 1
+                ? Translator::Get('reports.summary_all_one')
+                : Translator::Get('reports.summary_all_other', ['count' => $total]);
+
+        $statusLabel = Translator::Get(self::STATUS_LABELS[$status]);
+
+        return $total === 1
+            ? Translator::Get('reports.summary_status_one', ['status' => $statusLabel])
+            : Translator::Get('reports.summary_status_other', ['count' => $total, 'status' => $statusLabel]);
+    }
+
     private function HandleSubmission(): void
     {
+        $isAjax = Request::IsAjax();
+
         if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
         {
-            $this->error = Translator::Get('reports.invalid_request');
+            $this->SubmissionError(Translator::Get('reports.invalid_request'), 403);
             return;
         }
 
@@ -111,20 +136,20 @@ class ReportsPage extends PageBase implements PageInterface
 
         if ($reportID <= 0 || !in_array($decision, ['resolved', 'dismissed'], true))
         {
-            $this->error = Translator::Get('reports.invalid_action');
+            $this->SubmissionError(Translator::Get('reports.invalid_action'), 422);
             return;
         }
 
         if (mb_strlen($note) > 1000)
         {
-            $this->error = Translator::Get('reports.note_too_long');
+            $this->SubmissionError(Translator::Get('reports.note_too_long'), 422);
             return;
         }
 
         $report = ReportController::GetByID($this->database, $reportID);
         if (empty($report) || $report['status'] !== 'open')
         {
-            $this->error = Translator::Get('reports.not_open');
+            $this->SubmissionError(Translator::Get('reports.not_open'), 409);
             return;
         }
 
@@ -155,11 +180,46 @@ class ReportsPage extends PageBase implements PageInterface
                 $reportID
             );
 
+            if ($isAjax)
+            {
+                $counts = ReportController::CountsByStatus($this->database);
+                $total = ReportController::CountReports($this->database, $filter);
+                $statusLabel = Translator::Get(self::STATUS_LABELS[$decision]);
+                $resolver = (string) SessionManager::UserValue('username', '');
+                $resolution = Translator::Get(
+                    $decision === 'resolved' ? 'reports.resolved_by' : 'reports.dismissed_by',
+                    ['user' => $resolver]
+                ) . ' ' . RelativeTime::Convert(date('Y-m-d H:i:s'));
+
+                $empty = new Template('reports', 'empty');
+                $empty->AddEscapedEntry('{status}', Translator::Get(self::STATUS_LABELS[$filter]));
+
+                Response::Json([
+                    'ok' => true,
+                    'message' => Translator::Get($decision === 'resolved' ? 'reports.resolved_success' : 'reports.dismissed_success'),
+                    'report_id' => $reportID,
+                    'status' => $decision,
+                    'status_class' => 'is-' . $decision,
+                    'status_label' => $statusLabel,
+                    'resolution' => $resolution,
+                    'note' => $note,
+                    'filter' => $filter,
+                    'remove' => $filter === 'open' || ($filter !== 'all' && $filter !== $decision),
+                    'counts' => $counts,
+                    'summary' => $this->SummaryFor($filter, $total),
+                    'empty_html' => $empty->template,
+                ]);
+            }
+
             UrlManager::Redirect($this->serverPath . 'reports/page/' . $page . '?status=' . $filter);
         }
         catch (Throwable $e)
         {
             error_log('BitBoard report update failed: ' . $e->getMessage());
+
+            if ($isAjax)
+                Response::Json(['ok' => false, 'message' => Translator::Get('reports.update_failed')], 500);
+
             $this->error = Translator::Get('reports.update_failed');
         }
     }
@@ -172,7 +232,7 @@ class ReportsPage extends PageBase implements PageInterface
         {
             $count = (int) ($this->counts[$value] ?? 0);
             $active = $this->status === $value ? ' is-active' : '';
-            $tabs .= '<a class="report-tab' . $active . '" href="'
+            $tabs .= '<a class="report-tab' . $active . '" data-status="' . Template::Escape($value) . '" href="'
                 . $this->serverPath . 'reports/page/1?status=' . $value . '">'
                 . Template::Escape(Translator::Get($labelKey))
                 . '<span class="report-tab-count">' . $count . '</span></a>';
@@ -319,16 +379,7 @@ class ReportsPage extends PageBase implements PageInterface
     {
         $this->FetchReports();
 
-        $summary = $this->status === 'all'
-            ? ($this->total === 1
-                ? Translator::Get('reports.summary_all_one')
-                : Translator::Get('reports.summary_all_other', ['count' => $this->total]))
-            : ($this->total === 1
-                ? Translator::Get('reports.summary_status_one', ['status' => Translator::Get(self::STATUS_LABELS[$this->status])])
-                : Translator::Get('reports.summary_status_other', [
-                    'count' => $this->total,
-                    'status' => Translator::Get(self::STATUS_LABELS[$this->status]),
-                ]));
+        $summary = $this->SummaryFor($this->status, $this->total);
 
         $pagination = new PaginationWidget(
             $this->page,
