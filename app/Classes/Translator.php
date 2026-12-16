@@ -134,6 +134,7 @@ class Translator
             'saved' => self::Get('settings.saved'),
             'saveFailed' => self::Get('settings.save_failed'),
             'deleteFailed' => self::Get('auth.delete_failed'),
+            'hoverLoading' => self::Get('hover.loading'),
             'deleteContent' => self::Get('edit.delete_content_confirm'),
             'messageRequired' => self::Get('post.message_required'),
             'showPreview' => self::Get('editor.show_preview'),

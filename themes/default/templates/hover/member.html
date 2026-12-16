@@ -1,0 +1,33 @@
+<div class="bb-hover-card-inner bb-hover-member">
+    <div class="bb-hover-member-head">
+        <a class="bb-hover-avatar-link" href="{profile_url}">
+            <img class="bb-hover-avatar" src="{avatar}" alt="">
+        </a>
+        <div class="bb-hover-member-title">
+            <a class="bb-hover-name" href="{profile_url}">{user_name}</a>
+            <span class="bb-hover-meta">
+                <span class="bb-hover-presence {online_class}" title="{presence_label}"></span>
+                <span>{rank}</span>
+            </span>
+        </div>
+    </div>
+    {bio_block}
+    <dl class="bb-hover-stats">
+        <div>
+            <dt>{t:profile.posts}</dt>
+            <dd>{post_count}</dd>
+        </div>
+        <div>
+            <dt>{t:profile.threads}</dt>
+            <dd>{thread_count}</dd>
+        </div>
+        <div>
+            <dt>{t:profile.reputation}</dt>
+            <dd>{reputation}</dd>
+        </div>
+    </dl>
+    <div class="bb-hover-foot">
+        <span>{t:profile.joined}: {joined}</span>
+        <span>{t:profile.last_seen}: {last_seen}</span>
+    </div>
+</div>

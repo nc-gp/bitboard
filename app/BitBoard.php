@@ -163,7 +163,8 @@ class BitBoard
                 $viewingID = (int) $secondParameter;
             }
 
-            ViewingController::Track($this->database, (int) $_SESSION['bitboard_user']->id, $viewingType, $viewingID);
+            if ($firstParameter !== 'hover')
+                ViewingController::Track($this->database, (int) $_SESSION['bitboard_user']->id, $viewingType, $viewingID);
         }
 
         if($this->data->forum_force_login && !SessionManager::IsLogged())

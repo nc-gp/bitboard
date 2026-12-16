@@ -378,7 +378,7 @@ class SearchPage extends PageBase implements PageInterface
             $resultTemplate->AddEscapedEntry('{type_label}', $result['result_type'] === 'thread' ? Translator::Get('search.type_thread') : Translator::Get('search.type_reply'));
             $resultTemplate->AddEscapedEntry('{icon}', $result['result_type'] === 'thread' ? 'ti-message-2' : 'ti-message-reply');
 
-            $author = '<a href="' . $this->serverPath . 'profile/' . (int) $result['author_id'] . '">'
+            $author = '<a href="' . $this->serverPath . 'profile/' . (int) $result['author_id'] . '" data-hover-card="member">'
                 . UsernameUtils::Format($result['rank_format'], $result['username']) . '</a>';
             $resultTemplate->AddEntry('{author}', $author);
 

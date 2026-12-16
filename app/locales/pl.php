@@ -21,6 +21,9 @@ return [
         'invalid_response' => 'Serwer zwrócił nieoczekiwaną odpowiedź.',
         'powered_by' => 'Napędzane przez BitBoard',
     ],
+    'hover' => [
+        'loading' => 'Ładowanie…',
+    ],
     'chat' => [
         'title' => 'Czat na żywo',
         'placeholder' => 'Napisz wiadomość…',

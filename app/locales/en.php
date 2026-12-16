@@ -21,6 +21,9 @@ return [
         'invalid_response' => 'The server returned an unexpected response.',
         'powered_by' => 'Powered by BitBoard',
     ],
+    'hover' => [
+        'loading' => 'Loading…',
+    ],
     'chat' => [
         'title' => 'Live chat',
         'placeholder' => 'Message the room',
