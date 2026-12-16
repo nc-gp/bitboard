@@ -10,6 +10,7 @@ use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Translator;
@@ -41,23 +42,52 @@ class SubscribePage extends PageBase implements PageInterface
         throw new ForbiddenException();
     }
 
+    private function JsonError(string $message, int $status): void
+    {
+        Response::Json(['ok' => false, 'message' => $message], $status);
+    }
+
     private function UrlHandler(): void
     {
         if (!Request::IsPost())
+        {
+            if (Request::IsAjax())
+                $this->JsonError(Translator::Get('common.request_failed'), 405);
+
             throw new PageNotFoundException();
+        }
 
         if (count($this->forumData->actionParameters) !== 1)
+        {
+            if (Request::IsAjax())
+                $this->JsonError(Translator::Get('common.request_failed'), 404);
+
             throw new PageNotFoundException();
+        }
 
         if (!SessionManager::IsLogged())
+        {
+            if (Request::IsAjax())
+                Response::Json([
+                    'ok' => false,
+                    'message' => Translator::Get('auth.session_expired'),
+                    'redirect' => $this->serverPath . 'login',
+                ], 401);
+
             UrlManager::Redirect($this->serverPath . 'login');
+        }
 
         $this->threadID = Request::PostInt('thread', 0) ?? 0;
         $this->page = max(1, Request::PostInt('page', 1) ?? 1);
         $this->action = Request::Post('action');
 
         if ($this->threadID <= 0)
+        {
+            if (Request::IsAjax())
+                $this->JsonError(Translator::Get('common.request_failed'), 404);
+
             throw new PageNotFoundException();
+        }
 
         $this->thread = $this->database->Query('SELECT t.id, t.thread_title, t.forum_id, t.subforum_id,
                 f.is_locked AS forum_locked, sf.is_locked AS subforum_locked
@@ -67,23 +97,60 @@ class SubscribePage extends PageBase implements PageInterface
             WHERE t.id = ?', $this->threadID)->FetchArray();
 
         if (empty($this->thread))
+        {
+            if (Request::IsAjax())
+                $this->JsonError(Translator::Get('common.request_failed'), 404);
+
             throw new PageNotFoundException();
+        }
 
         $locked = (int) $this->thread['forum_locked'] === 1 || (int) ($this->thread['subforum_locked'] ?? 0) === 1;
         if ($locked && !SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED))
+        {
+            if (Request::IsAjax())
+                $this->JsonError(Translator::Get('common.permission_denied'), 403);
+
             $this->Forbidden();
+        }
 
         if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
+        {
+            if (Request::IsAjax())
+                $this->JsonError(Translator::Get('auth.invalid_request'), 403);
+
             $this->Forbidden();
+        }
 
         $userID = SessionManager::UserId();
 
         if ($this->action === 'subscribe')
+        {
             SubscriptionController::Subscribe($this->database, $userID, $this->threadID);
+            $subscribed = true;
+        }
         elseif ($this->action === 'unsubscribe')
+        {
             SubscriptionController::Unsubscribe($this->database, $userID, $this->threadID);
+            $subscribed = false;
+        }
         else
+        {
+            if (Request::IsAjax())
+                $this->JsonError(Translator::Get('common.request_failed'), 400);
+
             throw new PageNotFoundException();
+        }
+
+        if (Request::IsAjax())
+            Response::Json([
+                'ok' => true,
+                'subscribed' => $subscribed,
+                'action' => $subscribed ? 'unsubscribe' : 'subscribe',
+                'label' => Translator::Get($subscribed ? 'thread.subscribed' : 'thread.subscribe'),
+                'icon' => $subscribed ? 'ti-bell-check' : 'ti-bell-plus',
+                'active' => $subscribed,
+                'message' => Translator::Get($subscribed ? 'thread.subscribe_success' : 'thread.unsubscribe_success'),
+            ]);
 
         UrlManager::Redirect(UrlManager::ThreadUrl(
             $this->threadID,

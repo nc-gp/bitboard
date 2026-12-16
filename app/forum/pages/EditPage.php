@@ -8,6 +8,7 @@ use Exception;
 
 use App\Classes\Database;
 use App\Classes\HtmlSanitizer;
+use App\Classes\Mods\ModManager;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
@@ -105,6 +106,9 @@ class EditPage extends PageBase implements PageInterface
             return;
         }
 
+        if (!$isSubmission && Request::IsAjax())
+            $this->RespondInlineForm();
+
         $this->forumDesc = $this->heading;
         $this->ogTitle = $this->heading . ' - ' . $this->forumName;
         $this->ogDescription = $this->subheading;
@@ -192,6 +196,14 @@ class EditPage extends PageBase implements PageInterface
         $this->denied = true;
         $this->deniedMessage = $message;
         $this->forumDesc = Translator::Get('errors.edit_denied');
+    }
+
+    private function FailEdit(string $message, int $status = 422): void
+    {
+        if (Request::IsAjax())
+            Response::Json(['ok' => false, 'message' => $message], $status);
+
+        $this->error = $message;
     }
 
     private function HandleSubmission(): void
@@ -298,6 +310,9 @@ class EditPage extends PageBase implements PageInterface
 
         if (!$this->canEdit)
         {
+            if ($isAjax)
+                Response::Json(['ok' => false, 'message' => Translator::Get('edit.no_edit_permission')], 403);
+
             $this->Deny(Translator::Get('edit.no_edit_permission'));
             return;
         }
@@ -314,7 +329,7 @@ class EditPage extends PageBase implements PageInterface
 
             if ($prefixID !== 0 && !$this->IsAllowedPrefix($prefixID))
             {
-                $this->error = Translator::Get('edit.invalid_prefix');
+                $this->FailEdit(Translator::Get('edit.invalid_prefix'));
                 return;
             }
 
@@ -322,26 +337,26 @@ class EditPage extends PageBase implements PageInterface
 
             if (mb_strlen($title) < 3)
             {
-                $this->error = Translator::Get('edit.title_short');
+                $this->FailEdit(Translator::Get('edit.title_short'));
                 return;
             }
 
             if (mb_strlen($title) > self::MAX_TITLE_LENGTH)
             {
-                $this->error = Translator::Get('edit.title_long');
+                $this->FailEdit(Translator::Get('edit.title_long'));
                 return;
             }
         }
 
         if ($content === '')
         {
-            $this->error = Translator::Get('edit.message_required');
+            $this->FailEdit(Translator::Get('edit.message_required'));
             return;
         }
 
         if (mb_strlen($content) > self::MAX_CONTENT_LENGTH)
         {
-            $this->error = Translator::Get('edit.message_long');
+            $this->FailEdit(Translator::Get('edit.message_long'));
             return;
         }
 
@@ -349,13 +364,13 @@ class EditPage extends PageBase implements PageInterface
 
         if ($html === '')
         {
-            $this->error = Translator::Get('edit.message_required');
+            $this->FailEdit(Translator::Get('edit.message_required'));
             return;
         }
 
         if (mb_strlen($html) > self::MAX_STORED_CONTENT_LENGTH)
         {
-            $this->error = Translator::Get('edit.message_db_long');
+            $this->FailEdit(Translator::Get('edit.message_db_long'));
             return;
         }
 
@@ -366,7 +381,7 @@ class EditPage extends PageBase implements PageInterface
         }
         catch (AttachmentException $e)
         {
-            $this->error = $e->getMessage();
+            $this->FailEdit($e->getMessage());
             return;
         }
 
@@ -393,7 +408,7 @@ class EditPage extends PageBase implements PageInterface
 
         if ($remainingAttachments + count($uploads) > $attachmentConfig['max_files'])
         {
-            $this->error = Translator::Get('edit.attachment_limit', ['count' => $attachmentConfig['max_files']]);
+            $this->FailEdit(Translator::Get('edit.attachment_limit', ['count' => $attachmentConfig['max_files']]));
             return;
         }
 
@@ -418,7 +433,18 @@ class EditPage extends PageBase implements PageInterface
                     );
                 }
 
-                UrlManager::Redirect(UrlManager::ThreadUrl($this->id, Slug::FromTitle($this->titleValue), 1));
+                $redirect = UrlManager::ThreadUrl($this->id, Slug::FromTitle($this->titleValue), 1);
+
+                if ($isAjax)
+                    Response::Json([
+                        'ok' => true,
+                        'message' => Translator::Get('edit.thread_updated'),
+                        'type' => 'thread',
+                        'id' => $this->id,
+                        'redirect' => $redirect,
+                    ]);
+
+                UrlManager::Redirect($redirect);
             }
 
             ContentController::UpdatePost($this->database, $this->id, $editorID, $html);
@@ -436,17 +462,45 @@ class EditPage extends PageBase implements PageInterface
                 );
             }
 
+            $updated = $this->database->Query('SELECT post_content, post_timestamp, post_edited_timestamp
+                FROM bit_posts WHERE id = ?', $this->id)->FetchArray();
+            $contentHtml = MentionController::Link(
+                $this->database,
+                HtmlSanitizer::Sanitize((string) ($updated['post_content'] ?? ''))
+            );
+            $contentHtml = (string) ModManager::ApplyFilter('post.display', $contentHtml, [
+                'post_id' => $this->id,
+                'thread_id' => $this->threadID,
+                'user_id' => (int) ($this->content['user_id'] ?? 0),
+            ]);
+            $editedLabel = $this->EditedLabel(
+                (string) ($updated['post_timestamp'] ?? ''),
+                (string) ($updated['post_edited_timestamp'] ?? '')
+            );
             $page = ContentController::PostPageNumber($this->database, $this->content);
-            UrlManager::Redirect(UrlManager::ThreadUrl(
+            $redirect = UrlManager::ThreadUrl(
                 $this->threadID,
                 Slug::FromTitle($this->content['thread_title']),
                 $page
-            ) . '#post-' . $this->id);
+            ) . '#post-' . $this->id;
+
+            if ($isAjax)
+                Response::Json([
+                    'ok' => true,
+                    'message' => Translator::Get('edit.post_updated'),
+                    'type' => 'post',
+                    'id' => $this->id,
+                    'content_html' => $contentHtml,
+                    'edited_label' => $editedLabel,
+                    'redirect' => $redirect,
+                ]);
+
+            UrlManager::Redirect($redirect);
         }
         catch (Exception $e)
         {
             error_log('BitBoard content update failed: ' . $e->getMessage());
-            $this->error = Translator::Get('edit.save_failed');
+            $this->FailEdit(Translator::Get('edit.save_failed'), 500);
         }
     }
 
@@ -520,6 +574,33 @@ class EditPage extends PageBase implements PageInterface
         $form->Replace();
 
         return $form->template;
+    }
+
+    private function RespondInlineForm(): void
+    {
+        if ($this->type !== 'post')
+            Response::Text('Not found', 404);
+
+        if (!$this->canEdit)
+            Response::Json(['ok' => false, 'message' => Translator::Get('edit.no_edit_permission')], 403);
+
+        $form = new Template('edit', 'inline_post');
+        $form->AddEscapedEntry('{id}', $this->id);
+        $form->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+        $form->AddEscapedEntry('{draft_key}', 'u' . SessionManager::UserId() . '-inline-edit-' . $this->id);
+        $form->AddEntry('{editor_toolbar}', (new EditorWidget())->Template);
+        $form->AddEscapedEntry('{content}', $this->contentValue);
+        $form->Replace();
+
+        Response::Text($form->template, 200, 'text/html; charset=UTF-8');
+    }
+
+    private function EditedLabel(string $createdAt, string $editedAt): string
+    {
+        if ($createdAt === '' || $editedAt === '' || strtotime($editedAt) <= strtotime($createdAt))
+            return '';
+
+        return ' · ' . Translator::Get('thread.edited') . ' ' . RelativeTime::Convert($editedAt);
     }
 
     private function BuildDeleteForm(): string

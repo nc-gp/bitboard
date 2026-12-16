@@ -868,3 +868,53 @@
 .content-delete-form .content-delete-link i {
     font-size: 0.95rem;
 }
+
+/* Inline post editing */
+.post-content .post-content[hidden] {
+    display: none;
+}
+
+.inline-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+}
+
+.inline-edit-form .bb-editor textarea {
+    width: 100%;
+    min-height: 140px;
+    margin: 0;
+    resize: vertical;
+}
+
+.inline-edit-form .post-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.inline-edit-form .post-cancel {
+    width: auto;
+    margin: 0;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--muted-text);
+}
+
+.inline-edit-form .post-cancel:hover {
+    color: var(--link-color);
+}
+
+.prepost.is-edited-post {
+    animation: bb-post-edited 1.5s ease-out;
+}
+
+@keyframes bb-post-edited {
+    from { box-shadow: 0 0 0 2px var(--primary); }
+    to { box-shadow: 0 0 0 2px transparent; }
+}

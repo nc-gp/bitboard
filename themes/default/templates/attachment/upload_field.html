@@ -1,4 +1,4 @@
-<div class="attachment-upload">
+<div class="attachment-upload" data-attachment-upload data-max-files="{max_files}" data-max-size-kb="{max_size_kb}" data-max-size-label="{max_size}">
     <label for="{id}">
         <span>{t:attachments.label}</span>
         <input id="{id}" type="file" name="attachments[]" accept="{accept}" aria-label="{t:attachments.aria}" multiple>
@@ -6,4 +6,6 @@
     <p class="attachment-hint">
         {t:attachments.hint}
     </p>
+    <ul class="attachment-selected" data-attachment-selected hidden></ul>
+    <p class="attachment-selected-message" data-attachment-message role="status" aria-live="polite" hidden></p>
 </div>

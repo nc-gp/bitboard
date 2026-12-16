@@ -1,11 +1,16 @@
 (() => {
-    const i18n = window.BB_I18N || {};
+    const i18n = () => window.BB_I18N || {};
     const thread = document.querySelector('#thread[data-thread-id]');
     const threadId = thread ? thread.dataset.threadId : '';
     const storageKey = threadId ? 'bitboard-multiquote-' + threadId : '';
 
     const getTextarea = () => document.querySelector('#fast-reply-content');
     const getButtons = () => [...document.querySelectorAll('.content-multiquote-link')];
+
+    const notify = message => {
+        if (typeof toast === 'function')
+            toast(message, 4, '53, 255, 53');
+    };
 
     const readSelection = () => {
         if (!storageKey)
@@ -80,7 +85,7 @@
 
         const count = bar.querySelector('.fast-reply-quote-count');
         if (count) {
-            count.textContent = (i18n.postsSelected || '{count} posts selected')
+            count.textContent = (i18n().postsSelected || '{count} posts selected')
                 .replace('{count}', String(selection.length));
         }
     };
@@ -89,8 +94,10 @@
         const quoteLink = event.target.closest('.content-quote-link');
         if (quoteLink) {
             const text = quoteLink.dataset.quoteText || '';
-            if (text !== '' && getTextarea() && insertQuote(text))
+            if (text !== '' && getTextarea() && insertQuote(text)) {
                 event.preventDefault();
+                notify(i18n().quoteAdded || 'Quote added.');
+            }
 
             return;
         }
@@ -128,6 +135,10 @@
 
                 if (text === '' || !insertQuote(text))
                     return;
+
+                notify(selection.length > 1
+                    ? (i18n().quotesAdded || 'Quotes added.')
+                    : (i18n().quoteAdded || 'Quote added.'));
 
                 selection = [];
                 saveSelection(selection);

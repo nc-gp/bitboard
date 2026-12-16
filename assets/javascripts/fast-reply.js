@@ -3,8 +3,8 @@
     if (!form)
         return;
 
-    const i18n = window.BB_I18N || {};
-    const t = (key, fallback) => i18n[key] || fallback;
+    const i18n = () => window.BB_I18N || {};
+    const t = (key, fallback) => i18n()[key] || fallback;
 
     const button = form.querySelector('button[type="submit"]');
     const textarea = form.querySelector('#fast-reply-content');
@@ -30,10 +30,14 @@
         }
 
         const originalLabel = button ? button.textContent : '';
+        const fileInput = form.querySelector('input[type="file"]');
+        const hasFiles = fileInput && fileInput.files && fileInput.files.length > 0;
 
         if (button) {
             button.disabled = true;
-            button.textContent = t('posting', 'Posting…');
+            button.textContent = hasFiles
+                ? t('uploading', 'Uploading…')
+                : t('posting', 'Posting…');
         }
 
         try {
@@ -86,9 +90,10 @@
             textarea.value = '';
             textarea.dispatchEvent(new Event('input', { bubbles: true }));
 
-            const fileInput = form.querySelector('input[type="file"]');
-            if (fileInput)
+            if (fileInput) {
                 fileInput.value = '';
+                fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
 
             const quoteClear = document.querySelector('.fast-reply-quote-bar .quote-clear');
             if (quoteClear)

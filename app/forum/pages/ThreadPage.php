@@ -375,10 +375,9 @@ class ThreadPage extends PageBase implements PageInterface
 
             if ($canEditPost)
             {
-                $editTemplate = new Template('thread', 'edit_link');
+                $editTemplate = new Template('thread', 'inline_edit_link');
                 $editTemplate->AddEscapedEntry('{edit_url}', $this->serverPath . 'edit?type=post&id=' . $post['id']);
                 $editTemplate->AddEscapedEntry('{label}', Translator::Get('thread.edit'));
-                $editTemplate->AddEscapedEntry('{icon}', 'ti-pencil');
                 $editTemplate->Replace();
                 $postEdit .= $editTemplate->template;
             }

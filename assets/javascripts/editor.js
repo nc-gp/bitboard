@@ -1,21 +1,22 @@
 (() => {
-    const editors = [...document.querySelectorAll('[data-editor]')];
-
-    if (editors.length === 0)
-        return;
-
-    const i18n = window.BB_I18N || {};
-    const t = (key, fallback) => i18n[key] || fallback;
-
     const draftPrefix = 'bitboard-editor-draft:';
     const draftMaxAge = 1000 * 60 * 60 * 24 * 30;
+    const initialized = new WeakSet();
 
-    const notify = (message, rgb = '255, 53, 53') => {
-        if (typeof toast === 'function')
-            toast(message, 4, rgb);
-    };
+    const initEditor = editor => {
+        if (initialized.has(editor))
+            return;
 
-    editors.forEach(editor => {
+        initialized.add(editor);
+
+        const i18n = () => window.BB_I18N || {};
+        const t = (key, fallback) => i18n()[key] || fallback;
+
+        const notify = (message, rgb = '255, 53, 53') => {
+            if (typeof toast === 'function')
+                toast(message, 4, rgb);
+        };
+
         const textarea = editor.querySelector('textarea');
         const preview = editor.querySelector('.bb-editor-preview');
         const status = editor.querySelector('.bb-editor-status');
@@ -423,5 +424,17 @@
         });
 
         showDraftNotice(readDraft());
-    });
+    };
+
+    const initEditors = root => {
+        const container = root && root.querySelectorAll ? root : document;
+
+        if (container.matches && container.matches('[data-editor]'))
+            initEditor(container);
+
+        container.querySelectorAll('[data-editor]').forEach(initEditor);
+    };
+
+    initEditors(document);
+    window.BB = Object.assign(window.BB || {}, { initEditors });
 })();

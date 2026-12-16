@@ -45,7 +45,7 @@ class WatchWidget
         $template->AddEscapedEntry('{label}', $watching
             ? Translator::Get('forum.watching')
             : Translator::Get($type === 'subforum' ? 'forum.watch_subforum' : 'forum.watch_forum'));
-        $template->AddEscapedEntry('{icon}', $watching ? 'bell-check' : 'bell-plus');
+        $template->AddEscapedEntry('{icon}', $watching ? 'ti-bell-check' : 'ti-bell-plus');
         $template->AddEscapedEntry('{state_class}', $watching ? ' is-active' : '');
         $template->Replace();
 

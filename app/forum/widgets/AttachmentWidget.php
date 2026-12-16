@@ -84,6 +84,7 @@ class AttachmentWidget
         $template->AddEscapedEntry('{accept}', $accept);
         $template->AddEscapedEntry('{extensions}', AttachmentController::FormatLabel($config['formats']));
         $template->AddEscapedEntry('{max_files}', $config['max_files']);
+        $template->AddEscapedEntry('{max_size_kb}', max(0, (int) ($config['max_size_kb'] ?? 0)));
         $template->AddEscapedEntry('{max_size}', AttachmentController::MaxSizeLabel($config['max_size']));
         $template->Replace();
 

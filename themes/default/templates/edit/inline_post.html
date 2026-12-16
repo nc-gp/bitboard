@@ -1,0 +1,16 @@
+<form class="inline-edit-form" action="{server_url}edit" method="post" data-inline-edit-form>
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+    <input type="hidden" name="type" value="post">
+    <input type="hidden" name="id" value="{id}">
+    <input type="hidden" name="action" value="save">
+
+    <div class="bb-editor" data-editor data-draft-key="{draft_key}" data-preview-url="{server_url}preview">
+        {editor_toolbar}
+        <textarea id="inline-edit-content-{id}" name="content" maxlength="4000" required aria-label="{t:post.message}">{content}</textarea>
+    </div>
+
+    <div class="post-actions inline-edit-actions">
+        <button type="submit">{t:common.save_changes}</button>
+        <button type="button" class="post-cancel" data-inline-edit-cancel>{t:common.cancel}</button>
+    </div>
+</form>
