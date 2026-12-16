@@ -13,6 +13,7 @@ use App\Classes\Mods\ModManager;
 use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\LoginProviders;
@@ -41,7 +42,16 @@ class SettingsPage extends PageBase implements PageInterface
     private function UrlHandler(): void
     {
         if (!SessionManager::IsLogged() || SessionManager::User() === null)
+        {
+            if (Request::IsAjax())
+                Response::Json([
+                    'ok' => false,
+                    'message' => Translator::Get('auth.session_expired'),
+                    'redirect' => $this->serverPath . 'login',
+                ], 401);
+
             UrlManager::Redirect($this->serverPath . 'login');
+        }
 
         if (!empty($this->forumData->actionParameters[1]))
             UrlManager::Redirect($this->serverPath . 'settings');
@@ -58,7 +68,7 @@ class SettingsPage extends PageBase implements PageInterface
             return;
 
         if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
-            $this->Fail(Translator::Get('auth.invalid_request'));
+            $this->Fail(Translator::Get('auth.invalid_request'), 403);
 
         $userId = SessionManager::UserId();
         $email = Request::Post('email');
@@ -157,6 +167,8 @@ class SettingsPage extends PageBase implements PageInterface
 
         $oldEmail = (string) (SessionManager::UserValue('email', '') ?? '');
         $emailChanged = strcasecmp($oldEmail, $email) !== 0;
+        $oldLocale = (string) (SessionManager::UserValue('locale', '') ?? '');
+        $localeChanged = $locale !== $oldLocale;
 
         if ($password !== '' || $passwordConfirm !== '')
         {
@@ -210,6 +222,14 @@ class SettingsPage extends PageBase implements PageInterface
                     true,
                     '53, 255, 53'
                 );
+
+                if (Request::IsAjax())
+                    Response::Json([
+                        'ok' => true,
+                        'message' => Translator::Get('auth.email_updated'),
+                        'redirect' => $this->serverPath . 'login',
+                    ]);
+
                 UrlManager::Redirect($this->serverPath . 'login');
             }
         }
@@ -219,14 +239,37 @@ class SettingsPage extends PageBase implements PageInterface
             $this->Fail(Translator::Get('auth.account_update_failed'));
         }
 
-        SessionManager::AddInformation('account', Translator::Get('auth.account_updated'), true, '53, 255, 53');
+        $newAvatar = $avatarName !== null ? $avatarName : $oldAvatar;
+        $messageLocale = $locale !== ''
+            ? $locale
+            : Translator::Normalize((string) ($this->forumData->forum_locale ?? 'en'));
+        $successMessage = $localeChanged
+            ? Translator::GetFor($messageLocale, 'auth.account_updated')
+            : Translator::Get('auth.account_updated');
+
+        if (Request::IsAjax())
+        {
+            if ($localeChanged)
+                SessionManager::AddInformation('account', $successMessage, true, '53, 255, 53');
+
+            Response::Json([
+                'ok' => true,
+                'message' => $successMessage,
+                'avatar_url' => AvatarUtils::GetPath($newAvatar),
+                'avatar_changed' => $avatarName !== null,
+                'avatar_custom' => $newAvatar !== '' && $newAvatar !== 'default.webp',
+                'reload' => $localeChanged,
+            ]);
+        }
+
+        SessionManager::AddInformation('account', $successMessage, true, '53, 255, 53');
         UrlManager::Redirect($this->serverPath . 'settings');
     }
 
     private function HandleDeleteAccount(): void
     {
         if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
-            $this->Fail(Translator::Get('auth.invalid_request'));
+            $this->Fail(Translator::Get('auth.invalid_request'), 403);
 
         $password = Request::RawPost('delete_password');
 
@@ -266,6 +309,14 @@ class SettingsPage extends PageBase implements PageInterface
                 true,
                 '53, 255, 53'
             );
+
+            if (Request::IsAjax())
+                Response::Json([
+                    'ok' => true,
+                    'message' => Translator::Get('auth.account_deleted'),
+                    'redirect' => $this->serverPath . 'login',
+                ]);
+
             UrlManager::Redirect($this->serverPath . 'login');
         }
         catch (\Throwable $e)
@@ -275,8 +326,11 @@ class SettingsPage extends PageBase implements PageInterface
         }
     }
 
-    private function Fail(string $message): void
+    private function Fail(string $message, int $status = 422): void
     {
+        if (Request::IsAjax())
+            Response::Json(['ok' => false, 'message' => $message], $status);
+
         SessionManager::AddInformation('account', $message, true);
         UrlManager::Redirect($this->serverPath . 'settings');
     }
@@ -335,11 +389,10 @@ class SettingsPage extends PageBase implements PageInterface
     private function BuildAvatarRemove(): string
     {
         $avatar = (string) (SessionManager::UserValue('avatar') ?? 'default.webp');
-
-        if ($avatar === '' || $avatar === 'default.webp')
-            return '';
+        $isDefault = $avatar === '' || $avatar === 'default.webp';
 
         $template = new Template('settings', 'avatar_remove');
+        $template->AddEntry('{hidden}', $isDefault ? ' hidden' : '');
         $template->Replace();
 
         return $template->template;

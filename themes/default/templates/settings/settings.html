@@ -9,7 +9,7 @@
 			<section id="settings">
 				<header class="settings-hero">
 					<div class="settings-hero-avatar">
-						<img src="{avatar}" alt="" aria-hidden="true">
+						<img src="{avatar}" alt="" aria-hidden="true" data-settings-avatar>
 					</div>
 					<div class="settings-hero-copy">
 						<span class="settings-kicker">{t:settings.kicker}</span>
@@ -50,7 +50,7 @@
 					</aside>
 
 					<div class="settings-main">
-						<form action="{server_url}settings" method="post" enctype="multipart/form-data">
+						<form action="{server_url}settings" method="post" enctype="multipart/form-data" data-settings-form>
 							<input type="hidden" name="csrf_token" value="{csrf_token}">
 
 							<section class="settings-card" id="settings-profile" aria-labelledby="settings-profile-heading">
@@ -63,7 +63,7 @@
 								</header>
 
 								<div class="settings-avatar">
-									<img src="{avatar}" alt="{t:settings.current_avatar}">
+									<img src="{avatar}" alt="{t:settings.current_avatar}" data-settings-avatar>
 									<div class="settings-avatar-fields">
 										<span class="settings-avatar-label">{t:settings.profile_photo}</span>
 										{avatar_upload_controls}
@@ -193,7 +193,7 @@
 							</section>
 
 							<div class="settings-savebar">
-								<span>{t:settings.save_note}</span>
+								<span class="settings-save-status" data-settings-status role="status" aria-live="polite">{t:settings.save_note}</span>
 								<button type="submit">{t:common.save_changes}</button>
 							</div>
 						</form>
@@ -210,7 +210,7 @@
 							</header>
 
 							<form action="{server_url}settings" method="post"
-								data-confirm="{t:settings.delete_prompt}">
+								data-confirm="{t:settings.delete_prompt}" data-settings-delete-form>
 								<input type="hidden" name="csrf_token" value="{csrf_token}">
 								<input type="hidden" name="action" value="delete_account">
 
@@ -237,22 +237,7 @@
 	</div>
 
 	{scripts}
-	<script>
-		document.getElementById('settings-avatar')?.addEventListener('change', event => {
-			const file = event.target.files?.[0];
-			const label = document.getElementById('settings-avatar-filename');
-
-			if (label)
-				label.textContent = file ? file.name : (event.target.dataset.noFile || '');
-		});
-
-		document.querySelectorAll('form[data-confirm]').forEach(form => {
-			form.addEventListener('submit', event => {
-				if (!window.confirm(form.dataset.confirm || 'Continue?'))
-					event.preventDefault();
-			});
-		});
-	</script>
+	<script src="{server_url}assets/javascripts/settings.js"></script>
 	{error}
 </body>
 </html>
