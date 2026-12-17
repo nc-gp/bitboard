@@ -502,8 +502,8 @@ work is finished.
 - [x] Add home and thread screenshots to the README.
 - [x] Keep the README feature list honest: the README now reflects the implemented features,
   pending work, dependency-free constraint, and current installation flow.
-- [x] Remove the unused `-m` README updater from `cntlines.py`; the README no longer includes
-  a generated line-count marker.
+- [x] Keep `cntlines.py` focused on counting code and update the generated README line-count block
+  with `python cntlines.py -m`; detailed guides live in `docs/`.
 
 ---
 

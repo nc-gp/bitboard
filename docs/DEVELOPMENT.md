@@ -50,6 +50,17 @@ added. Custom/test themes are intentionally left to theme authors.
 JavaScript reads a generated `window.BB_I18N` object emitted with the footer scripts. Add keys to
 `Translator::Js()` when a script needs a new translated string.
 
+## Line count
+
+`cntlines.py` counts non-empty code lines in PHP, CSS, JavaScript, and HTML files:
+
+```bash
+python cntlines.py          # print the summary
+python cntlines.py -v       # list every file
+python cntlines.py -f       # write a report to dumps/
+python cntlines.py -m       # refresh the line count block in README.md
+```
+
 ## Tests
 
 Dependency-free test scripts live in `tests/`:

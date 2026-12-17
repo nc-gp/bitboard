@@ -14,6 +14,14 @@
 
 <h4 align="center">A lightweight, self-hosted forum engine in plain PHP.</h4>
 
+<p align="center">
+  <small>
+    <!-- line-count:start -->
+    46,444 lines of code across 535 files
+    <!-- line-count:end -->
+  </small>
+</p>
+
 > **BitBoard is in early development.** It is not production-ready yet. Expect unfinished
 > features, breaking changes, and missing hardening. See [TODO.md](TODO.md) for the backlog.
 
