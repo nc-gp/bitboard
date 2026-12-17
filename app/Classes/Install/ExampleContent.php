@@ -23,7 +23,8 @@ final class ExampleContent
      */
     public static function SeedBoards(Database $db): void
     {
-        CategoryController::Create($db, 'Community', 'Off-topic conversations and introductions.', 'users', 2);
+        if (self::FindID($db, 'SELECT id FROM bit_categories WHERE category_name = ? LIMIT 1', 'Community') <= 0)
+            CategoryController::Create($db, 'Community', 'Off-topic conversations and introductions.', 'users', 2);
 
         $communityID = self::RequireID(
             $db,
@@ -32,9 +33,17 @@ final class ExampleContent
             'Community category'
         );
 
-        ForumController::Create($db, 1, 'General Discussion', 'Talk about anything and everything.', 'messages', 2);
-        ForumController::Create($db, 1, 'Feedback & Support', 'Questions, bug reports, and suggestions for the forum.', 'help-circle', 3);
-        ForumController::Create($db, $communityID, 'Off Topic', 'Relaxed conversations about hobbies, tech, and life.', 'coffee', 1);
+        $forums = [
+            [1, 'General Discussion', 'Talk about anything and everything.', 'messages', 2],
+            [1, 'Feedback & Support', 'Questions, bug reports, and suggestions for the forum.', 'help-circle', 3],
+            [$communityID, 'Off Topic', 'Relaxed conversations about hobbies, tech, and life.', 'coffee', 1],
+        ];
+
+        foreach ($forums as [$categoryID, $name, $description, $icon, $position])
+        {
+            if (self::FindID($db, 'SELECT id FROM bit_forums WHERE forum_name = ? LIMIT 1', $name) <= 0)
+                ForumController::Create($db, $categoryID, $name, $description, $icon, $position);
+        }
 
         $supportID = self::RequireID(
             $db,
@@ -43,7 +52,8 @@ final class ExampleContent
             'Feedback & Support forum'
         );
 
-        SubForumController::Create($db, $supportID, 'Bug Reports', 'Report broken things so we can fix them.', false);
+        if (self::FindID($db, 'SELECT id FROM bit_subforums WHERE subforum_name = ? LIMIT 1', 'Bug Reports') <= 0)
+            SubForumController::Create($db, $supportID, 'Bug Reports', 'Report broken things so we can fix them.', false);
     }
 
     /**
@@ -139,10 +149,16 @@ final class ExampleContent
         PostController::Create($db, $authorID, $threadID, '<p>This subforum exists to demonstrate nested forums. Replies here work the same way as in top-level forums.</p>');
     }
 
-    private static function RequireID(Database $db, string $sql, string $value, string $label): int
+    private static function FindID(Database $db, string $sql, string $value): int
     {
         $row = $db->Query($sql, $value)->FetchArray();
-        $id = (int) ($row['id'] ?? 0);
+
+        return (int) ($row['id'] ?? 0);
+    }
+
+    private static function RequireID(Database $db, string $sql, string $value, string $label): int
+    {
+        $id = self::FindID($db, $sql, $value);
 
         if ($id <= 0)
             throw new RuntimeException('The example ' . $label . ' could not be created.');

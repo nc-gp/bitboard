@@ -5,7 +5,6 @@ namespace App\Install\Steps;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Install\StepBase;
-use App\Classes\Install\ExampleContent;
 use App\Interfaces\Install\StepInterface;
 
 use App\Classes\UsernameUtils;
@@ -114,8 +113,6 @@ class Step_4 extends StepBase implements StepInterface
                 Timezone::StorageNow(),
                 $adminID
             );
-
-            ExampleContent::SeedPosts($NewUserDatabase, $adminID);
 
             $NewUserDatabase->Close();
         }

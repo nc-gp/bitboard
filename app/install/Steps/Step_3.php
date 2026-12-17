@@ -6,7 +6,6 @@ use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Install\StepBase;
 use App\Classes\Install\ConfigWriter;
-use App\Classes\Install\ExampleContent;
 use App\Interfaces\Install\StepInterface;
 
 use App\Classes\File;
@@ -194,7 +193,6 @@ class Step_3 extends StepBase implements StepInterface
             ForumController::Create($InstallDatabase, 1, 'Welcomes', 'Everyone says hello!', 'hand-stop', 1);
 
             SubForumController::CreateTable($InstallDatabase);
-            ExampleContent::SeedBoards($InstallDatabase);
 
             RankController::CreateTable($InstallDatabase);
             RankController::Create($InstallDatabase, 'Admin', '<span class="rank-admin">{username}</span>', Permissions::$All, RankController::ADMIN_POSITION);

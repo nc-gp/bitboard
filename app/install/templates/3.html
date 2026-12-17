@@ -13,10 +13,12 @@
         <div class="installer-fields">
             <label class="installer-field" for="db-driver">
                 <span>Database driver</span>
-                <select id="db-driver" name="driver" data-db-driver aria-describedby="db-driver-hint">
-                    <option value="mysql">MySQL / MariaDB</option>
-                    <option value="sqlite">SQLite database file</option>
-                </select>
+                <span class="installer-select">
+                    <select id="db-driver" name="driver" data-db-driver aria-describedby="db-driver-hint">
+                        <option value="mysql">MySQL / MariaDB</option>
+                        <option value="sqlite">SQLite database file</option>
+                    </select>
+                </span>
                 <small id="db-driver-hint">Both drivers are supported. Existing MySQL config files without a driver key default to MySQL.</small>
             </label>
         </div>

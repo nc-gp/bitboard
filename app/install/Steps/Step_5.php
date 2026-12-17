@@ -7,6 +7,7 @@ use Exception;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\AdminPath;
+use App\Classes\Install\ExampleContent;
 use App\Classes\Install\StepBase;
 use App\Interfaces\Install\StepInterface;
 
@@ -89,12 +90,34 @@ class Step_5 extends StepBase implements StepInterface
             return;
         }
 
+        $includeExamples = isset($_POST['example_content']) && $_POST['example_content'] === '1';
+
         require_once './app/config.php';
 
         try {
             $db = Database::FromConfig($config);
+            $db->BeginTransaction();
 
-            $db->Query("UPDATE bit_settings SET forum_name = ?, forum_description = ?, admin_path = ? WHERE settings_key = 'core'", $forumName, $forumDesc, $adminPath);
+            try {
+                $db->Query("UPDATE bit_settings SET forum_name = ?, forum_description = ?, admin_path = ? WHERE settings_key = 'core'", $forumName, $forumDesc, $adminPath);
+
+                if ($includeExamples) {
+                    $admin = $db->Query('SELECT id FROM bit_accounts WHERE is_system = 0 ORDER BY id ASC LIMIT 1')->FetchArray();
+                    $adminID = (int) ($admin['id'] ?? 0);
+
+                    if ($adminID <= 0)
+                        throw new Exception('The administrator account could not be found.');
+
+                    ExampleContent::SeedBoards($db);
+                    ExampleContent::SeedPosts($db, $adminID);
+                }
+
+                $db->Commit();
+            }
+            catch (Exception $e) {
+                $db->RollBack();
+                throw $e;
+            }
 
             $db->Close();
         }
