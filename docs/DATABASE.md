@@ -55,8 +55,7 @@ app/Classes/Database/SqliteDriver.php       SQLite PDO implementation
 app/Classes/Database/SqliteResult.php       SQLite result implementation
 app/Classes/Schema.php                      central MySQL/SQLite schema renderer
 app/Classes/Install/ConfigWriter.php        installer app/config.php writer
-app/migrations/022_convert_timestamps_to_utc.php  UTC upgrade migration
-app/migrations/023_remove_implicit_timestamp_updates.php  explicit timestamp updates
+app/migrations/001_initial_schema.php        squashed baseline schema migration
 ```
 
 The facade owns the single active result lifecycle:
@@ -152,10 +151,9 @@ $config['path'] = 'app/storage/bitboard.sqlite';
 - Search uses MySQL `MATCH ... AGAINST` when FULLTEXT indexes exist on MySQL
   and falls back to `LIKE ... ESCAPE '!'` on SQLite or when FULLTEXT is
   unavailable.
-- Migration `023_remove_implicit_timestamp_updates.php` removes legacy MySQL
-  `ON UPDATE CURRENT_TIMESTAMP` attributes and drops old SQLite trigger
-  emulation. Application edits update edited timestamps explicitly in UTC; other
-  row updates no longer rewrite edited timestamps.
+- Current schema definitions omit implicit `ON UPDATE CURRENT_TIMESTAMP`
+  attributes on both drivers. Application edits update edited timestamps
+  explicitly in UTC; other row updates do not rewrite edited timestamps.
 
 ## Installer, CLI tools, and bundled mods
 
@@ -202,18 +200,12 @@ UTC storage is enforced for both drivers:
   columns (no `DATETIME` columns). `TIMESTAMP` values are stored internally in
   UTC by MySQL, so pinning the session to UTC reads them correctly without
   rewriting existing data.
-- Upgrade migration `022_convert_timestamps_to_utc.php`:
-  - On MySQL, skips `TIMESTAMP` columns (already UTC internally) and converts
-    any legacy `DATETIME` values from the pre-upgrade PHP storage timezone to
-    UTC using DST-aware PHP conversion. Converted columns are normalized to
-    their current `TIMESTAMP` definition so reruns are idempotent.
-  - On SQLite it is a no-op because the baseline schema already stores UTC.
-  - Existing installations should take a normal database backup before running
-    migrations. The migration test fixture verifies winter/summer offsets,
-    untouched `TIMESTAMP` data, and rerun idempotency.
+- Pre-release migration history was squashed into `001_initial_schema.php`;
+  the old UTC-conversion migration is no longer needed for new installs.
+  Fresh databases store UTC from the start on both drivers.
 - Timestamp conversion/display tests live in `tests/timezone.php` (offsets,
   DST transitions, PHP-default independence, MySQL session UTC) and
-  `tests/database_schema.php` (legacy MySQL fixture).
+  `tests/database_schema.php` (schema timestamp types and SQLite UTC defaults).
 
 ## Handling all `CreateTable()` methods
 
@@ -251,24 +243,26 @@ Implemented in `app/Classes/Schema.php`:
   SQLite: columns/defaults, primary keys, unique/regular/fulltext indexes,
   named foreign keys, and checks.
 - Fresh installs create the complete current core schema (26 tables including
-  `bit_settings` and `bit_migrations`) on both drivers. MySQL keeps applying
-  its numbered upgrades after table creation; those migrations remain
-  idempotent on the complete fresh schema.
+  `bit_settings` and `bit_migrations`) on both drivers. Migration
+  `001_initial_schema.php` idempotently ensures that same schema and records
+  the version 1 baseline.
 - `tests/database_schema.php` verifies every `CreateTable()` method on both
-  drivers, fresh MySQL migrations, fresh SQLite baselines, SQLite foreign key
-  cascades and explicit timestamp updates, and the MySQL UTC conversion fixture.
+  drivers, the baseline migration, a temporary follow-up migration, SQLite
+  foreign key cascades, explicit timestamp updates, and SQLite UTC defaults.
 - The bundled chat mod tables are registered in `Schema::Tables()` for its
   migrations, but remain outside `Schema::TableNames()` and the core baseline so
   they are only created when the mod is enabled.
 
 ## Future migration rule
 
-- Existing MySQL migrations `001`-`021` are frozen historical MySQL
-  migrations; do not rewrite their behavior for SQLite.
-- `Migrator::SQLITE_BASELINE_VERSION` is `21`. A fresh SQLite database runs
-  `Schema::CreateCurrentSchema()` and records versions 1-21 in
-  `bit_migrations` without replaying their callbacks. Migrations numbered 22
-  and higher run on both drivers.
+- Pre-release migration history was squashed into `001_initial_schema.php`,
+  which creates the complete current schema through
+  `Schema::CreateCurrentSchema()`. Development databases created before the
+  squash should be reset/reinstalled instead of upgraded across the reset
+  numbering.
+- Migrations run in sequential order on both drivers; the next new migration
+  after the baseline is `002`. There is no SQLite-specific baseline or frozen
+  legacy migration set.
 - On SQLite, the migration lock uses a `BEGIN IMMEDIATE` transaction that is
   committed on success and rolled back on failure; MySQL keeps
   `GET_LOCK`/`RELEASE_LOCK`. Migration recording uses a driver-specific
@@ -313,13 +307,11 @@ Implemented in `app/Classes/Schema.php`:
    - Add `app/Classes/Schema.php` and route every `CreateTable()`, installer
      `bit_settings`, and `bit_migrations` schema through it with complete
      logical MySQL/SQLite definitions.
-   - Add SQLite baseline handling (versions 1-21 recorded via
-     `Schema::CreateCurrentSchema()`), SQLite transaction-based migration lock,
-     and driver-aware migration metadata/upsert helpers.
-   - Pin MySQL sessions to UTC, make `Timezone` storage always UTC, update
-     application timestamp writes/comparisons to UTC helpers, and add
-     idempotent migration `022_convert_timestamps_to_utc.php` for legacy
-     `DATETIME` data plus `TIMESTAMP` audit documentation.
+   - Add SQLite transaction-based migration lock and driver-aware migration
+     metadata/upsert helpers (pre-release history was later squashed into
+     `001_initial_schema.php`).
+   - Pin MySQL sessions to UTC, make `Timezone` storage always UTC, and update
+     application timestamp writes/comparisons to UTC helpers.
    - Add `tests/timezone.php` and `tests/database_schema.php`; stop after
      Step 3 (portable shared SQL and endpoint verification remain Step 4).
 
@@ -331,10 +323,11 @@ Implemented in `app/Classes/Schema.php`:
    - Search keeps MySQL FULLTEXT when available and uses portable
      `LIKE ... ESCAPE '!'` on SQLite; thread/post edits write UTC timestamps
      explicitly.
-   - Add migration `023_remove_implicit_timestamp_updates.php` and
-     `tests/portable_flows.php`; verify real HTTP flows on isolated MySQL and
-     SQLite sites (home, login/logout, registration/activation, search, thread
-     reply, admin pages, settings API, feed, sitemap) with no PHP errors.
+   - Add `tests/portable_flows.php` and make edited timestamps explicit in UTC
+     (pre-release timestamp cleanup was later folded into the squashed
+     baseline). Verify real HTTP flows on isolated MySQL and SQLite sites
+     (home, login/logout, registration/activation, search, thread reply, admin
+     pages, settings API, feed, sitemap) with no PHP errors.
 
 5. **Step 5 - Installer, tools, bundled mods, and docs** *(completed on this branch)*
    - Installer Step 2 reports MySQLi and PDO SQLite, Step 3 adds the driver
@@ -399,12 +392,10 @@ Implemented in `app/Classes/Schema.php`:
 
 - [ ] Every `CreateTable()` method and installer schema path creates the full
       current schema on both drivers.
-- [ ] SQLite fresh install records the baseline migration version; old MySQL
-      migrations are not replayed on SQLite.
+- [ ] Fresh install records the squashed baseline migration (`001`); a new
+      test migration runs once on both drivers and is skipped on rerun.
 - [ ] A new test migration runs once on both drivers and is skipped on rerun.
 - [ ] UTC storage and display conversion tests pass around non-UTC offsets/DST.
-- [ ] Existing MySQL data conversion migration tested on a backup/fixture;
-      timestamps verified before/after.
 - [ ] Foreign keys/cascade behavior verified on SQLite.
 
 ### Step 4 specific checklist

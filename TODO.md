@@ -139,35 +139,31 @@ Items marked **good first issue** are small and self-contained.
   handle lock/deadlock cases.
 - [x] **Protect against nested queries.** The single-active-statement restriction is documented
   on `Database`, and fetching without an active result throws a clear `DatabaseException`.
-- [x] **Add the remaining indexes and column defaults.** Migration 15 adds unique indexes
-  on account username/email, indexes for last activity, thread forums/users, and post
-  threads/users, plus defaults for thread flags/prefix/like counters and post like counters.
-  Fresh installs receive the same definitions in their `CREATE TABLE` statements.
-- [x] **Add foreign keys with deliberate `ON DELETE` behavior.** Migration 16 cleans orphaned
-  rows, normalizes referenced ID columns to unsigned integers, and adds foreign keys for accounts,
-  categories, forums, subforums, threads, posts, likes, edit history, subscriptions, read
-  positions, reports, and notifications. Content and dependent rows use cascades where safe;
-  authored content, ranks, categories, and forums use restrictive rules. Manual deletes remain
-  only for notification/report targets that use `0` as a sentinel.
+- [x] **Add indexes and column defaults.** The schema includes unique indexes on account
+  username/email, indexes for last activity and thread/post lookups, and defaults for thread
+  flags/prefix/like counters and post like counters.
+- [x] **Add foreign keys with deliberate `ON DELETE` behavior.** The schema includes foreign
+  keys for accounts, categories, forums, subforums, threads, posts, likes, edit history,
+  subscriptions, read positions, reports, users/bans, and notifications. Content and dependent
+  rows use cascades where safe; authored content, ranks, categories, and forums use restrictive
+  rules.
 - [x] **Add a migration system.** `app/migrations/` contains numbered migrations and
   `Migrator` records applied versions in `bit_migrations`. Pending upgrades run once on the
-  next request, guarded by a MySQL advisory lock; fresh installs run the same migrations after
-  the installer creates the baseline schema. The per-request `EnsureSchema()` checks and
-  `Schema::EnsureCore()` have been removed.
-- [x] **Remove magic row IDs.** Migration 17 replaces `bit_settings.id = 0` with a
-  `settings_key = 'core'` primary key, drops the legacy `id` column, and adds a single-row
-  `CHECK` constraint. Built-in ranks are now found by name through `RankController` instead of
-  hard-coded IDs. Migration 18 adds an `is_system` flag for the BitBot account so member, online,
-  admin, and dashboard queries no longer assume `id > 1`.
+  next request, guarded by driver-specific locks. Pre-release history was squashed into
+  `001_initial_schema.php`, which idempotently creates the current schema baseline.
+- [x] **Use stable settings and system-account keys.** `bit_settings` uses
+  `settings_key = 'core'` with a single-row `CHECK` constraint; built-in ranks are found by
+  name through `RankController`, and the BitBot account carries an `is_system` flag so
+  member/online/admin queries do not assume hard-coded IDs.
 - [x] **Add SQLite support as a second database driver.** `Database` delegates to MySQLi and PDO
   SQLite drivers through the shared facade; `Database::FromConfig()` keeps MySQL as the default when
   `driver` is absent and validates SQLite files under `app/storage/`. SQLite connections enable
   foreign keys, WAL, and a busy timeout, and both drivers expose metadata helpers, portable
   `LockClause()`/`Upsert()`, and UTC storage helpers.
-- [x] **Make schema creation and migrations portable.** `Schema` renders complete MySQL and SQLite
-  definitions for all core tables; fresh SQLite installs record baseline versions 1-21; migrations
-  22-23 and shared code avoid MySQL-only timestamp, upsert, lock, and multi-table update behavior;
-  search keeps MySQL FULLTEXT with a portable SQLite `LIKE` fallback.
+- [x] **Make schema creation and migrations portable.** `Schema` renders complete MySQL and
+  SQLite definitions for all core tables; `001_initial_schema.php` is the squashed baseline on
+  both drivers; shared code and migrations avoid MySQL-only timestamp, upsert, lock, and
+  multi-table update behavior; search keeps MySQL FULLTEXT with a portable SQLite `LIKE` fallback.
 - [x] **Add dual-driver installer, tools, and bundled mods.** Installer requirements/selector and
   `ConfigWriter` support fresh MySQL and SQLite installs; `health`, `backup`, and `restore`
   support both drivers; bundled chat and social-login mods boot, migrate, and serve requests on both

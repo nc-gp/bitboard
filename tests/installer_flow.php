@@ -532,7 +532,9 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 23, $driver . ' installer: migrations 1-23 are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 1, $driver . ' installer: baseline migration is recorded');
+    $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
+    check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $db->Close();
 
     // Login with the installed admin via HTTP.

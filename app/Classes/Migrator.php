@@ -25,7 +25,6 @@ use Throwable;
 class Migrator
 {
     public const TABLE = 'bit_migrations';
-    public const SQLITE_BASELINE_VERSION = 21;
     private const LOCK_NAME = 'bitboard_migrations';
     private const LOCK_TIMEOUT = 20;
 
@@ -59,22 +58,6 @@ class Migrator
             // Another request may have completed the upgrade while we waited.
             $applied = self::Applied($db);
             $ran = [];
-            $isSqlite = $db->Driver() === 'sqlite';
-            $baseline = $isSqlite ? min(self::SQLITE_BASELINE_VERSION, $latest) : 0;
-
-            if ($isSqlite)
-            {
-                foreach (self::Migrations() as $version => $migration)
-                {
-                    if ($version <= $baseline && !isset($applied[$version]))
-                    {
-                        // Fresh SQLite databases establish the complete current
-                        // schema before recording the legacy migrations as applied.
-                        Schema::CreateCurrentSchema($db);
-                        break;
-                    }
-                }
-            }
 
             foreach (self::Migrations() as $version => $migration)
             {
@@ -83,15 +66,8 @@ class Migrator
 
                 try
                 {
-                    if ($isSqlite && $version <= $baseline)
-                    {
-                        self::Record($db, $version, $migration['name']);
-                    }
-                    else
-                    {
-                        ($migration['up'])($db);
-                        self::Record($db, $version, $migration['name']);
-                    }
+                    ($migration['up'])($db);
+                    self::Record($db, $version, $migration['name']);
                 }
                 catch (Throwable $e)
                 {

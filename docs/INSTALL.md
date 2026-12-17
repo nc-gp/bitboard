@@ -132,9 +132,12 @@ see [DATABASE.md](DATABASE.md) for schema and portable SQL rules.
 The database user needs `CREATE`/`ALTER` privileges while an upgrade runs; you can revoke them
 again afterwards if your host allows it.
 
-To add a migration, create the next sequential `NNN_description.php` file returning `version`,
-`name`, and an `up` callable. Keep migrations idempotent so they are safe on databases that already
-received an earlier in-place upgrade.
+Pre-release migration history is squashed into `001_initial_schema.php`, which creates the
+current schema baseline. To add a post-release migration, create the next sequential
+`NNN_description.php` file (starting at `002`) returning `version`, `name`, and an `up`
+callable. Keep migrations idempotent so they are safe on databases that already received an
+earlier in-place upgrade. Development databases created before the squash should be
+reset/reinstalled.
 
 ## Nginx
 

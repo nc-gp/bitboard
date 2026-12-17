@@ -207,19 +207,9 @@ function testControllerTablesMySql(array $config): void
         check(count($timestampColumns) > 0, 'mysql controllers: schema includes timestamp columns');
         check(count($datetimeColumns) === 0, 'mysql controllers: all timestamp columns use TIMESTAMP');
 
-        // Fresh installer migrations expect at least one rank when adding FKs.
-        $db->Query(
-            'INSERT INTO bit_ranks (id, rank_name, rank_format, rank_flags, rank_position) VALUES (?, ?, ?, ?, ?)',
-            1,
-            'Admin',
-            '{username}',
-            0,
-            100
-        );
-
         $ran = Migrator::Run($db);
         $versions = array_column($ran, 'version');
-        check(in_array(22, $versions, true), 'mysql controllers: migration 22 runs');
+        check(in_array(1, $versions, true), 'mysql controllers: baseline migration runs');
         check(in_array($testMigrationVersion, $versions, true), 'mysql controllers: test migration runs');
         check(Migrator::Run($db) === [], 'mysql controllers: second migration run is skipped');
         verifySchemaTables('mysql controllers after migrations', $db, true);
@@ -245,8 +235,8 @@ function testControllerTablesSqlite(string $relativePath, string $fullPath): voi
 
         $ran = Migrator::Run($db);
         $versions = array_column($ran, 'version');
-        check(count($versions) === $testMigrationVersion, 'sqlite controllers: fresh baseline records 1-21 and runs later migrations');
-        check(in_array(21, $versions, true) && in_array(22, $versions, true) && in_array($testMigrationVersion, $versions, true), 'sqlite controllers: baseline and new migrations are reported');
+        check(count($versions) === $testMigrationVersion, 'sqlite controllers: baseline and test migrations run');
+        check(in_array(1, $versions, true) && in_array($testMigrationVersion, $versions, true), 'sqlite controllers: baseline and new migrations are reported');
         check(Migrator::Run($db) === [], 'sqlite controllers: second migration run is skipped');
         verifySchemaTables('sqlite controllers after migrations', $db, true);
 
@@ -280,13 +270,10 @@ function testSqliteFreshBaseline(string $relativePath, string $fullPath): void
 
     try
     {
-        check(Migrator::SQLITE_BASELINE_VERSION === 21, 'sqlite baseline version is 21');
-
         $ran = Migrator::Run($db);
         $versions = array_column($ran, 'version');
         check(count($versions) === $testMigrationVersion, 'sqlite fresh baseline: all migrations are reported as applied');
-        check(in_array(1, $versions, true) && in_array(21, $versions, true), 'sqlite fresh baseline: legacy migrations 1-21 recorded without replay');
-        check(in_array(22, $versions, true) && in_array($testMigrationVersion, $versions, true), 'sqlite fresh baseline: migrations after baseline run');
+        check(in_array(1, $versions, true) && in_array($testMigrationVersion, $versions, true), 'sqlite fresh baseline: baseline and test migrations run');
         verifySchemaTables('sqlite fresh baseline', $db, true);
 
         $fkRow = $db->Query('PRAGMA foreign_keys')->FetchArray();
@@ -296,7 +283,7 @@ function testSqliteFreshBaseline(string $relativePath, string $fullPath): void
 
         $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
         check((int) ($migrationCount['total'] ?? 0) === $testMigrationVersion, 'sqlite fresh baseline: all migrations are recorded');
-        $baselineRow = $db->Query('SELECT applied_at FROM bit_migrations WHERE version = ?', 21)->FetchArray();
+        $baselineRow = $db->Query('SELECT applied_at FROM bit_migrations WHERE version = ?', 1)->FetchArray();
         check(!empty($baselineRow['applied_at']), 'sqlite fresh baseline: baseline row has applied_at timestamp');
 
         $db->Query('INSERT INTO bit_login_attempts (ip, identifier) VALUES (?, ?)', '127.0.0.1', 'utc-probe');
@@ -491,88 +478,6 @@ function testSqliteForeignKeysAndExplicitTimestamps(string $relativePath, string
     }
 }
 
-function testMySqlUtcConversionFixture(array $config): void
-{
-    withMySqlTestDatabase($config, static function (Database $db, string $dbName) use ($config): void {
-        Schema::CreateCurrentSchema($db);
-
-        // Simulate a legacy row written while MySQL's session timezone was +02:00.
-        $raw = new mysqli($config['host'], $config['user'], $config['pass'], $dbName);
-
-        try
-        {
-            $raw->query("SET time_zone = '+02:00'");
-            $raw->query("INSERT INTO bit_login_attempts (ip, identifier, attempted_at) VALUES ('legacy-ip', 'legacy-user', '2026-07-15 12:00:00')");
-        }
-        finally
-        {
-            $raw->close();
-        }
-
-        $timestampBefore = (string) $db->Query(
-            "SELECT attempted_at FROM bit_login_attempts WHERE identifier = 'legacy-user' LIMIT 1"
-        )->FetchArray()['attempted_at'];
-        check($timestampBefore === '2026-07-15 10:00:00', 'mysql fixture: legacy TIMESTAMP is read as UTC through the new session');
-
-        // Simulate a legacy DATETIME column containing old local wall-clock values.
-        $db->Query('ALTER TABLE bit_audit_log MODIFY created_at DATETIME NOT NULL');
-        $db->Query('INSERT INTO bit_audit_log (action, created_at) VALUES (?, ?)', 'probe-summer', '2026-07-15 12:00:00');
-        $db->Query('INSERT INTO bit_audit_log (action, created_at) VALUES (?, ?)', 'probe-winter', '2026-01-15 12:00:00');
-
-        $migration = require dirname(__DIR__) . '/app/migrations/022_convert_timestamps_to_utc.php';
-        check(($migration['version'] ?? 0) === 22 && is_callable($migration['up'] ?? null), 'mysql fixture: migration 22 file is valid');
-
-        $previousTimezone = date_default_timezone_get();
-        date_default_timezone_set('Europe/Berlin');
-
-        try
-        {
-            ($migration['up'])($db);
-        }
-        finally
-        {
-            date_default_timezone_set($previousTimezone);
-        }
-
-        $values = [];
-
-        foreach ($db->Query('SELECT action, created_at FROM bit_audit_log ORDER BY action ASC')->FetchAll() as $row)
-            $values[(string) $row['action']] = (string) $row['created_at'];
-
-        check(($values['probe-summer'] ?? '') === '2026-07-15 10:00:00', 'mysql fixture: summer DATETIME converts from CEST to UTC');
-        check(($values['probe-winter'] ?? '') === '2026-01-15 11:00:00', 'mysql fixture: winter DATETIME converts from CET to UTC');
-
-        $meta = $db->Query(
-            "SELECT DATA_TYPE AS data_type FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bit_audit_log' AND COLUMN_NAME = 'created_at'"
-        )->FetchArray();
-        check(strtolower((string) ($meta['data_type'] ?? '')) === 'timestamp', 'mysql fixture: legacy DATETIME column is normalized to TIMESTAMP');
-
-        $timestampAfter = (string) $db->Query(
-            "SELECT attempted_at FROM bit_login_attempts WHERE identifier = 'legacy-user' LIMIT 1"
-        )->FetchArray()['attempted_at'];
-        check($timestampAfter === $timestampBefore, 'mysql fixture: migration does not rewrite existing TIMESTAMP values');
-
-        date_default_timezone_set('Europe/Berlin');
-
-        try
-        {
-            ($migration['up'])($db);
-        }
-        finally
-        {
-            date_default_timezone_set($previousTimezone);
-        }
-
-        $valuesAfter = [];
-
-        foreach ($db->Query('SELECT action, created_at FROM bit_audit_log ORDER BY action ASC')->FetchAll() as $row)
-            $valuesAfter[(string) $row['action']] = (string) $row['created_at'];
-
-        check($valuesAfter === $values, 'mysql fixture: migration 22 is idempotent on rerun');
-    });
-}
-
 $suffix = bin2hex(random_bytes(4));
 $latestRealMigration = 0;
 
@@ -629,7 +534,6 @@ try
     $full = registerSqlitePath($relative);
     testSqliteForeignKeysAndExplicitTimestamps($relative, $full);
 
-    testMySqlUtcConversionFixture($config);
 }
 finally
 {
