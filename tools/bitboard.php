@@ -5,8 +5,11 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/auto_loader.php';
 
+use App\Classes\Database;
+use App\Classes\DatabaseException;
 use App\Classes\Log;
 use App\Classes\Mods\ModManager;
+use App\Classes\Schema;
 
 const BB_ROOT = __DIR__ . '/..';
 
@@ -18,7 +21,7 @@ switch ($command)
         exit(Backup(LoadConfig(), $argv[2] ?? null));
     case 'restore':
         if (!isset($argv[2]))
-            Fail('Usage: php tools/bitboard.php restore <file.sql> [--force]');
+            Fail('Usage: php tools/bitboard.php restore <file> [--force]');
         exit(Restore(LoadConfig(), $argv[2], in_array('--force', $argv, true)));
     case 'health':
         exit(Health(LoadConfig()));
@@ -36,11 +39,12 @@ switch ($command)
 function Usage(): void
 {
     echo 'BitBoard operations' . PHP_EOL . PHP_EOL;
-    echo '  php tools/bitboard.php backup [path.sql]' . PHP_EOL;
-    echo '  php tools/bitboard.php restore <file.sql> [--force]' . PHP_EOL;
+    echo '  php tools/bitboard.php backup [path]' . PHP_EOL;
+    echo '  php tools/bitboard.php restore <file> [--force]' . PHP_EOL;
     echo '  php tools/bitboard.php health' . PHP_EOL;
     echo '  php tools/bitboard.php mods' . PHP_EOL . PHP_EOL;
-    echo 'Backups default to app/storage/backups/bitboard-YYYYmmdd-HHMMSS.sql.' . PHP_EOL;
+    echo 'Backups default to app/storage/backups/bitboard-YYYYmmdd-HHMMSS.sql for MySQL' . PHP_EOL;
+    echo 'and bitboard-YYYYmmdd-HHMMSS.sqlite for SQLite.' . PHP_EOL;
 }
 
 function LoadConfig(): array
@@ -53,10 +57,45 @@ function LoadConfig(): array
 
     require $path;
 
+    try
+    {
+        $driver = Database::ConfiguredDriver($config);
+    }
+    catch (DatabaseException $e)
+    {
+        Fail($e->getMessage());
+    }
+
+    if ($driver === 'sqlite')
+    {
+        $config['driver'] = 'sqlite';
+
+        try
+        {
+            Database::SqlitePath($config);
+        }
+        catch (DatabaseException $e)
+        {
+            Fail($e->getMessage());
+        }
+
+        return $config;
+    }
+
+    if ($driver !== 'mysql')
+        Fail('Unsupported database driver: ' . $driver);
+
     if (!isset($config['host'], $config['user'], $config['pass'], $config['name']))
         Fail('app/config.php does not define host, user, pass, and name.');
 
+    $config['driver'] = 'mysql';
+
     return $config;
+}
+
+function ConfigDriver(array $config): string
+{
+    return Database::ConfiguredDriver($config);
 }
 
 function Connect(array $config): mysqli
@@ -87,7 +126,34 @@ function OpenConnection(array $config): mysqli
     return $db;
 }
 
+function OpenSqlitePdo(string $file): PDO
+{
+    $pdo = new PDO('sqlite:' . str_replace('\\', '/', $file), null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+    $pdo->exec('PRAGMA busy_timeout = 5000');
+
+    return $pdo;
+}
+
 function Backup(array $config, ?string $path): int
+{
+    if (ConfigDriver($config) === 'sqlite')
+        return BackupSqlite($config, $path);
+
+    return BackupMySql($config, $path);
+}
+
+function Restore(array $config, string $file, bool $force): int
+{
+    if (ConfigDriver($config) === 'sqlite')
+        return RestoreSqlite($config, $file, $force);
+
+    return RestoreMySql($config, $file, $force);
+}
+
+function BackupMySql(array $config, ?string $path): int
 {
     $db = Connect($config);
     $path = $path !== null && trim($path) !== ''
@@ -183,7 +249,7 @@ function Backup(array $config, ?string $path): int
     return 0;
 }
 
-function Restore(array $config, string $file, bool $force): int
+function RestoreMySql(array $config, string $file, bool $force): int
 {
     if (!is_file($file) || !is_readable($file))
         Fail('Backup file is not readable: ' . $file);
@@ -221,6 +287,170 @@ function Restore(array $config, string $file, bool $force): int
     $db->close();
 
     Log::Info('Database restored', ['file' => $file]);
+
+    echo 'Restore completed from: ' . $file . PHP_EOL;
+
+    return 0;
+}
+
+function BackupSqlite(array $config, ?string $path): int
+{
+    try
+    {
+        $source = Database::SqlitePath($config);
+    }
+    catch (Throwable $e)
+    {
+        Fail($e->getMessage());
+    }
+
+    if (!is_file($source))
+        Fail('SQLite database file does not exist: ' . $source);
+
+    $path = $path !== null && trim($path) !== ''
+        ? $path
+        : BB_ROOT . '/app/storage/backups/bitboard-' . date('Ymd-His') . '.sqlite';
+
+    if (is_dir($path))
+        Fail('Backup path is a directory: ' . $path);
+
+    if (SameFilePath($path, $source))
+        Fail('Backup path must be different from the configured SQLite database file.');
+
+    $directory = dirname($path);
+
+    if (!is_dir($directory) && !@mkdir($directory, 0775, true))
+        Fail('Unable to create backup directory: ' . $directory);
+
+    $temp = $path . '.tmp-' . bin2hex(random_bytes(4));
+
+    try
+    {
+        $pdo = OpenSqlitePdo($source);
+        $pdo->exec('VACUUM INTO ' . $pdo->quote($temp));
+        $pdo = null;
+    }
+    catch (Throwable $e)
+    {
+        if (is_file($temp))
+            @unlink($temp);
+
+        Fail('SQLite backup failed: ' . $e->getMessage());
+    }
+
+    if (!is_file($temp) || filesize($temp) === 0)
+    {
+        if (is_file($temp))
+            @unlink($temp);
+
+        Fail('SQLite backup failed: snapshot file was not created.');
+    }
+
+    if (is_file($path) && !@unlink($path))
+    {
+        @unlink($temp);
+        Fail('Unable to replace existing backup file: ' . $path);
+    }
+
+    if (!@rename($temp, $path))
+    {
+        @unlink($temp);
+        Fail('Unable to write backup file: ' . $path);
+    }
+
+    @chmod($path, 0600);
+    $size = (int) filesize($path);
+    Log::Info('Database backup created', ['path' => $path, 'bytes' => $size, 'driver' => 'sqlite']);
+
+    echo 'Backup written: ' . $path . PHP_EOL;
+    echo 'Size: ' . number_format($size) . ' bytes' . PHP_EOL;
+
+    return 0;
+}
+
+function RestoreSqlite(array $config, string $file, bool $force): int
+{
+    if (!is_file($file) || !is_readable($file))
+        Fail('Backup file is not readable: ' . $file);
+
+    $header = @file_get_contents($file, false, null, 0, 16);
+
+    if ($header !== "SQLite format 3\0")
+        Fail('Backup file is not a valid SQLite database: ' . $file);
+
+    try
+    {
+        $check = OpenSqlitePdo($file);
+        $integrity = $check->query('PRAGMA integrity_check')->fetchColumn();
+        $check = null;
+    }
+    catch (Throwable $e)
+    {
+        Fail('Backup file is not a valid SQLite database: ' . $e->getMessage());
+    }
+
+    if ($integrity !== 'ok')
+        Fail('Backup file failed SQLite integrity check: ' . (string) $integrity);
+
+    try
+    {
+        $target = Database::SqlitePath($config);
+    }
+    catch (Throwable $e)
+    {
+        Fail($e->getMessage());
+    }
+
+    $nonEmpty = false;
+
+    if (is_file($target) && filesize($target) > 0)
+    {
+        try
+        {
+            $existing = OpenSqlitePdo($target);
+            $count = (int) $existing->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")->fetchColumn();
+            $existing = null;
+            $nonEmpty = $count > 0;
+        }
+        catch (Throwable $e)
+        {
+            $nonEmpty = true;
+        }
+    }
+
+    if ($nonEmpty && !$force)
+        Fail('Refusing to restore into a non-empty database. Re-run with --force after taking a backup.');
+
+    $directory = dirname($target);
+
+    if (!is_dir($directory) || !is_writable($directory))
+        Fail('SQLite database directory is not writable: ' . $directory);
+
+    $temp = $target . '.restore-' . bin2hex(random_bytes(4));
+
+    if (!@copy($file, $temp))
+        Fail('Unable to stage SQLite restore in: ' . $directory);
+
+    if (is_file($target) && !@unlink($target))
+    {
+        @unlink($temp);
+        Fail('Unable to replace existing SQLite database file: ' . $target);
+    }
+
+    foreach ([$target . '-wal', $target . '-shm', $target . '-journal'] as $sidecar)
+    {
+        if (is_file($sidecar))
+            @unlink($sidecar);
+    }
+
+    if (!@rename($temp, $target))
+    {
+        @unlink($temp);
+        Fail('Unable to restore SQLite database file: ' . $target);
+    }
+
+    @chmod($target, 0600);
+    Log::Info('Database restored', ['file' => $file, 'driver' => 'sqlite']);
 
     echo 'Restore completed from: ' . $file . PHP_EOL;
 
@@ -272,9 +502,10 @@ function Health(array $config): int
 {
     $failures = 0;
     $warnings = 0;
+    $driver = ConfigDriver($config);
 
     $report = static function (string $status, string $label, string $detail = '') use (&$failures, &$warnings): void {
-        echo '[' . $status . '] ' . $label . ($detail !== '' ? ' — ' . $detail : '') . PHP_EOL;
+        echo '[' . $status . '] ' . $label . ($detail !== '' ? ' - ' . $detail : '') . PHP_EOL;
 
         if ($status === 'FAIL')
             $failures++;
@@ -287,7 +518,9 @@ function Health(array $config): int
     else
         $report('FAIL', 'PHP version', PHP_VERSION . ' (8.0+ required)');
 
-    foreach (['mysqli', 'mbstring', 'fileinfo', 'json'] as $extension)
+    $extensions = ['mbstring', 'fileinfo', 'json', $driver === 'sqlite' ? 'pdo_sqlite' : 'mysqli'];
+
+    foreach ($extensions as $extension)
     {
         if (extension_loaded($extension))
             $report('OK', 'Extension: ' . $extension);
@@ -299,6 +532,8 @@ function Health(array $config): int
         $report('OK', 'Configuration file');
     else
         $report('FAIL', 'Configuration file', 'app/config.php is missing');
+
+    $report('OK', 'Database driver', $driver);
 
     if (is_file(BB_ROOT . '/app/install/lock'))
         $report('OK', 'Installer lock');
@@ -319,49 +554,36 @@ function Health(array $config): int
 
     try
     {
-        $db = OpenConnection($config);
-        $report('OK', 'Database connection', $config['name']);
-
-        $tablesResult = $db->query('SHOW TABLES');
-        $tables = [];
-
-        if ($tablesResult !== false)
+        if ($driver === 'sqlite')
         {
-            while ($row = $tablesResult->fetch_row())
-                $tables[] = (string) $row[0];
+            $sqlitePath = Database::SqlitePath($config);
 
-            $tablesResult->free();
+            if (!is_file($sqlitePath))
+                throw new RuntimeException('SQLite database file is missing: ' . $sqlitePath);
+
+            $sqliteDirectory = dirname($sqlitePath);
+            $report(is_writable($sqliteDirectory) ? 'OK' : 'WARN', 'SQLite database directory', is_writable($sqliteDirectory) ? 'writable' : $sqliteDirectory . ' is not writable');
+
+            if (!is_writable($sqlitePath))
+                $report('WARN', 'SQLite database file', $sqlitePath . ' is not writable');
+
+            $db = Database::FromConfig($config);
+            $report('OK', 'Database connection', (string) ($config['path'] ?? $sqlitePath));
+        }
+        else
+        {
+            $db = Database::FromConfig($config);
+            $report('OK', 'Database connection', (string) $config['name']);
         }
 
-        $required = [
-            'bit_settings',
-            'bit_accounts',
-            'bit_categories',
-            'bit_forums',
-            'bit_subforums',
-            'bit_ranks',
-            'bit_threads',
-            'bit_posts',
-            'bit_account_tokens',
-            'bit_login_attempts',
-            'bit_registration_attempts',
-            'bit_user_bans',
-            'bit_attachments',
-            'bit_notifications',
-            'bit_thread_subscriptions',
-            'bit_reports',
-            'bit_audit_log',
-            'bit_forum_subscriptions',
-            'bit_thread_reads',
-            'bit_prefixes',
-            'bit_migrations',
-            'bit_posts_likes',
-            'bit_threads_likes',
-            'bit_thread_edits',
-            'bit_post_edits',
-        ];
+        $required = Schema::TableNames();
+        $missing = [];
 
-        $missing = array_values(array_diff($required, $tables));
+        foreach ($required as $table)
+        {
+            if (!$db->TableExists($table))
+                $missing[] = $table;
+        }
 
         if (empty($missing))
             $report('OK', 'Core tables', count($required) . ' present');
@@ -378,13 +600,7 @@ function Health(array $config): int
         {
             foreach ($columns as $column)
             {
-                $result = $db->query("SHOW COLUMNS FROM `" . $table . "` LIKE '" . $column . "'");
-                $exists = $result !== false && $result->num_rows > 0;
-
-                if ($result !== false)
-                    $result->free();
-
-                if (!$exists)
+                if (!$db->ColumnExists($table, $column))
                     $missingColumns[] = $table . '.' . $column;
             }
         }
@@ -394,7 +610,18 @@ function Health(array $config): int
         else
             $report('FAIL', 'Locale, timezone, and notification columns', 'missing: ' . implode(', ', $missingColumns) . ' (reload the site to apply pending migrations)');
 
-        $db->close();
+        if ($driver === 'sqlite')
+        {
+            $fkRow = $db->Query('PRAGMA foreign_keys')->FetchArray();
+            $foreignKeys = (int) (array_values($fkRow)[0] ?? 0);
+            $report($foreignKeys === 1 ? 'OK' : 'WARN', 'SQLite foreign keys', $foreignKeys === 1 ? 'enabled' : 'disabled');
+
+            $journalRow = $db->Query('PRAGMA journal_mode')->FetchArray();
+            $journal = strtolower((string) (array_values($journalRow)[0] ?? ''));
+            $report($journal === 'wal' ? 'OK' : 'WARN', 'SQLite journal mode', $journal !== '' ? $journal : 'unknown');
+        }
+
+        $db->Close();
     }
     catch (Throwable $e)
     {
@@ -410,9 +637,28 @@ function Health(array $config): int
     return $failures > 0 ? 1 : 0;
 }
 
+function SameFilePath(string $first, string $second): bool
+{
+    $firstReal = realpath($first);
+    $secondReal = realpath($second);
+
+    if ($firstReal === false || $secondReal === false)
+        return false;
+
+    $firstReal = str_replace('\\', '/', $firstReal);
+    $secondReal = str_replace('\\', '/', $secondReal);
+
+    if (DIRECTORY_SEPARATOR === '\\')
+        return strcasecmp($firstReal, $secondReal) === 0;
+
+    return $firstReal === $secondReal;
+}
+
 function QuoteIdentifier(string $identifier): string
 {
-    return '`' . str_replace('`', '``', $identifier) . '`';
+    $quote = chr(96);
+
+    return $quote . str_replace($quote, $quote . $quote, $identifier) . $quote;
 }
 
 function SqlValue(mysqli $db, mixed $value): string

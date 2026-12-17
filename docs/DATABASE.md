@@ -14,7 +14,7 @@ query builder package, no external database abstraction library.
 - Existing installs without a `driver` value in `app/config.php` keep using
   MySQL automatically.
 - SQLite database files live under `app/storage/` (outside the public web
-  root; `/app` is already blocked by web-server rules). The default planned
+  root; `/app` is already blocked by web-server rules). The default installer
   path is `app/storage/bitboard.sqlite`.
 - Work happens on feature branches and is merged to `main` only after the
   checklist for the current step passes.
@@ -54,6 +54,7 @@ app/Classes/Database/MySqlResult.php        MySQLi result implementation
 app/Classes/Database/SqliteDriver.php       SQLite PDO implementation
 app/Classes/Database/SqliteResult.php       SQLite result implementation
 app/Classes/Schema.php                      central MySQL/SQLite schema renderer
+app/Classes/Install/ConfigWriter.php        installer app/config.php writer
 app/migrations/022_convert_timestamps_to_utc.php  UTC upgrade migration
 app/migrations/023_remove_implicit_timestamp_updates.php  explicit timestamp updates
 ```
@@ -124,6 +125,9 @@ $config['path'] = 'app/storage/bitboard.sqlite';
 - The configuration path must resolve inside `app/storage/` and the parent
   directory must already exist. `SqliteDriver` itself also accepts an absolute
   or project-relative path or `:memory:` for direct use and tests.
+- The installer writes SQLite `path` values project-relative when possible so
+  deployments stay movable. It creates a missing database file, rejects an
+  existing non-empty file, and removes a newly created file if setup fails.
 - Opening a file-backed connection enables `PRAGMA foreign_keys = ON`, a
   `PRAGMA busy_timeout` of 5000 ms (configurable on the driver constructor),
   and `PRAGMA journal_mode = WAL`.
@@ -152,6 +156,31 @@ $config['path'] = 'app/storage/bitboard.sqlite';
   `ON UPDATE CURRENT_TIMESTAMP` attributes and drops old SQLite trigger
   emulation. Application edits update edited timestamps explicitly in UTC; other
   row updates no longer rewrite edited timestamps.
+
+## Installer, CLI tools, and bundled mods
+
+- Installer Step 2 reports both MySQLi and PDO SQLite requirements and requires
+  PHP 8.0 plus at least one database extension. Step 3 renders a driver selector
+  with MySQL connection fields or a SQLite file path, validates the selected
+  extension and path on the server, and continues to use
+  `Database::FromConfig()` in steps 4 and 5.
+- `app/Classes/Install/ConfigWriter.php` writes `app/config.php`: MySQL keeps
+  the legacy keys without a `driver` value, while SQLite writes
+  `driver = 'sqlite'` and a validated project-relative or absolute `path`.
+- `tools/bitboard.php` uses `Database::ConfiguredDriver()`/`SqlitePath()` and
+  the `Database` facade. `health` checks the configured connection, core tables
+  via `Schema::TableNames()`, required columns, and SQLite foreign-key/WAL
+  settings. MySQL backup/restore keeps SQL dumps; SQLite backup uses
+  `VACUUM INTO` snapshots and restore validates the header and
+  `PRAGMA integrity_check`, refuses non-empty targets unless `--force`, and
+  removes stale `-wal`/`-shm`/`-journal` sidecars.
+- `Schema` also defines the chat mod tables (`bit_mod_chat_messages` and
+  `bit_mod_chat_typing`) without adding them to the core schema list. Chat
+  migrations 1 and 2 create them through `Schema::CreateTable()`, and migration 3
+  removes the legacy MySQL implicit `ON UPDATE CURRENT_TIMESTAMP` attribute from
+  `bit_mod_chat_typing.updated_at` on existing installs. Chat queries use
+  `Database::Upsert()` and UTC storage helpers; social-login uses the shared
+  provider/account tables and is verified on both drivers.
 
 ## UTC timestamp handling
 
@@ -228,6 +257,9 @@ Implemented in `app/Classes/Schema.php`:
 - `tests/database_schema.php` verifies every `CreateTable()` method on both
   drivers, fresh MySQL migrations, fresh SQLite baselines, SQLite foreign key
   cascades and explicit timestamp updates, and the MySQL UTC conversion fixture.
+- The bundled chat mod tables are registered in `Schema::Tables()` for its
+  migrations, but remain outside `Schema::TableNames()` and the core baseline so
+  they are only created when the mod is enabled.
 
 ## Future migration rule
 
@@ -304,12 +336,23 @@ Implemented in `app/Classes/Schema.php`:
      SQLite sites (home, login/logout, registration/activation, search, thread
      reply, admin pages, settings API, feed, sitemap) with no PHP errors.
 
-5. **Step 5 - Installer, tools, bundled mods, and docs**
-   - Installer driver selector (MySQL fields vs SQLite file path), config
-     writing, schema setup, and step 4/5 factories.
-   - Driver-aware health check, backup, and restore.
-   - Port bundled chat/social-login SQL/migrations.
-   - Update README/docs/TODO and complete final verification matrix.
+5. **Step 5 - Installer, tools, bundled mods, and docs** *(completed on this branch)*
+   - Installer Step 2 reports MySQLi and PDO SQLite, Step 3 adds the driver
+     selector with server-side validation, and `ConfigWriter` writes
+     driver-specific `app/config.php` files. Steps 4 and 5 use
+     `Database::FromConfig()`.
+   - `tools/bitboard.php` has driver-aware `health`, MySQL SQL-dump
+     backup/restore, and SQLite snapshot backup/restore with integrity and
+     non-empty-target/`--force` protections.
+   - Bundled chat tables live in `Schema`; chat migrations 1/2 use
+     `Schema::CreateTable()`, migration 3 removes legacy MySQL implicit
+     `ON UPDATE` behavior, and chat SQL uses portable upserts and UTC bindings.
+     Social-login is verified on both drivers.
+   - README, TODO, and docs/MODS match the shipped driver behavior. Verified with
+     `php -l`, all test scripts (including `tests/install_config.php`), fresh
+     HTTP installer flows on isolated MySQL and SQLite sites, driver-aware tools
+     health/backup/restore, bundled mod enable/boot/migrate and endpoints, local
+     `tools/bitboard.php health`/`mods`, local HTTP smoke, and `git diff --check`.
 
 ## Test checklist after each step
 

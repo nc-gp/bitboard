@@ -46,6 +46,34 @@ class Database
     }
 
     /**
+     * Resolve the configured driver name, defaulting to mysql when omitted.
+     *
+     * @throws DatabaseException When the driver value is not a string.
+     */
+    public static function ConfiguredDriver(array $config): string
+    {
+        $rawDriver = $config['driver'] ?? 'mysql';
+
+        if (!is_string($rawDriver))
+            throw new DatabaseException('Invalid database driver configuration.');
+
+        $driver = strtolower(trim($rawDriver));
+
+        return $driver === '' ? 'mysql' : $driver;
+    }
+
+    /**
+     * Resolve and validate the configured SQLite file path.
+     *
+     * @throws DatabaseException When the path is missing, invalid, or outside
+     *                           app/storage/.
+     */
+    public static function SqlitePath(array $config): string
+    {
+        return self::ResolveSqliteConfigPath($config);
+    }
+
+    /**
      * Build a database connection from an application config array.
      *
      * A missing "driver" key defaults to "mysql" so existing installations
@@ -56,21 +84,11 @@ class Database
      */
     public static function FromConfig(array $config): self
     {
-        $rawDriver = $config['driver'] ?? 'mysql';
-
-        if (!is_string($rawDriver))
-            throw new DatabaseException('Invalid database driver configuration.');
-
-        $driver = strtolower(trim($rawDriver));
-
-        if ($driver === '')
-            $driver = 'mysql';
+        $driver = self::ConfiguredDriver($config);
 
         if ($driver === 'sqlite')
         {
-            $path = self::ResolveSqliteConfigPath($config);
-
-            return new self(new SqliteDriver($path));
+            return new self(new SqliteDriver(self::SqlitePath($config)));
         }
 
         if ($driver !== 'mysql')

@@ -881,6 +881,35 @@ final class Schema
                 ],
                 'primary' => ['id'],
             ],
+
+            // Bundled chat mod tables (created by the mod's own migrations).
+            'bit_mod_chat_messages' => [
+                'columns' => [
+                    'id' => ['type' => 'int', 'length' => 10, 'unsigned' => true, 'auto_increment' => true],
+                    'user_id' => ['type' => 'int', 'length' => 10, 'unsigned' => true],
+                    'message' => ['type' => 'varchar', 'length' => 1000],
+                    'created_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
+                ],
+                'primary' => ['id'],
+                'indexes' => [
+                    ['name' => 'chat_created', 'columns' => ['created_at']],
+                    ['name' => 'chat_user', 'columns' => ['user_id']],
+                ],
+                'foreign' => [
+                    ['name' => 'fk_chat_user', 'columns' => ['user_id'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'CASCADE'],
+                ],
+            ],
+
+            'bit_mod_chat_typing' => [
+                'columns' => [
+                    'user_id' => ['type' => 'int', 'length' => 10, 'unsigned' => true],
+                    'updated_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
+                ],
+                'primary' => ['user_id'],
+                'foreign' => [
+                    ['name' => 'fk_chat_typing_user', 'columns' => ['user_id'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'CASCADE'],
+                ],
+            ],
         ];
     }
 }

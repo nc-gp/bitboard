@@ -18,6 +18,7 @@ class Step_2 extends StepBase implements StepInterface
 
         $phpTemplate = new Template('./app/install/templates/other/', '2_php_ok', true);
         $mysqlTemplate = new Template('./app/install/templates/other/', '2_mysql_ok', true);
+        $sqliteTemplate = new Template('./app/install/templates/other/', '2_sqlite_ok', true);
 
         if(!version_compare(phpversion(), '8.0.0', '>='))
             $phpTemplate = new Template("./app/install/templates/other/", '2_php_bad', true);
@@ -25,11 +26,15 @@ class Step_2 extends StepBase implements StepInterface
         if(!extension_loaded("mysqli"))
             $mysqlTemplate = new Template('./app/install/templates/other/', '2_mysql_bad', true);
 
+        if(!extension_loaded("pdo_sqlite"))
+            $sqliteTemplate = new Template('./app/install/templates/other/', '2_sqlite_bad', true);
+
         $phpTemplate->AddEntry("{phpversion}", phpversion());
         $phpTemplate->Replace();
 
         self::$template->AddEntry("{php}", $phpTemplate->template);
         self::$template->AddEntry("{mysql}", $mysqlTemplate->template);
+        self::$template->AddEntry("{sqlite}", $sqliteTemplate->template);
 
         if(isset($_SESSION['bb-info-mysql']))
         {
@@ -49,9 +54,15 @@ class Step_2 extends StepBase implements StepInterface
 
     public static function Handler()
     {
-        if(!extension_loaded("mysqli"))
+        if (!version_compare(phpversion(), '8.0.0', '>='))
         {
-            SessionManager::AddInformation('mysql', 'Mysql is not installed on the server!', true);
+            SessionManager::AddInformation('mysql', 'PHP 8.0 or newer is required!', true);
+            return;
+        }
+
+        if (!extension_loaded('mysqli') && !extension_loaded('pdo_sqlite'))
+        {
+            SessionManager::AddInformation('mysql', 'Either the MySQLi or PDO SQLite extension is required!', true);
             return;
         }
 

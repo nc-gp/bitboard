@@ -7,7 +7,7 @@
 <div align="center">
   <img src="https://img.shields.io/badge/License-GPL_3.0-green" alt="License: GPL 3.0" />
   <img src="https://img.shields.io/badge/PHP-8.0%2B-blue" alt="PHP 8.0+" />
-  <img src="https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB-orange" alt="MySQL / MariaDB" />
+  <img src="https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB%20%2F%20SQLite-orange" alt="MySQL / MariaDB / SQLite" />
   <img src="https://img.shields.io/badge/Dependencies-none-brightgreen" alt="No dependencies" />
   <img src="https://img.shields.io/badge/Status-early%20development-red" alt="Early development" />
 </div>
@@ -37,10 +37,10 @@
 
 ## Features
 
-BitBoard is dependency-free: plain PHP, MySQLi, and vanilla JavaScript. There is no Composer,
+BitBoard is dependency-free: plain PHP, MySQLi/PDO SQLite, and vanilla JavaScript. There is no Composer,
 npm, or build step. Tabler Icons is the only external front-end asset and is pinned via CDN.
 
-- Responsive six-step web installer with requirement checks, validation, and a finish checklist.
+- Responsive six-step web installer with requirement checks, MySQL/MariaDB or SQLite selection, validation, and a finish checklist.
 - Categories → forums → subforums, with locked-forum permissions.
 - Threads and replies with a Markdown editor, live preview, local drafts, CSRF protection,
   edit history, and permanent deletion.
@@ -85,10 +85,10 @@ it is stored. Drafts stay in the browser’s local storage.
 
 | Component | Version / notes |
 | --- | --- |
-| PHP | 8.0+ (8.1+ recommended), with the `mysqli` extension |
-| Database | MySQL 5.7+ or MariaDB 10.2+ |
+| PHP | 8.0+ (8.1+ recommended), with the `mysqli` extension (MySQL/MariaDB) or `pdo_sqlite` extension (SQLite) |
+| Database | MySQL 5.7+ / MariaDB 10.2+, or SQLite 3.27+ |
 | Web server | Apache 2.4+ with `mod_rewrite`, or Nginx with an equivalent rewrite rule |
-| Filesystem | Temporary write access to `app/` during installation; persistent write access to `app/storage/attachments/` and `app/storage/mail/` |
+| Filesystem | Temporary write access to `app/` during installation; persistent write access to `app/storage/attachments/` and `app/storage/mail/` (and `app/storage/` for a SQLite database file) |
 
 BitBoard runs on Windows and Linux. Root and subdirectory installs are both supported.
 
@@ -126,6 +126,21 @@ theme folder in manually.
 `app/install/lock` and `app/install/step` are sensitive control files. Do not expose, edit, or
 delete them except when intentionally reinstalling on a development copy.
 
+### Database configuration
+
+The installer supports two database drivers and writes the selected connection to `app/config.php`:
+
+- **MySQL / MariaDB** stores `host`, `user`, `pass`, and `name`. Config files without a `driver`
+  key default to MySQL, so existing installations keep working unchanged.
+- **SQLite** stores `driver = 'sqlite'` and a `path` relative to the project root (or an absolute
+  path) that must resolve inside `app/storage/`. The default installer path is
+  `app/storage/bitboard.sqlite`. The installer creates the file when missing and refuses to use an
+  existing non-empty SQLite file.
+
+PHP needs the `mysqli` extension for MySQL/MariaDB or `pdo_sqlite` for SQLite. Keep SQLite
+database files outside the public web root and make sure the web server can write to
+`app/storage/` and the database file.
+
 ### Reinstalling
 
 Restore write access, delete the installer state and config, then reload the site:
@@ -136,8 +151,8 @@ chmod u+w app/config.php
 rm app/install/lock app/install/step app/config.php
 ```
 
-The database is **not** dropped, so existing tables and seeded rows may conflict with a fresh
-install. Only reinstall on a development copy.
+The database is **not** dropped and SQLite database files are left in place, so existing tables
+and seeded rows may conflict with a fresh install. Only reinstall on a development copy.
 
 ### Upgrading
 
@@ -145,10 +160,11 @@ Database changes ship as numbered migrations in `app/migrations/`. After replaci
 files, the next request applies any pending migrations automatically and records them in
 `bit_migrations`; no manual SQL or reinstall is needed.
 
-Back up the database before upgrading. If a migration fails, the request stops before rendering a
-page and the error is written to the PHP error log, so the forum does not silently run against a
-partially upgraded schema. `App\Classes\Migrator::Status($db)` lists applied and pending versions
-for diagnostics.
+Back up the database before upgrading (`php tools/bitboard.php backup`). If a migration fails, the
+request stops before rendering a page and the error is written to the PHP error log, so the forum does
+not silently run against a partially upgraded schema. `App\Classes\Migrator::Status($db)` lists
+applied and pending versions for diagnostics. Migrations must work on both MySQL/MariaDB and SQLite;
+see [docs/DATABASE.md](docs/DATABASE.md) for schema and portable SQL rules.
 
 The database user needs `CREATE`/`ALTER` privileges while an upgrade runs; you can revoke them
 again afterwards if your host allows it.
@@ -159,7 +175,8 @@ received an earlier in-place upgrade.
 
 ### Manual configuration
 
-The installer generates `app/config.php`. To create it by hand:
+The installer generates `app/config.php`. To create it by hand for MySQL/MariaDB, omit the
+`driver` key or set it to `mysql`:
 
 ```php
 <?php
@@ -168,6 +185,18 @@ $config['host'] = 'localhost';
 $config['user'] = 'bitboard';
 $config['pass'] = 'change-me';
 $config['name'] = 'bitboard';
+
+// Optional: append the per-page query count as an HTML comment.
+$config['debug'] = false;
+```
+
+For SQLite, point `path` at a file under `app/storage/`:
+
+```php
+<?php
+
+$config['driver'] = 'sqlite';
+$config['path'] = 'app/storage/bitboard.sqlite';
 
 // Optional: append the per-page query count as an HTML comment.
 $config['debug'] = false;
@@ -285,14 +314,22 @@ php tools/bitboard.php health
 php tools/bitboard.php mods
 php tools/bitboard.php backup
 php tools/bitboard.php backup /path/to/backup.sql
+php tools/bitboard.php backup /path/to/backup.sqlite
 php tools/bitboard.php restore /path/to/backup.sql --force
+php tools/bitboard.php restore /path/to/backup.sqlite --force
 ```
 
-Backups default to `app/storage/backups/`. Restoring into a non-empty database requires
-`--force`; take a fresh backup first. The `mods` command lists installed mods, their status, and
-manifest or boot errors without executing mod code. Application errors and warnings are written as
-JSON lines to `app/storage/logs/bitboard.log` and rotate at 5 MB. If bootstrap fails before the
-normal error page can load, a standalone 500 page is rendered.
+`health` checks PHP/extensions, configuration, the database connection, core tables, required
+columns, and (for SQLite) the database directory plus foreign-key/WAL settings. `mods` lists
+installed mods, their status, and manifest or boot errors without executing mod code.
+
+Backups default to `app/storage/backups/` with a `.sql` extension for MySQL/MariaDB SQL dumps or a
+`.sqlite` extension for SQLite snapshots (`VACUUM INTO`). Restoring into a non-empty database
+requires `--force`; take a fresh backup first and stop writes while a restore runs. SQLite restore
+validates the backup header and integrity check, replaces the configured database file, and removes
+stale `-wal`/`-shm`/`-journal` sidecars. Application errors and warnings are written as JSON lines
+to `app/storage/logs/bitboard.log` and rotate at 5 MB. If bootstrap fails before the normal error
+page can load, a standalone 500 page is rendered.
 
 ## Localization
 
@@ -328,12 +365,15 @@ The full backlog lives in [TODO.md](TODO.md). Next up:
 ## Contributing
 
 1. Pick an item from [TODO.md](TODO.md) or open an issue first.
-2. Keep the project dependency-free: plain PHP, MySQLi, and vanilla JavaScript. Do not add
-   Composer or npm packages.
+2. Keep the project dependency-free: plain PHP, MySQLi/PDO SQLite, and vanilla JavaScript. Do not
+   add Composer or npm packages.
 3. Follow the existing controller/page/widget/template structure.
-4. Test on a fresh installation and describe the manual verification steps in your pull request.
-   Run `php tests/mods_api.php` for the dependency-free mod API checks; other areas still rely on
-   manual verification.
+4. Test on fresh MySQL/MariaDB and SQLite installations where relevant and describe the manual
+   verification steps in your pull request. Dependency-free test scripts live in `tests/`:
+   `php tests/database_driver.php`, `php tests/database_schema.php`, `php tests/timezone.php`,
+   `php tests/portable_flows.php`, `php tests/install_config.php`, and `php tests/mods_api.php`.
+   The database tests use the local `app/config.php` MySQL connection and temporary SQLite files
+   under `app/storage/`; other areas still rely on manual verification.
 
 ## Security
 
@@ -350,7 +390,7 @@ instead of opening a public issue with exploit details.
   <img src="https://contrib.rocks/image?repo=nc-gp/bitboard" alt="Contributors" />
 </a>
 
-Built with PHP, MySQLi, and vanilla JavaScript. [Tabler Icons](https://tabler.io/icons) 3.49.0
+Built with PHP, MySQLi/PDO SQLite, and vanilla JavaScript. [Tabler Icons](https://tabler.io/icons) 3.49.0
 is the only external front-end asset; tooltips, notifications, and the editor helpers are local.
 
 ## License

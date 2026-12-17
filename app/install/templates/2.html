@@ -2,12 +2,15 @@
     <p class="installer-kicker">Requirements</p>
     <h1>Check the server.</h1>
     <p class="installer-lede">
-        BitBoard needs PHP 8.0 or newer and the MySQLi extension. These checks run automatically.
+        BitBoard needs PHP 8.0 or newer. MySQL/MariaDB installs need the MySQLi extension;
+        SQLite installs need the PDO SQLite extension. At least one database driver must be available.
+        These checks run automatically.
     </p>
 
     <div class="installer-requirements">
         {php}
         {mysql}
+        {sqlite}
     </div>
 
     {error}

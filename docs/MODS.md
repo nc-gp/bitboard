@@ -4,7 +4,7 @@
 > named theme variables, templates, public routes, public assets, mod settings, schema migrations,
 > mod-owned admin pages and navigation, the admin lifecycle, and external login providers. The
 > first-party chat mod ships in `app/mods/chat/` and the Discord, Google, and GitHub login
-> providers in `app/mods/social-login/`.
+> providers in `app/mods/social-login/`. Bundled mods support both MySQL/MariaDB and SQLite.
 
 The first-party mod roadmap is:
 
@@ -128,6 +128,15 @@ use App\Classes\Mods\ModContext;
 
 return static function (ModContext $mod): void {
     $mod->migration(1, static function (Database $db): void {
+        if ($db->Driver() === 'sqlite')
+        {
+            $db->Query('CREATE TABLE IF NOT EXISTS bit_mod_example_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL
+            )');
+            return;
+        }
+
         $db->Query('CREATE TABLE IF NOT EXISTS bit_mod_example_items (
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             title VARCHAR(128) NOT NULL
@@ -504,14 +513,26 @@ Mods own their schema. Register migrations during boot:
 use App\Classes\Database;
 
 $mod->migration(1, static function (Database $db): void {
+    if ($db->Driver() === 'sqlite')
+    {
+        $db->Query('CREATE TABLE IF NOT EXISTS bit_mod_example_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )');
+        return;
+    }
+
     $db->Query('CREATE TABLE IF NOT EXISTS bit_mod_example_items (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        title VARCHAR(128) NOT NULL
+        title VARCHAR(128) NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
     )');
 });
 
 $mod->migration(2, static function (Database $db): void {
-    $db->Query('ALTER TABLE bit_mod_example_items ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP');
+    if (!$db->ColumnExists('bit_mod_example_items', 'note'))
+        $db->Query("ALTER TABLE bit_mod_example_items ADD COLUMN note VARCHAR(255) NOT NULL DEFAULT ''");
 });
 ```
 
@@ -521,6 +542,15 @@ $mod->migration(2, static function (Database $db): void {
 - `$mod->schemaVersion()` returns the highest applied version.
 - Write idempotent migrations (`CREATE TABLE IF NOT EXISTS`, guarded `ALTER TABLE`) because a
   failed request can leave a migration pending for the next request.
+- Mods must support both MySQL/MariaDB and SQLite. Branch on `$db->Driver()` (`mysql` or
+  `sqlite`) for driver-specific DDL, use `Database::Upsert()` instead of
+  `ON DUPLICATE KEY UPDATE`, bind UTC timestamps from
+  `Timezone::StorageNow()`/`StorageTimestamp()` instead of `NOW()` or `INTERVAL`, and
+  avoid `ON UPDATE CURRENT_TIMESTAMP`.
+- Bundled first-party mods register their tables in `App\Classes\Schema` and create them through
+  `Schema::CreateTable($db, $table)`. The chat mod's migrations 1 and 2 do this, and migration 3
+  removes the implicit MySQL `ON UPDATE` attribute from existing installations. Third-party mods
+  use guarded driver-aware SQL as shown above.
 - Disabling or deleting a mod does not roll back migrations or drop tables. Destructive cleanup is
   deliberately explicit.
 

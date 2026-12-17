@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Classes\AvatarUtils;
 use App\Classes\Database;
+use App\Classes\Schema;
 use App\Classes\Mods\ModContext;
 use App\Classes\Permissions;
 use App\Classes\RelativeTime;
@@ -12,6 +13,7 @@ use App\Classes\Template;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\SessionManager;
+use App\Classes\Timezone;
 use App\Classes\UsernameUtils;
 
 use App\Forum\Controllers\AccountController;
@@ -97,10 +99,11 @@ return static function (ModContext $mod): void {
                 FROM ' . $typingTable . ' AS t
                 JOIN bit_accounts AS a ON a.id = t.user_id
                 WHERE t.user_id <> ?
-                    AND t.updated_at >= (NOW() - INTERVAL 8 SECOND)
+                    AND t.updated_at >= ?
                 ORDER BY a.username ASC
                 LIMIT 5',
-            $viewerId
+            $viewerId,
+            Timezone::StorageTimestamp(time() - 8)
         )->FetchAll();
 
         $names = [];
@@ -234,7 +237,7 @@ return static function (ModContext $mod): void {
         $onlineAvatars = '';
         $title = trim((string) $mod->setting('title', ''));
         $hasOlderMessages = false;
-        $today = date('Y-m-d');
+        $today = Timezone::StorageDateTime('now')->format('Y-m-d');
 
         if ($title === '')
             $title = Translator::Get('chat.title');
@@ -316,23 +319,16 @@ return static function (ModContext $mod): void {
     };
 
     $mod->migration(1, static function (Database $db) use ($table): void {
-        $db->Query('CREATE TABLE IF NOT EXISTS ' . $table . ' (
-            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT UNSIGNED NOT NULL,
-            message VARCHAR(1000) NOT NULL,
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            KEY chat_created (created_at),
-            KEY chat_user (user_id),
-            CONSTRAINT fk_chat_user FOREIGN KEY (user_id) REFERENCES bit_accounts (id) ON DELETE CASCADE
-        )');
+        Schema::CreateTable($db, $table);
     });
 
     $mod->migration(2, static function (Database $db) use ($typingTable): void {
-        $db->Query('CREATE TABLE IF NOT EXISTS ' . $typingTable . ' (
-            user_id INT UNSIGNED PRIMARY KEY,
-            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            CONSTRAINT fk_chat_typing_user FOREIGN KEY (user_id) REFERENCES bit_accounts (id) ON DELETE CASCADE
-        )');
+        Schema::CreateTable($db, $typingTable);
+    });
+
+    $mod->migration(3, static function (Database $db) use ($typingTable): void {
+        if ($db->Driver() === 'mysql')
+            $db->Query('ALTER TABLE ' . $typingTable . ' MODIFY updated_at ' . Schema::MySqlColumnDefinition($typingTable, 'updated_at'));
     });
 
     $mod->route('messages', static function (array $context) use ($mod, $fetch, $format, $settingInt, $onlineText, $onlineUsers, $typingText): ?array {
@@ -359,14 +355,19 @@ return static function (ModContext $mod): void {
 
         if ($userId > 0 && (bool) $mod->setting('enabled', true))
         {
-            $mod->database()->Query(
-                'INSERT INTO ' . $typingTable . ' (user_id, updated_at) VALUES (?, NOW())
-                    ON DUPLICATE KEY UPDATE updated_at = NOW()',
-                $userId
+            $now = Timezone::StorageNow();
+            $mod->database()->Upsert(
+                $typingTable,
+                ['user_id', 'updated_at'],
+                [$userId, $now],
+                ['user_id'],
+                ['updated_at' => '?'],
+                [$now]
             );
 
             $mod->database()->Query(
-                'DELETE FROM ' . $typingTable . ' WHERE updated_at < (NOW() - INTERVAL 1 MINUTE)'
+                'DELETE FROM ' . $typingTable . ' WHERE updated_at < ?',
+                Timezone::StorageTimestamp(time() - 60)
             );
         }
 
@@ -401,11 +402,12 @@ return static function (ModContext $mod): void {
         if ($flood > 0)
         {
             $last = $mod->database()->Query(
-                'SELECT UNIX_TIMESTAMP(created_at) AS sent FROM ' . $table . ' WHERE user_id = ? ORDER BY id DESC LIMIT 1',
-                $userId
+                'SELECT id FROM ' . $table . ' WHERE user_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 1',
+                $userId,
+                Timezone::StorageTimestamp(time() - $flood)
             )->FetchArray();
 
-            if (!empty($last) && time() - (int) $last['sent'] < $flood)
+            if (!empty($last))
             {
                 $mod->json(['error' => 'too_fast', 'message' => Translator::Get('chat.too_fast')], 429);
                 return null;

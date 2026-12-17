@@ -159,6 +159,23 @@ Items marked **good first issue** are small and self-contained.
   `CHECK` constraint. Built-in ranks are now found by name through `RankController` instead of
   hard-coded IDs. Migration 18 adds an `is_system` flag for the BitBot account so member, online,
   admin, and dashboard queries no longer assume `id > 1`.
+- [x] **Add SQLite support as a second database driver.** `Database` delegates to MySQLi and PDO
+  SQLite drivers through the shared facade; `Database::FromConfig()` keeps MySQL as the default when
+  `driver` is absent and validates SQLite files under `app/storage/`. SQLite connections enable
+  foreign keys, WAL, and a busy timeout, and both drivers expose metadata helpers, portable
+  `LockClause()`/`Upsert()`, and UTC storage helpers.
+- [x] **Make schema creation and migrations portable.** `Schema` renders complete MySQL and SQLite
+  definitions for all core tables; fresh SQLite installs record baseline versions 1-21; migrations
+  22-23 and shared code avoid MySQL-only timestamp, upsert, lock, and multi-table update behavior;
+  search keeps MySQL FULLTEXT with a portable SQLite `LIKE` fallback.
+- [x] **Add dual-driver installer, tools, and bundled mods.** Installer requirements/selector and
+  `ConfigWriter` support fresh MySQL and SQLite installs; `health`, `backup`, and `restore`
+  support both drivers; bundled chat and social-login mods boot, migrate, and serve requests on both
+  drivers, with chat migration 3 removing legacy MySQL implicit `ON UPDATE` updates.
+- [x] **Add database regression tests and docs.** `tests/database_driver.php`,
+  `tests/database_schema.php`, `tests/timezone.php`, `tests/portable_flows.php`,
+  `tests/install_config.php`, and `docs/DATABASE.md` cover driver parity, schema, UTC, portable
+  flows, installer config, and operations.
 
 ### Pagination and page bugs
 
@@ -511,7 +528,7 @@ Before calling a release "stable":
 - [ ] All P0 items closed, with manual security review of login and admin API.
 - [x] Registration, activation, login, logout, password reset, thread creation, replies, edits,
   reports, and moderation verified end-to-end on an isolated install.
-- [ ] Automated tests pass on PHP 8.0, 8.1, 8.2, and 8.3 with MySQL and MariaDB.
+- [ ] Automated tests pass on PHP 8.0, 8.1, 8.2, and 8.3 with MySQL, MariaDB, and SQLite.
 - [ ] Fresh install and upgrade migration both verified on Linux and Windows.
 - [x] No PHP warnings/notices with `error_reporting(E_ALL)` across public pages, admin pages,
   key POST flows, and the installer/upgrade checks on PHP 8.2.

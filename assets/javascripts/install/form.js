@@ -17,6 +17,9 @@ const showErrorToast = (name, text) => {
 };
 
 const validateInput = input => {
+    if (input.disabled)
+        return '';
+
     const name = input.getAttribute('name') || 'field';
     const value = input.value.trim();
 
@@ -52,6 +55,27 @@ const validateInput = input => {
     return '';
 };
 
+const initDriverSelector = form => {
+    const select = form.querySelector('[data-db-driver]');
+
+    if (!select)
+        return;
+
+    const groups = form.querySelectorAll('[data-driver-group]');
+    const sync = () => {
+        for (const group of groups) {
+            const active = group.getAttribute('data-driver-group') === select.value;
+            group.hidden = !active;
+
+            for (const control of group.querySelectorAll('input, select, textarea'))
+                control.disabled = !active;
+        }
+    };
+
+    select.addEventListener('change', sync);
+    sync();
+};
+
 const initStep = () => {
     document.body.classList.add('is-ready');
 
@@ -59,6 +83,8 @@ const initStep = () => {
 
     if (!form)
         return;
+
+    initDriverSelector(form);
 
     form.querySelectorAll('input[special]').forEach(input => {
         input.addEventListener('input', () => input.removeAttribute('aria-invalid'));

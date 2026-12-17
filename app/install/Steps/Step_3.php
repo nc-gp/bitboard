@@ -5,6 +5,7 @@ namespace App\Install\Steps;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Install\StepBase;
+use App\Classes\Install\ConfigWriter;
 use App\Interfaces\Install\StepInterface;
 
 use App\Classes\File;
@@ -35,6 +36,7 @@ use App\Forum\Controllers\ThreadReadController;
 use App\Classes\Migrator;
 
 use Exception;
+use Throwable;
 
 class Step_3 extends StepBase implements StepInterface
 {
@@ -63,57 +65,118 @@ class Step_3 extends StepBase implements StepInterface
 
     public static function Handler()
     {
-        $host = isset($_POST['host']) && is_string($_POST['host']) ? trim($_POST['host']) : '';
-        $name = isset($_POST['name']) && is_string($_POST['name']) ? trim($_POST['name']) : '';
-        $username = isset($_POST['username']) && is_string($_POST['username']) ? trim($_POST['username']) : '';
-        $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+        $driver = isset($_POST['driver']) && is_string($_POST['driver'])
+            ? strtolower(trim($_POST['driver']))
+            : 'mysql';
 
-        if($host === '')
+        if (!in_array($driver, ['mysql', 'sqlite'], true))
         {
-            SessionManager::AddInformation('mysql', 'Host can\'t be empty!', true);
+            SessionManager::AddInformation('mysql', 'Unsupported database driver.', true);
             return;
         }
 
-        if($name === '')
+        if ($driver === 'mysql' && !extension_loaded('mysqli'))
         {
-            SessionManager::AddInformation('mysql', 'Database name can\'t be empty!', true);
+            SessionManager::AddInformation('mysql', 'The MySQLi extension is not installed on the server.', true);
             return;
         }
 
-        if(!preg_match('/^[A-Za-z0-9_]+$/', $name))
+        if ($driver === 'sqlite' && !extension_loaded('pdo_sqlite'))
         {
-            SessionManager::AddInformation('mysql', 'Database name may only contain letters, numbers, and underscores.', true);
+            SessionManager::AddInformation('mysql', 'The PDO SQLite extension is not installed on the server.', true);
             return;
         }
 
-        if($username === '')
+        $config = [];
+        $sqlitePath = null;
+        $sqliteCreated = false;
+
+        if ($driver === 'mysql')
         {
-            SessionManager::AddInformation('mysql', 'Username can\'t be empty!', true);
-            return;
+            $host = isset($_POST['host']) && is_string($_POST['host']) ? trim($_POST['host']) : '';
+            $name = isset($_POST['name']) && is_string($_POST['name']) ? trim($_POST['name']) : '';
+            $username = isset($_POST['username']) && is_string($_POST['username']) ? trim($_POST['username']) : '';
+            $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+
+            if($host === '')
+            {
+                SessionManager::AddInformation('mysql', 'Host can\'t be empty!', true);
+                return;
+            }
+
+            if($name === '')
+            {
+                SessionManager::AddInformation('mysql', 'Database name can\'t be empty!', true);
+                return;
+            }
+
+            if(!preg_match('/^[A-Za-z0-9_]+$/', $name))
+            {
+                SessionManager::AddInformation('mysql', 'Database name may only contain letters, numbers, and underscores.', true);
+                return;
+            }
+
+            if($username === '')
+            {
+                SessionManager::AddInformation('mysql', 'Username can\'t be empty!', true);
+                return;
+            }
+
+            $config = [
+                'host' => $host,
+                'user' => $username,
+                'pass' => $password,
+                'name' => $name,
+            ];
+        }
+        else
+        {
+            $pathInput = isset($_POST['path']) && is_string($_POST['path']) ? trim($_POST['path']) : '';
+
+            if ($pathInput === '')
+            {
+                SessionManager::AddInformation('mysql', 'SQLite database file path can\'t be empty!', true);
+                return;
+            }
+
+            try
+            {
+                $sqlitePath = Database::SqlitePath(['driver' => 'sqlite', 'path' => $pathInput]);
+            }
+            catch (Throwable $e)
+            {
+                SessionManager::AddInformation('mysql', $e->getMessage(), true);
+                return;
+            }
+
+            if (is_file($sqlitePath) && filesize($sqlitePath) > 0)
+            {
+                SessionManager::AddInformation('mysql', 'SQLite database file already exists and is not empty. Choose a new path or remove the existing file.', true);
+                return;
+            }
+
+            $sqliteCreated = !is_file($sqlitePath);
+            $config = [
+                'driver' => 'sqlite',
+                'path' => $pathInput,
+            ];
         }
 
-        $config = array(
-            'host' => $host,
-            'user' => $username,
-            'pass' => $password,
-            'name' => $name
-        );
-
-        $configFile = new File('./app/config.php');
-        $data = '<?php' . "\n\n";
-        $data .= '$config["host"] = ' . var_export($config['host'], true) . ';' . "\n";
-        $data .= '$config["user"] = ' . var_export($config['user'], true) . ';' . "\n";
-        $data .= '$config["pass"] = ' . var_export($config['pass'], true) . ';' . "\n";
-        $data .= '$config["name"] = ' . var_export($config['name'], true) . ';' . "\n\n?>";
-        $configFile->UpdateData($data);
-        $configFile->Save();
+        $InstallDatabase = null;
 
         try {
-            $InstallDatabase = new Database($config['host'], $config['user'], $config['pass']);
+            if ($driver === 'mysql')
+            {
+                $InstallDatabase = new Database($config['host'], $config['user'], $config['pass']);
 
-            $InstallDatabase->Query('CREATE DATABASE IF NOT EXISTS `' . $config['name'] . '`');
+                $InstallDatabase->Query('CREATE DATABASE IF NOT EXISTS ' . chr(96) . $config['name'] . chr(96));
 
-            $InstallDatabase->SelectDatabase($config['name']);
+                $InstallDatabase->SelectDatabase($config['name']);
+            }
+            else
+            {
+                $InstallDatabase = Database::FromConfig($config);
+            }
 
             Schema::CreateTable($InstallDatabase, 'bit_settings');
 
@@ -170,10 +233,32 @@ class Step_3 extends StepBase implements StepInterface
 
             Migrator::Run($InstallDatabase);
 
+            ConfigWriter::Write('./app/config.php', $config);
+
             $InstallDatabase->Close();
         }
-        catch (Exception $e)
+        catch (Throwable $e)
         {
+            if ($InstallDatabase instanceof Database)
+            {
+                try
+                {
+                    $InstallDatabase->Close();
+                }
+                catch (Throwable $ignored)
+                {
+                }
+            }
+
+            if ($driver === 'sqlite' && $sqliteCreated && is_string($sqlitePath))
+            {
+                foreach ([$sqlitePath, $sqlitePath . '-wal', $sqlitePath . '-shm', $sqlitePath . '-journal'] as $file)
+                {
+                    if (is_file($file))
+                        @unlink($file);
+                }
+            }
+
             SessionManager::AddInformation('mysql', $e->getMessage(), true);
             return;
         }

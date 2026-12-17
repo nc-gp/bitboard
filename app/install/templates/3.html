@@ -2,8 +2,8 @@
     <p class="installer-kicker">Database</p>
     <h1>Connect your database.</h1>
     <p class="installer-lede">
-        Use an existing MySQL database or let BitBoard create one with these credentials.
-        The account needs permission to create tables and indexes.
+        Choose MySQL/MariaDB or a SQLite file. For MySQL, use an existing database or let
+        BitBoard create one; the account needs permission to create tables and indexes.
     </p>
 
     <form id="bb-form" action="" method="POST" novalidate autocomplete="off">
@@ -11,6 +11,17 @@
         <input type="hidden" name="csrf_token" value="{csrf}">
 
         <div class="installer-fields">
+            <label class="installer-field" for="db-driver">
+                <span>Database driver</span>
+                <select id="db-driver" name="driver" data-db-driver aria-describedby="db-driver-hint">
+                    <option value="mysql">MySQL / MariaDB</option>
+                    <option value="sqlite">SQLite database file</option>
+                </select>
+                <small id="db-driver-hint">Both drivers are supported. Existing MySQL config files without a driver key default to MySQL.</small>
+            </label>
+        </div>
+
+        <div class="installer-fields" data-driver-group="mysql">
             <label class="installer-field" for="db-host">
                 <span>Database host</span>
                 <input id="db-host" special name="host" type="text" required
@@ -40,8 +51,21 @@
             </label>
         </div>
 
+        <div class="installer-fields" data-driver-group="sqlite" hidden>
+            <label class="installer-field" for="db-path">
+                <span>SQLite database file</span>
+                <input id="db-path" special name="path" type="text" required
+                    value="app/storage/bitboard.sqlite" autocomplete="off"
+                    aria-describedby="db-path-hint">
+                <small id="db-path-hint">
+                    Path relative to the project root, inside <code>app/storage/</code>. The file is
+                    created if missing. Existing non-empty files are rejected to protect your data.
+                </small>
+            </label>
+        </div>
+
         <p class="installer-note">
-            These credentials are written to <code>app/config.php</code>. Keep that file private.
+            These settings are written to <code>app/config.php</code>. Keep that file private.
         </p>
 
         {error}
