@@ -88,8 +88,7 @@ class Step_4 extends StepBase implements StepInterface
         require_once './app/config.php';
 
         try {
-            $NewUserDatabase = new Database($config['host'], $config['user'], $config['pass']);
-            $NewUserDatabase->SelectDatabase($config['name']);
+            $NewUserDatabase = Database::FromConfig($config);
 
             $adminRankID = RankController::GetIDByName($NewUserDatabase, 'Admin');
 

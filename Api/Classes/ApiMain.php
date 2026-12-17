@@ -89,8 +89,7 @@ class ApiMain
                 ApiResponse::Generate(ApiCodes::BAD_REQUEST, ['message' => Translator::Get('api.bad_request')]);
 
             require_once './app/config.php';
-            $db = new Database($config['host'], $config['user'], $config['pass']);
-            $db->SelectDatabase($config['name']);
+            $db = Database::FromConfig($config);
             Migrator::Run($db);
 
             $this->InitTranslator($db);

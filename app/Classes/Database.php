@@ -4,172 +4,180 @@ declare(strict_types=1);
 
 namespace App\Classes;
 
-use mysqli;
-use mysqli_sql_exception;
+use App\Classes\Database\DriverInterface;
+use App\Classes\Database\MySqlDriver;
+use App\Classes\Database\ResultInterface;
+use Throwable;
 
 /**
- * The Database class provides methods for interacting with a MySQL database using MySQLi.
+ * Public database facade used by the application and mods.
  *
- * Only one statement is active at a time: Query() closes the previous statement.
+ * The facade keeps the existing Query()/Fetch*() API while delegating the
+ * actual work to a driver (MySQL today, SQLite in a later step).
+ *
+ * Only one statement is active at a time: Query() closes the previous result.
  * Always fetch rows before starting another query.
  */
 class Database
 {
-    private $connection;
-    private $query;
+    private DriverInterface $driver;
+    private ?ResultInterface $result = null;
     private bool $query_closed = true;
     public int $query_count = 0;
 
     /**
-     * Constructor to initialize the Database connection.
+     * Create a database facade.
      *
-     * @param string $dbhost   The database host.
-     * @param string $dbuser   The database user.
-     * @param string $dbpass   The database password.
-     * @param string $charset  The character set for the database connection.
+     * The legacy MySQL constructor signature (host, user, pass, charset) is
+     * preserved. Passing a DriverInterface creates a facade around that driver.
      *
-     * @throws DatabaseException When the connection or charset setup fails.
+     * @throws DatabaseException When the connection or driver setup fails.
      */
-    public function __construct(string $dbhost = 'localhost', string $dbuser = 'root', string $dbpass = '', string $charset = 'utf8')
+    public function __construct(DriverInterface|string $driver = 'localhost', string $dbuser = 'root', string $dbpass = '', string $charset = 'utf8')
     {
-        // Make mysqli failures explicit on every supported PHP version instead
-        // of relying on the PHP 8.1+ default.
-        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-
-        try
+        if ($driver instanceof DriverInterface)
         {
-            $this->connection = new mysqli($dbhost, $dbuser, $dbpass);
-        }
-        catch (mysqli_sql_exception $e)
-        {
-            throw new DatabaseException(
-                'Failed to connect to the database: ' . $e->getMessage(),
-                (int) $e->getCode(),
-                $e
-            );
+            $this->driver = $driver;
+            return;
         }
 
-        // The application does not use explicit transactions. Keep autocommit on so
-        // short-lived requests never leave row locks behind for the next request.
-        if (!$this->connection->autocommit(true))
-            throw new DatabaseException('Failed to enable autocommit: ' . $this->connection->error);
+        $this->driver = new MySqlDriver($driver, $dbuser, $dbpass, $charset);
+    }
 
-        if (!$this->connection->set_charset($charset))
-            throw new DatabaseException('Failed to set database charset: ' . $this->connection->error);
+    /**
+     * Build a database connection from an application config array.
+     *
+     * A missing "driver" key defaults to "mysql" so existing installations
+     * keep working unchanged.
+     *
+     * @throws DatabaseException When the driver is unsupported, configuration
+     *                           is incomplete, or connection fails.
+     */
+    public static function FromConfig(array $config): self
+    {
+        $rawDriver = $config['driver'] ?? 'mysql';
+
+        if (!is_string($rawDriver))
+            throw new DatabaseException('Invalid database driver configuration.');
+
+        $driver = strtolower(trim($rawDriver));
+
+        if ($driver === '')
+            $driver = 'mysql';
+
+        if ($driver === 'sqlite')
+            throw new DatabaseException('The sqlite database driver is not implemented yet.');
+
+        if ($driver !== 'mysql')
+            throw new DatabaseException('Unsupported database driver: ' . $driver);
+
+        $host = self::RequireConfigString($config, 'host');
+        $user = self::RequireConfigString($config, 'user');
+        $pass = self::RequireConfigString($config, 'pass');
+        $name = self::RequireConfigString($config, 'name');
+
+        if ($host === '')
+            throw new DatabaseException('Database configuration value "host" cannot be empty.');
+
+        if ($user === '')
+            throw new DatabaseException('Database configuration value "user" cannot be empty.');
+
+        if ($name === '')
+            throw new DatabaseException('Database configuration value "name" cannot be empty.');
+
+        $charset = 'utf8';
+
+        if (array_key_exists('charset', $config))
+        {
+            if (!is_string($config['charset']))
+                throw new DatabaseException('Invalid database configuration value: charset');
+
+            if ($config['charset'] !== '')
+                $charset = $config['charset'];
+        }
+
+        $database = new self(new MySqlDriver($host, $user, $pass, $charset));
+        $database->SelectDatabase($name);
+
+        return $database;
+    }
+
+    /**
+     * Driver identifier: "mysql" or "sqlite".
+     */
+    public function Driver(): string
+    {
+        return $this->driver->Name();
     }
 
     /**
      * Select the database to use.
      *
-     * @param string $dbname The name of the database to select.
-     *
      * @throws DatabaseException When the database cannot be selected.
      */
-    public function SelectDatabase(string $dbname)
+    public function SelectDatabase(string $dbname): void
     {
-        try
-        {
-            $selected = $this->connection->select_db($dbname);
-        }
-        catch (mysqli_sql_exception $e)
-        {
-            throw new DatabaseException(
-                'Unable to select database "' . $dbname . '": ' . $e->getMessage(),
-                (int) $e->getCode(),
-                $e
-            );
-        }
-
-        if (!$selected)
-            throw new DatabaseException('Unable to select database "' . $dbname . '": ' . $this->connection->error);
+        $this->driver->SelectDatabase($dbname);
     }
 
     /**
-     * Execute a MySQL query.
+     * Execute a query.
+     *
+     * Parameters may be passed as variadic arguments, as an array in the
+     * second argument, or as a mix of both (matching the previous API).
      *
      * @param string $query The SQL query to execute.
      * @return Database The Database object.
      *
      * @throws DatabaseException When preparing or executing the statement fails.
      */
-    public function Query($query)
+    public function Query($query, ...$params): self
     {
-        if (!$this->query_closed && $this->query !== null)
-            $this->query->close();
+        if (!$this->query_closed && $this->result !== null)
+            $this->result->Close();
 
         // The previous statement is gone even if this one fails to prepare.
-        $this->query = null;
+        $this->result = null;
         $this->query_closed = true;
 
-        try
-        {
-            $statement = $this->connection->prepare($query);
-        }
-        catch (mysqli_sql_exception $e)
-        {
-            throw new DatabaseException(
-                'Unable to prepare MySQL statement: ' . $e->getMessage(),
-                (int) $e->getCode(),
-                $e
-            );
-        }
+        $bound = [];
 
-        if (!$statement)
-            throw new DatabaseException('Unable to prepare MySQL statement: ' . $this->connection->error);
-
-        $this->query = $statement;
+        foreach ($params as $param)
+        {
+            if (is_array($param))
+            {
+                foreach ($param as $value)
+                    $bound[] = $value;
+            }
+            else
+            {
+                $bound[] = $param;
+            }
+        }
 
         try
         {
-            if (func_num_args() > 1)
-            {
-                $x = func_get_args();
-                $args = array_slice($x, 1);
-                $types = '';
-                $args_ref = array();
-
-                foreach ($args as $k => &$arg) {
-                    if (is_array($args[$k]))
-                    {
-                        foreach ($args[$k] as $j => &$a)
-                        {
-                            $types .= $this->_gettype($args[$k][$j]);
-                            $args_ref[] = &$a;
-                        }
-                    }
-                    else
-                    {
-                        $types .= $this->_gettype($args[$k]);
-                        $args_ref[] = &$arg;
-                    }
-                }
-
-                array_unshift($args_ref, $types);
-                call_user_func_array(array($this->query, 'bind_param'), $args_ref);
-            }
-
-            $this->query->execute();
+            $result = $this->driver->Query((string) $query, $bound);
         }
-        catch (mysqli_sql_exception $e)
+        catch (DatabaseException $e)
         {
-            try
-            {
-                $this->query->close();
-            }
-            catch (\Throwable $ignored)
-            {
-            }
-
-            $this->query = null;
+            $this->result = null;
+            $this->query_closed = true;
+            throw $e;
+        }
+        catch (Throwable $e)
+        {
+            $this->result = null;
             $this->query_closed = true;
 
             throw new DatabaseException(
-                'Unable to process MySQL query: ' . $e->getMessage(),
+                'Database query failed: ' . $e->getMessage(),
                 (int) $e->getCode(),
                 $e
             );
         }
 
+        $this->result = $result;
         $this->query_closed = false;
         $this->query_count++;
 
@@ -179,45 +187,23 @@ class Database
     /**
      * Fetch all rows from a result set.
      *
-     * @param callable $callback A callback function to process each row.
+     * @param callable|null $callback A callback function to process each row.
      * @return array The array of fetched rows.
      */
     public function FetchAll($callback = null)
     {
         $this->RequireResult();
+        $callable = $callback !== null && is_callable($callback) ? $callback : null;
 
-        $params = array();
-        $row = array();
-        $meta = $this->query->result_metadata();
-
-        while ($field = $meta->fetch_field())
-            $params[] = &$row[$field->name];
-
-        call_user_func_array(array($this->query, 'bind_result'), $params);
-        $result = array();
-
-        while ($this->query->fetch())
+        try
         {
-            $r = array();
-
-            foreach ($row as $key => $val)
-                $r[$key] = $val;
-
-            if ($callback != null && is_callable($callback))
-            {
-                $value = call_user_func($callback, $r);
-
-                if ($value == 'break')
-                    break;
-            }
-            else
-                $result[] = $r;
+            return $this->result->FetchAll($callable);
         }
-
-        $this->query->close();
-        $this->query_closed = true;
-
-        return $result;
+        finally
+        {
+            $this->result = null;
+            $this->query_closed = true;
+        }
     }
 
     /**
@@ -229,24 +215,15 @@ class Database
     {
         $this->RequireResult();
 
-        $params = array();
-        $row = array();
-        $meta = $this->query->result_metadata();
-
-        while ($field = $meta->fetch_field())
-            $params[] = &$row[$field->name];
-
-        call_user_func_array(array($this->query, 'bind_result'), $params);
-        $result = array();
-
-        while ($this->query->fetch())
-            foreach ($row as $key => $val)
-                $result[$key] = $val;
-
-        $this->query->close();
-        $this->query_closed = true;
-
-        return $result;
+        try
+        {
+            return $this->result->FetchArray();
+        }
+        finally
+        {
+            $this->result = null;
+            $this->query_closed = true;
+        }
     }
 
     /**
@@ -254,7 +231,7 @@ class Database
      */
     public function BeginTransaction(): bool
     {
-        return $this->connection->begin_transaction();
+        return $this->driver->BeginTransaction();
     }
 
     /**
@@ -262,7 +239,7 @@ class Database
      */
     public function Commit(): bool
     {
-        return $this->connection->commit();
+        return $this->driver->Commit();
     }
 
     /**
@@ -270,7 +247,7 @@ class Database
      */
     public function RollBack(): bool
     {
-        return $this->connection->rollback();
+        return $this->driver->RollBack();
     }
 
     /**
@@ -280,13 +257,13 @@ class Database
      */
     public function Close()
     {
-        if (!$this->query_closed && $this->query !== null)
-        {
-            $this->query->close();
-            $this->query_closed = true;
-        }
+        if (!$this->query_closed && $this->result !== null)
+            $this->result->Close();
 
-        return $this->connection->close();
+        $this->result = null;
+        $this->query_closed = true;
+
+        return $this->driver->Close();
     }
 
     /**
@@ -297,8 +274,8 @@ class Database
     public function NumRows()
     {
         $this->RequireResult();
-        $this->query->store_result();
-        return $this->query->num_rows;
+
+        return $this->result->NumRows();
     }
 
     /**
@@ -309,7 +286,8 @@ class Database
     public function AffectedRows()
     {
         $this->RequireResult();
-        return $this->query->affected_rows;
+
+        return $this->result->AffectedRows();
     }
 
     /**
@@ -319,37 +297,23 @@ class Database
      */
     public function LastInsertID()
     {
-        return $this->connection->insert_id;
+        return $this->driver->LastInsertID();
     }
 
     /**
-     * Ensure a statement is available before reading result metadata.
+     * Ensure a result is available before reading rows.
      */
     private function RequireResult(): void
     {
-        if ($this->query_closed || $this->query === null)
+        if ($this->query_closed || $this->result === null)
             throw new DatabaseException('No active query result. Run Query() before fetching rows.');
     }
 
-    /**
-     * Get the MySQL data type for a variable.
-     *
-     * @param mixed $var The variable to determine the type for.
-     * @return string The MySQL data type.
-     */
-    private function _gettype($var)
+    private static function RequireConfigString(array $config, string $key): string
     {
-        if (is_string($var))
-            return 's';
+        if (!array_key_exists($key, $config) || !is_string($config[$key]))
+            throw new DatabaseException('Missing or invalid database configuration value: ' . $key);
 
-        if (is_float($var))
-            return 'd';
-
-        if (is_int($var))
-            return 'i';
-
-        return 'b';
+        return $config[$key];
     }
 }
-
-?>

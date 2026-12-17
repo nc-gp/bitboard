@@ -92,8 +92,7 @@ class Step_5 extends StepBase implements StepInterface
         require_once './app/config.php';
 
         try {
-            $db = new Database($config['host'], $config['user'], $config['pass']);
-            $db->SelectDatabase($config['name']);
+            $db = Database::FromConfig($config);
 
             $db->Query("UPDATE bit_settings SET forum_name = ?, forum_description = ?, admin_path = ? WHERE settings_key = 'core'", $forumName, $forumDesc, $adminPath);
 

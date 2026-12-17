@@ -52,8 +52,7 @@ class BitBoard
 
         define('BB_DEBUG', (bool) ($config['debug'] ?? false));
 
-        $this->database = new Database($config['host'], $config['user'], $config['pass']);
-        $this->database->SelectDatabase($config['name']);
+        $this->database = Database::FromConfig($config);
         Migrator::Run($this->database);
         $this->data = new ForumDataStruct($this->database->Query("SELECT * FROM bit_settings WHERE settings_key = 'core'")->FetchArray());
 
