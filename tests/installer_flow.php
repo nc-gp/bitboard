@@ -162,6 +162,41 @@ function curlRequest(string $method, string $url, string $cookieJar, ?array $pos
     ];
 }
 
+function curlJson(string $url, string $cookieJar, array $payload, string $csrfToken): array
+{
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_COOKIEJAR => $cookieJar,
+        CURLOPT_COOKIEFILE => $cookieJar,
+        CURLOPT_CUSTOMREQUEST => 'POST',
+        CURLOPT_POSTFIELDS => json_encode($payload),
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'X-CSRF-Token: ' . $csrfToken,
+        ],
+    ]);
+
+    $raw = curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $headerSize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    $error = curl_error($ch);
+    curl_close($ch);
+
+    if ($raw === false)
+        return ['status' => 0, 'headers' => '', 'body' => '', 'error' => $error];
+
+    return [
+        'status' => $status,
+        'headers' => substr($raw, 0, $headerSize),
+        'body' => substr($raw, $headerSize),
+        'error' => $error,
+    ];
+}
+
 function extractCsrf(string $html): string
 {
     if (preg_match('/name="csrf_token"\s+value="([^"]+)"/i', $html, $m))
@@ -509,6 +544,96 @@ try
         'csrf_token' => $csrf,
     ], false);
     check(in_array($res['status'], [302, 303], true), $driver . ' installer: installed admin can log in');
+
+    // Security: admin API checks fresh permissions and ban state; limited admins cannot manage settings sections.
+    $res = curlRequest('GET', $baseUrl, $jar);
+    $apiCsrf = extractCsrf($res['body']);
+    check($res['status'] === 200 && $apiCsrf !== '', $driver . ' security: admin page exposes CSRF token for API checks');
+
+    $securityDb = App\Classes\Database::FromConfig($testConfig);
+
+    $settingsRow = $securityDb->Query("SELECT * FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+    $apiRes = curlJson($baseUrl . 'api/settings', $jar, [
+        'forumname' => (string) $settingsRow['forum_name'],
+        'forumdesc' => (string) $settingsRow['forum_description'],
+        'forumonline' => (string) $settingsRow['forum_online_msg'],
+        'online' => (int) $settingsRow['forum_online'],
+        'forum_force_login' => (int) $settingsRow['forum_force_login'],
+        'forum_credits' => (int) $settingsRow['forum_credits'],
+        'forum_locale' => (string) $settingsRow['forum_locale'],
+        'forum_timezone' => (string) $settingsRow['forum_timezone'],
+    ], $apiCsrf);
+    $apiDecoded = json_decode($apiRes['body'], true);
+    check(
+        $apiRes['status'] === 200 && is_array($apiDecoded) && ($apiDecoded['code'] ?? 0) === 200,
+        $driver . ' security: authenticated admin API request succeeds' . ($apiRes['status'] !== 200 ? ' (status=' . $apiRes['status'] . ', body=' . substr($apiRes['body'], 0, 200) . ')' : '')
+    );
+
+    App\Forum\Controllers\BanController::Create($securityDb, $adminID, $adminID, 'Installer flow security test', 1);
+    $apiRes = curlJson($baseUrl . 'api/settings', $jar, [], $apiCsrf);
+    check($apiRes['status'] === 403, $driver . ' security: banned admin is rejected by admin API');
+    $securityDb->Query('DELETE FROM bit_user_bans WHERE user_id = ? AND reason = ?', $adminID, 'Installer flow security test');
+
+    $rankRow = $securityDb->Query('SELECT r.id, r.rank_flags FROM bit_accounts AS a JOIN bit_ranks AS r ON r.id = a.rank_id WHERE a.id = ? LIMIT 1', $adminID)->FetchArray();
+    $adminRankID = (int) ($rankRow['id'] ?? 0);
+    $originalFlags = (int) ($rankRow['rank_flags'] ?? 0);
+    check($adminRankID > 0, $driver . ' security: admin rank is available for permission test');
+
+    $securityDb->Query('UPDATE bit_ranks SET rank_flags = ? WHERE id = ?', $originalFlags & ~App\Classes\Permissions::MANAGING_SETTINGS, $adminRankID);
+    $apiRes = curlJson($baseUrl . 'api/settings', $jar, [], $apiCsrf);
+    check($apiRes['status'] === 403, $driver . ' security: API rejects revoked permissions without a page refresh');
+    $securityDb->Query('UPDATE bit_ranks SET rank_flags = ? WHERE id = ?', $originalFlags, $adminRankID);
+
+    // Security: a limited admin cannot reach or mutate settings-managed sections.
+    App\Forum\Controllers\RankController::Create($securityDb, 'Limited Admin', '{username}', App\Classes\Permissions::VIEWING_FORUM | App\Classes\Permissions::ADMIN_PANEL_ACCESS, 60);
+    $limitedRankID = App\Forum\Controllers\RankController::GetIDByName($securityDb, 'Limited Admin');
+    App\Forum\Controllers\AccountController::Create($securityDb, 'limitedadmin', App\Classes\PasswordUtils::GetHash('LimitedPass1!'), 'limited@example.test', $limitedRankID);
+    $limitedUserID = (int) $securityDb->LastInsertID();
+    $securityDb->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?', App\Classes\Timezone::StorageNow(), $limitedUserID);
+    $categoryCountBefore = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_categories')->FetchArray()['total'] ?? 0);
+
+    $limitedJar = $work . DIRECTORY_SEPARATOR . 'limited-cookies.txt';
+    $res = curlRequest('GET', $baseUrl . 'login', $limitedJar);
+    $limitedCsrf = extractCsrf($res['body']);
+    $res = curlRequest('POST', $baseUrl . 'login/process', $limitedJar, [
+        'username' => 'limitedadmin',
+        'password' => 'LimitedPass1!',
+        'csrf_token' => $limitedCsrf,
+    ], false);
+    $limitedLoginLocation = '';
+    if (preg_match('/^Location:\s*(.+)$/mi', $res['headers'], $match) === 1)
+        $limitedLoginLocation = trim($match[1]);
+    check(
+        in_array($res['status'], [302, 303], true) && !str_ends_with(rtrim($limitedLoginLocation, '/'), '/login'),
+        $driver . ' security: limited admin can sign in' . (str_ends_with(rtrim($limitedLoginLocation, '/'), '/login') ? ' (status=' . $res['status'] . ', location=' . $limitedLoginLocation . ')' : '')
+    );
+
+    $res = curlRequest('GET', $baseUrl . 'admin', $limitedJar);
+    $limitedAdminPath = (string) parse_url($res['url'], PHP_URL_PATH);
+    check($res['status'] === 200 && str_ends_with(rtrim($limitedAdminPath, '/'), '/admin'), $driver . ' security: limited admin can open the dashboard');
+    $limitedCsrf = extractCsrf($res['body']);
+
+    $res = curlRequest('GET', $baseUrl . 'admin/categories', $limitedJar, null, false);
+    $location = '';
+    if (preg_match('/^Location:\s*(.+)$/mi', $res['headers'], $match) === 1)
+        $location = trim($match[1]);
+    check(
+        in_array($res['status'], [301, 302, 303, 307, 308], true) && str_ends_with(rtrim($location, '/'), '/admin'),
+        $driver . ' security: limited admin is redirected away from category management' . ($location === '' || !str_ends_with(rtrim($location, '/'), '/admin') ? ' (status=' . $res['status'] . ', location=' . $location . ')' : '')
+    );
+
+    $res = curlRequest('POST', $baseUrl . 'admin/categories', $limitedJar, [
+        'csrf_token' => $limitedCsrf,
+        'action' => 'create',
+        'category_name' => 'Unauthorized category',
+        'category_desc' => 'Should not be created',
+        'category_icon' => 'folder',
+        'category_position' => '9',
+    ], false);
+    $categoryCountAfter = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_categories')->FetchArray()['total'] ?? 0);
+    check($categoryCountAfter === $categoryCountBefore, $driver . ' security: blocked category POST does not create a category');
+    @unlink($limitedJar);
+    $securityDb->Close();
 
     // Example content renders through public routes when selected.
     if ($includeExamples)

@@ -12,6 +12,8 @@ use App\Classes\Log;
 use App\Classes\Migrator;
 use App\Classes\Mods\ModManager;
 use App\Classes\Translator;
+use App\Classes\UrlManager;
+use App\Forum\Controllers\BanController;
 
 class ApiMain
 {
@@ -69,30 +71,46 @@ class ApiMain
 
         $this->HandleURL();
 
-        if(!$this->HasRequiredPermission())
-            ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('api.forbidden')]);
-
-        $this->HandleData();
-
-        // Route parameters are authoritative over values repeated in the JSON body.
-        if(!empty($this->routeParameters))
-            $this->data = array_merge($this->data, $this->routeParameters);
-
-        if($this->req_method === 'POST' && !$this->IsCsrfTokenValid())
-            ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('api.invalid_csrf')]);
-
-        $className = '\Api\\' . $this->req_method . '\\' . $this->for;
-
         try
         {
-            if(!class_exists($className))
-                ApiResponse::Generate(ApiCodes::BAD_REQUEST, ['message' => Translator::Get('api.bad_request')]);
-
             require_once './app/config.php';
+
+            if (isset($config['base_url']) && is_string($config['base_url']))
+                UrlManager::SetBaseUrl($config['base_url']);
+
             $db = Database::FromConfig($config);
             Migrator::Run($db);
 
+            // Re-read the account, permissions, and ban state on every API request
+            // instead of trusting a session snapshot from an earlier page view.
+            $account = $this->FreshAccount($db);
+
+            if ($account === null)
+                ApiResponse::Generate(ApiCodes::UNAUTHORIZED, ['message' => Translator::Get('api.unauthorized')]);
+
+            if (!empty(BanController::GetActiveForUser($db, (int) $account['id']))
+                || ((int) ($account['permissions'] ?? 0) & Permissions::VIEWING_FORUM) === 0)
+                ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('api.forbidden')]);
+
+            SessionManager::Set($account);
             $this->InitTranslator($db);
+
+            if(!$this->HasRequiredPermission())
+                ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('api.forbidden')]);
+
+            $this->HandleData();
+
+            // Route parameters are authoritative over values repeated in the JSON body.
+            if(!empty($this->routeParameters))
+                $this->data = array_merge($this->data, $this->routeParameters);
+
+            if($this->req_method === 'POST' && !$this->IsCsrfTokenValid())
+                ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('api.invalid_csrf')]);
+
+            $className = '\Api\\' . $this->req_method . '\\' . $this->for;
+
+            if(!class_exists($className))
+                ApiResponse::Generate(ApiCodes::BAD_REQUEST, ['message' => Translator::Get('api.bad_request')]);
 
             // Keep mod hooks usable for API-originated actions such as settings updates.
             ModManager::Boot($db);
@@ -106,6 +124,25 @@ class ApiMain
             Log::Exception($e, 'BitBoard API error');
             ApiResponse::Generate(ApiCodes::INTERNAL_SERVER_ERROR, ['message' => Translator::Get('api.internal_error')]);
         }
+    }
+
+    private function FreshAccount(Database $db): ?array
+    {
+        $userId = SessionManager::UserId();
+
+        if ($userId <= 0)
+            return null;
+
+        $account = $db->Query('SELECT a.*, r.rank_flags AS permissions
+            FROM bit_accounts AS a
+            LEFT JOIN bit_ranks AS r ON r.id = a.rank_id
+            WHERE a.id = ?
+            LIMIT 1', $userId)->FetchArray();
+
+        if (empty($account) || (int) ($account['is_system'] ?? 0) === 1)
+            return null;
+
+        return $account;
     }
 
     private function InitTranslator(Database $db): void

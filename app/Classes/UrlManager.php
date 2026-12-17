@@ -9,6 +9,51 @@ namespace App\Classes;
  */
 class UrlManager
 {
+    private static ?string $baseUrl = null;
+
+    /**
+     * Configure an explicit canonical base URL from app/config.php.
+     * Passing an empty string clears the override.
+     *
+     * @throws \InvalidArgumentException When the URL is not a safe HTTP(S) base URL.
+     */
+    public static function SetBaseUrl(string $url): void
+    {
+        $url = trim($url);
+
+        if ($url === '')
+        {
+            self::$baseUrl = null;
+            return;
+        }
+
+        if (preg_match('/[\x00-\x20\x7F]/', $url) === 1)
+            throw new \InvalidArgumentException('Invalid base_url configuration.');
+
+        $parts = parse_url($url);
+
+        if (!is_array($parts)
+            || !isset($parts['scheme'], $parts['host'])
+            || !in_array(strtolower((string) $parts['scheme']), ['http', 'https'], true)
+            || !is_string($parts['host'])
+            || $parts['host'] === ''
+            || preg_match('/^[A-Za-z0-9._\-\[\]:]+$/', $parts['host']) !== 1
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['query'])
+            || isset($parts['fragment']))
+            throw new \InvalidArgumentException('Invalid base_url configuration.');
+
+        $path = isset($parts['path']) && is_string($parts['path']) ? trim($parts['path'], '/') : '';
+
+        if ($path !== '' && (str_contains($path, '\\') || preg_match('#(^|/)\.{1,2}(/|$)#', $path) === 1))
+            throw new \InvalidArgumentException('Invalid base_url configuration.');
+
+        $port = isset($parts['port']) ? ':' . (int) $parts['port'] : '';
+        self::$baseUrl = strtolower((string) $parts['scheme']) . '://' . strtolower($parts['host']) . $port
+            . ($path !== '' ? '/' . $path : '') . '/';
+    }
+
     /**
      * Refresh the current page after a specified time.
      *
@@ -74,6 +119,9 @@ class UrlManager
      */
     public static function GetPath(): string
     {
+        if (self::$baseUrl !== null)
+            return self::$baseUrl;
+
         $protocol = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 

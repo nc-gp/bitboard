@@ -2,6 +2,10 @@
 
 require_once 'auto_loader.php';
 
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+
 use App\BitBoard;
 use App\Classes\ErrorPage;
 use App\Classes\Log;

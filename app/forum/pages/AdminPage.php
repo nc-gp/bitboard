@@ -103,6 +103,10 @@ class AdminPage extends PageBase implements PageInterface
             return;
         }
 
+        if (in_array($option, ['settings', 'categories', 'forums', 'prefixes', 'themes'], true)
+            && !SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
+            UrlManager::Redirect($this->AdminUrl());
+
         if ($option === 'ranks' && !SessionManager::HasPermission(Permissions::MANAGING_ROLES))
             UrlManager::Redirect($this->AdminUrl());
 
@@ -117,9 +121,6 @@ class AdminPage extends PageBase implements PageInterface
 
         if ($option === 'audit' && ($this->forumData->actionParameters[2] ?? '') === 'export')
             $this->ExportAudit();
-
-        if ($option === 'themes' && !SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
-            UrlManager::Redirect($this->AdminUrl());
 
         if ($option === 'mods' && !SessionManager::HasPermission(Permissions::MANAGING_MODS))
             UrlManager::Redirect($this->AdminUrl());
@@ -3071,6 +3072,17 @@ class AdminPage extends PageBase implements PageInterface
             'ranks' => [Translator::Get('admin.nav.ranks'), 'ti-shield', 'ranks'],
             'audit' => [Translator::Get('admin.nav.audit'), 'ti-history', 'audit'],
         ];
+
+        if (!SessionManager::HasPermission(Permissions::MANAGING_SETTINGS))
+        {
+            unset(
+                $sections['settings'],
+                $sections['themes'],
+                $sections['categories'],
+                $sections['forums'],
+                $sections['prefixes']
+            );
+        }
 
         if (!SessionManager::HasPermission(Permissions::MANAGING_USERS))
             unset($sections['users']);

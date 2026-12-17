@@ -17,7 +17,7 @@
 <p align="center">
   <small>
     <!-- line-count:start -->
-    47,071 lines of code across 537 files
+    47,327 lines of code across 538 files
     <!-- line-count:end -->
   </small>
 </p>
@@ -103,6 +103,7 @@ for details.
 - [docs/DATABASE.md](docs/DATABASE.md) — MySQL and SQLite architecture, schema, migrations
 - [docs/THEMES.md](docs/THEMES.md) — theme structure and template reference
 - [docs/MODS.md](docs/MODS.md) — mod manifest, hooks, routes, migrations, security model
+- [docs/SECURITY.md](docs/SECURITY.md) — security review scope, fixes, and hardening notes
 - [TODO.md](TODO.md) — backlog and release roadmap
 
 ## Contributing

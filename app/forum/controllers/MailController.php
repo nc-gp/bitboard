@@ -150,8 +150,8 @@ class MailController
         $transport = (string) ($forumData->mail_transport ?? 'log');
         $fromEmail = trim((string) ($forumData->mail_from_email ?? ''));
         $fromName = trim((string) ($forumData->mail_from_name ?? ''));
-        $fromName = str_replace(["\r", "\n"], '', $fromName !== '' ? $fromName : 'BitBoard');
-        $subject = str_replace(["\r", "\n"], ' ', $subject);
+        $fromName = preg_replace('/[\r\n\x00-\x1F\x7F]+/', ' ', $fromName !== '' ? $fromName : 'BitBoard') ?? 'BitBoard';
+        $subject = preg_replace('/[\r\n\x00-\x1F\x7F]+/', ' ', $subject) ?? '';
 
         if ($transport === 'mail')
         {

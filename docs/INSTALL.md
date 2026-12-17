@@ -80,6 +80,9 @@ $config['name'] = 'bitboard';
 
 // Optional: append the per-page query count as an HTML comment.
 $config['debug'] = false;
+
+// Optional: canonical URL used for emails and absolute links.
+// $config['base_url'] = 'https://forum.example.com';
 ```
 
 For SQLite, point `path` at a file under `app/storage/`:
@@ -92,9 +95,14 @@ $config['path'] = 'app/storage/bitboard.sqlite';
 
 // Optional: append the per-page query count as an HTML comment.
 $config['debug'] = false;
+
+// Optional: canonical URL used for emails and absolute links.
+// $config['base_url'] = 'https://forum.example.com';
 ```
 
-`app/config.php` is git-ignored. Never commit real credentials.
+`app/config.php` is git-ignored. Never commit real credentials. Setting `base_url` is
+recommended in production so password-reset and activation emails always use your canonical host
+instead of the request's `Host` header.
 
 ## Reinstalling
 

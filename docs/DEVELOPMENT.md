@@ -72,6 +72,7 @@ php tests/timezone.php
 php tests/portable_flows.php
 php tests/install_config.php
 php tests/pagination.php
+php tests/security.php
 php tests/mods_api.php
 php tests/installer_flow.php [sqlite|mysql|all] [examples|noexamples]
 ```

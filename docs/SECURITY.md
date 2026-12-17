@@ -1,0 +1,76 @@
+# Security Review: Login and Admin Flows
+
+This document records the manual security review of BitBoard's login,
+registration, account settings, admin pages, and admin API flows.
+
+## Review scope
+
+- Session cookie settings, idle/absolute timeouts, session ID rotation, logout,
+  and CSRF token handling
+- Password login, rate limiting, registration controls, activation links, and
+  password reset tokens
+- Admin panel permission checks and CSRF validation on state-changing actions
+- Admin API authentication, route allowlisting, permission enforcement, CSRF
+  validation, and account/ban state
+- Upload and archive handling for avatars, attachments, themes, and mods
+- External login state/PKCE handling and explicit account linking
+
+## Fixes applied during the review
+
+- **Admin section authorization** (`app/forum/pages/AdminPage.php`): `MANAGING_SETTINGS`
+  is now enforced for settings, categories, forums, prefixes, and themes, and
+  those navigation entries are hidden when the permission is missing. This
+  closes direct POST access to category/forum/prefix management by staff with
+  only `ADMIN_PANEL_ACCESS`.
+- **Fresh admin API authorization** (`Api/Classes/ApiMain.php`): every API
+  request reloads the account and rank flags from the database, checks for an
+  active ban or missing `VIEWING_FORUM` permission, updates the session user,
+  and only then enforces the route permission. Revoked admin permissions and
+  bans no longer remain usable through an existing session snapshot.
+- **Email validation/header injection** (`app/Classes/EmailUtils.php`,
+  `app/forum/controllers/MailController.php`): addresses with whitespace,
+  control characters, display names, or malformed syntax are rejected before
+  use in `mail()`; display header values are stripped of control characters.
+- **Canonical base URL** (`app/Classes/UrlManager.php`, `app/BitBoard.php`,
+  `Api/Classes/ApiMain.php`): optional `$config['base_url']` pins generated
+  links and emailed activation/reset links to the configured canonical host
+  instead of trusting the request `Host` header. The installer docs recommend
+  setting it in production.
+- **Page factory hardening** (`app/Classes/PageFactory.php`): page identifiers
+  are restricted to lowercase alphanumeric/underscore names before class
+  autoloading.
+- **Response hardening** (`index.php`, `Api/Classes/ApiResponse.php`): basic
+  anti-sniffing, clickjacking, referrer, and API no-store headers are sent.
+
+## Verified controls
+
+- Login uses session ID regeneration, CSRF token rotation, generic errors for
+  invalid credentials, database-backed IP/account throttling, and activation
+  checks before session creation.
+- Activation/reset tokens are random 256-bit values stored only as SHA-256
+  hashes with purpose binding and expiry; password reset invalidates all tokens.
+- Admin page mutations validate the session CSRF token; admin API routes are
+  allowlisted and require both admin panel access and the route permission.
+- Uploads validate size, extension, MIME/content type, and safe destination
+  paths; PHP/config file types are rejected in theme archives, and mod archives
+  are restricted to trusted `MANAGING_MODS` administrators.
+- OAuth flows use state and PKCE, HTTPS-only endpoints, explicit account
+  linking, and provider-verified email checks before sign-up.
+
+## Residual hardening recommendations
+
+- Set `base_url` in `app/config.php` in production. Without it, absolute links
+  fall back to the request `Host` header for compatibility with arbitrary
+  virtual hosts.
+- Consider requiring the current password for email/password changes in account
+  settings and invalidating other active sessions after a password change.
+- Consider per-IP rate limiting for the forgot-password form and switching
+  logout to a POST action with a CSRF token.
+- Consider a Content-Security-Policy tailored to the bundled theme and CDN
+  icon stylesheet before public release.
+
+## Automated coverage
+
+`tests/security.php` covers email validation and canonical base URL handling;
+`tests/installer_flow.php` exercises admin API permission/ban enforcement and
+limited-admin route protection on fresh MySQL and SQLite installs.

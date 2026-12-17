@@ -50,6 +50,9 @@ class BitBoard
 
         require_once './app/config.php';
 
+        if (isset($config['base_url']) && is_string($config['base_url']))
+            UrlManager::SetBaseUrl($config['base_url']);
+
         define('BB_DEBUG', (bool) ($config['debug'] ?? false));
 
         $this->database = Database::FromConfig($config);

@@ -35,6 +35,9 @@ class PageFactory
             return self::RenderErrorPage(new _404Page($database, $data));
         }
 
+        if (preg_match('/^[a-z0-9_]+$/', $pageName) !== 1)
+            return self::RenderErrorPage(new _404Page($database, $data));
+
         $className = 'App\Forum\Pages\\' . ucfirst($pageName) . 'Page';
 
         if (class_exists($className))

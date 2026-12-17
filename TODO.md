@@ -529,7 +529,8 @@ work is finished.
 
 Before calling a release "stable":
 
-- [ ] All P0 items closed, with manual security review of login and admin API.
+- [x] All P0 items closed, with manual security review of login and admin API
+  (see `docs/SECURITY.md`).
 - [x] Registration, activation, login, logout, password reset, thread creation, replies, edits,
   reports, and moderation verified end-to-end on an isolated install.
 - [ ] Automated tests pass on PHP 8.0, 8.1, 8.2, and 8.3 with MySQL, MariaDB, and SQLite.
