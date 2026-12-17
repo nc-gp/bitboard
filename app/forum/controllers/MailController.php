@@ -102,13 +102,13 @@ class MailController
             WHERE t.token_hash = ?
                 AND t.purpose = ?
                 AND t.used_at IS NULL
-                AND t.expires_at > NOW()
-            LIMIT 1', hash('sha256', $token), $purpose)->FetchArray();
+                AND t.expires_at > ?
+            LIMIT 1', hash('sha256', $token), $purpose, Timezone::StorageNow())->FetchArray();
     }
 
     public static function UseToken(Database $db, int $tokenID): void
     {
-        $db->Query('UPDATE bit_account_tokens SET used_at = NOW() WHERE id = ? AND used_at IS NULL', $tokenID);
+        $db->Query('UPDATE bit_account_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL', Timezone::StorageNow(), $tokenID);
     }
 
     public static function InvalidateTokens(Database $db, int $userID): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Pages;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
 use App\Classes\PageBase;
 use App\Classes\SessionManager;
 use App\Classes\Translator;
@@ -41,7 +42,7 @@ class ActivatePage extends PageBase implements PageInterface
         try
         {
             $this->database->BeginTransaction();
-            $this->database->Query('UPDATE bit_accounts SET email_verified_at = NOW() WHERE id = ?', $userID);
+            $this->database->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?', Timezone::StorageNow(), $userID);
             MailController::UseToken($this->database, (int) $reset['id']);
             $this->database->Commit();
         }

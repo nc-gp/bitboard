@@ -8,6 +8,7 @@ use RuntimeException;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
 use App\Classes\Permissions;
 use App\Classes\Mods\ModManager;
 use App\Classes\SessionManager;
@@ -49,21 +50,22 @@ class ContentController
 
     public static function UpdateThread(Database $db, int $threadID, int $editorID, string $title, string $content, int $prefixID = 0): void
     {
+        $now = Timezone::StorageNow();
         $db->BeginTransaction();
 
         try
         {
             $thread = $db->Query('SELECT thread_title, thread_content FROM bit_threads
-                WHERE id = ? FOR UPDATE', $threadID)->FetchArray();
+                WHERE id = ?' . $db->LockClause(), $threadID)->FetchArray();
 
             if (empty($thread))
                 throw new RuntimeException('The thread could not be loaded.');
 
-            $db->Query('INSERT INTO bit_thread_edits (thread_id, user_id, thread_title, thread_content)
-                VALUES (?, ?, ?, ?)', $threadID, $editorID, $thread['thread_title'], $thread['thread_content']);
+            $db->Query('INSERT INTO bit_thread_edits (thread_id, user_id, thread_title, thread_content, edited_at)
+                VALUES (?, ?, ?, ?, ?)', $threadID, $editorID, $thread['thread_title'], $thread['thread_content'], $now);
 
-            $db->Query('UPDATE bit_threads SET thread_title = ?, thread_content = ?, prefix_id = ? WHERE id = ?',
-                $title, $content, $prefixID, $threadID);
+            $db->Query('UPDATE bit_threads SET thread_title = ?, thread_content = ?, prefix_id = ?, thread_edited_timestamp = ? WHERE id = ?',
+                $title, $content, $prefixID, $now, $threadID);
 
             $db->Commit();
         }
@@ -86,20 +88,21 @@ class ContentController
 
     public static function UpdatePost(Database $db, int $postID, int $editorID, string $content): void
     {
+        $now = Timezone::StorageNow();
         $db->BeginTransaction();
 
         try
         {
             $post = $db->Query('SELECT post_content, thread_id FROM bit_posts
-                WHERE id = ? FOR UPDATE', $postID)->FetchArray();
+                WHERE id = ?' . $db->LockClause(), $postID)->FetchArray();
 
             if (empty($post))
                 throw new RuntimeException('The post could not be loaded.');
 
-            $db->Query('INSERT INTO bit_post_edits (post_id, user_id, post_content) VALUES (?, ?, ?)',
-                $postID, $editorID, $post['post_content']);
+            $db->Query('INSERT INTO bit_post_edits (post_id, user_id, post_content, edited_at) VALUES (?, ?, ?, ?)',
+                $postID, $editorID, $post['post_content'], $now);
 
-            $db->Query('UPDATE bit_posts SET post_content = ? WHERE id = ?', $content, $postID);
+            $db->Query('UPDATE bit_posts SET post_content = ?, post_edited_timestamp = ? WHERE id = ?', $content, $now, $postID);
 
             $db->Commit();
         }

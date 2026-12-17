@@ -1,0 +1,468 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Classes\Database;
+use App\Classes\Database\MySqlDriver;
+use App\Classes\LoginThrottle;
+use App\Classes\PasswordUtils;
+use App\Classes\Permissions;
+use App\Classes\Schema;
+use App\Classes\Timezone;
+use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\AttachmentController;
+use App\Forum\Controllers\AuditController;
+use App\Forum\Controllers\BanController;
+use App\Forum\Controllers\CategoryController;
+use App\Forum\Controllers\ContentController;
+use App\Forum\Controllers\ForumController;
+use App\Forum\Controllers\ForumSubscriptionController;
+use App\Forum\Controllers\LikeController;
+use App\Forum\Controllers\MailController;
+use App\Forum\Controllers\NotificationController;
+use App\Forum\Controllers\PostController;
+use App\Forum\Controllers\RankController;
+use App\Forum\Controllers\RegistrationController;
+use App\Forum\Controllers\ReportController;
+use App\Forum\Controllers\SubForumController;
+use App\Forum\Controllers\SubscriptionController;
+use App\Forum\Controllers\ThemeController;
+use App\Forum\Controllers\ThreadController;
+use App\Forum\Controllers\ThreadReadController;
+
+require_once dirname(__DIR__) . '/auto_loader.php';
+
+$failed = 0;
+$sqliteCleanupFiles = [];
+
+function check(bool $condition, string $message): void
+{
+    global $failed;
+
+    if ($condition)
+    {
+        echo 'ok - ' . $message . PHP_EOL;
+        return;
+    }
+
+    $failed++;
+    fwrite(STDERR, 'FAIL - ' . $message . PHP_EOL);
+}
+
+function registerSqliteCleanup(string $relativePath): string
+{
+    global $sqliteCleanupFiles;
+
+    $fullPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $relativePath);
+    foreach ([$fullPath, $fullPath . '-wal', $fullPath . '-shm', $fullPath . '-journal'] as $file)
+        $sqliteCleanupFiles[] = $file;
+
+    return $fullPath;
+}
+
+function cleanupSqliteFiles(): void
+{
+    global $sqliteCleanupFiles;
+
+    foreach (array_unique($sqliteCleanupFiles) as $file)
+    {
+        if (is_file($file))
+            @unlink($file);
+    }
+}
+
+function expectDatabaseException(callable $callback, string $message): void
+{
+    try
+    {
+        $callback();
+        check(false, $message);
+    }
+    catch (\App\Classes\DatabaseException $e)
+    {
+        check(true, $message);
+    }
+    catch (Throwable $e)
+    {
+        check(false, $message . ' (got ' . get_class($e) . ': ' . $e->getMessage() . ')');
+    }
+}
+
+function withMySqlTestDatabase(array $config, callable $callback): void
+{
+    $name = 'bb_flow_test_' . bin2hex(random_bytes(5));
+    $admin = new MySqlDriver($config['host'], $config['user'], $config['pass']);
+
+    try
+    {
+        $admin->Query('CREATE DATABASE ' . $name);
+    }
+    finally
+    {
+        $admin->Close();
+    }
+
+    $db = null;
+
+    try
+    {
+        $db = Database::FromConfig([
+            'driver' => 'mysql',
+            'host' => $config['host'],
+            'user' => $config['user'],
+            'pass' => $config['pass'],
+            'name' => $name,
+        ]);
+        $callback($db);
+    }
+    finally
+    {
+        if ($db instanceof Database)
+        {
+            try
+            {
+                $db->Close();
+            }
+            catch (Throwable $ignored)
+            {
+            }
+        }
+
+        $dropper = new MySqlDriver($config['host'], $config['user'], $config['pass']);
+
+        try
+        {
+            $dropper->Query('DROP DATABASE IF EXISTS ' . $name);
+        }
+        catch (Throwable $ignored)
+        {
+        }
+        finally
+        {
+            $dropper->Close();
+        }
+    }
+}
+
+function runPortableFlowSuite(string $label, Database $db): void
+{
+    $now = Timezone::StorageNow();
+
+    check($db->LockClause() === ($label === 'mysql' ? ' FOR UPDATE' : ''), $label . ': LockClause matches driver');
+
+    // Install/seed settings and core content.
+    $db->Query(
+        "INSERT INTO bit_settings
+            (settings_key, forum_name, forum_description, forum_online, forum_online_msg, forum_theme, forum_locale, forum_timezone, forum_force_login, forum_credits)
+            VALUES ('core', ?, ?, 1, ?, 'default', 'en', 'UTC', 0, 1)",
+        'Flow Forum',
+        'Flow forum description',
+        'Back soon.'
+    );
+    $settings = $db->Query("SELECT * FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+    check(($settings['forum_name'] ?? '') === 'Flow Forum', $label . ': settings row is seeded');
+
+    CategoryController::Create($db, 'General', 'General talk', 'folder', 0);
+    $category = $db->Query('SELECT id FROM bit_categories ORDER BY id ASC LIMIT 1')->FetchArray();
+    $categoryId = (int) ($category['id'] ?? 0);
+    check($categoryId > 0, $label . ': category create generates an id');
+
+    ForumController::Create($db, $categoryId, 'General Forum', 'Forum description', 'megaphone', 0, false);
+    $forum = $db->Query('SELECT id FROM bit_forums ORDER BY id ASC LIMIT 1')->FetchArray();
+    $forumId = (int) ($forum['id'] ?? 0);
+    check($forumId > 0, $label . ': forum create generates an id');
+
+    SubForumController::Create($db, $forumId, 'Sub Forum', 'Sub forum description', false);
+    $subforum = $db->Query('SELECT id FROM bit_subforums ORDER BY id ASC LIMIT 1')->FetchArray();
+    $subforumId = (int) ($subforum['id'] ?? 0);
+    check($subforumId > 0, $label . ': subforum create generates an id');
+
+    RankController::Create($db, 'Admin', '{username}', Permissions::$All, 100);
+    RankController::Create($db, 'User', '{username}', Permissions::VIEWING_FORUM | Permissions::CREATING_POSTS | Permissions::CREATING_THREADS, 10);
+    RankController::Create($db, 'Banned', '{username}', 0, 0);
+    $adminRankId = RankController::GetIDByName($db, 'Admin');
+    $userRankId = RankController::GetIDByName($db, 'User');
+    check($adminRankId > 0 && $userRankId > 0, $label . ': rank create and lookup work');
+
+    AccountController::Create($db, 'flow_admin', PasswordUtils::GetHash('AdminPass1!'), 'flow_admin@example.test', $adminRankId);
+    $adminId = (int) $db->LastInsertID();
+    AccountController::Create($db, 'flow_user', PasswordUtils::GetHash('UserPass1!'), 'flow_user@example.test', $userRankId);
+    $userId = (int) $db->LastInsertID();
+    check($adminId > 0 && $userId > $adminId, $label . ': account create generates ids in order');
+
+    $db->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id IN (?, ?)', $now, $adminId, $userId);
+    $user = AccountController::GetAccountByLogin($db, 'flow_user');
+    check(($user['username'] ?? '') === 'flow_user', $label . ': account lookup by username works');
+    check(PasswordUtils::Verify('UserPass1!', (string) ($user['pass'] ?? '')), $label . ': stored password hash verifies');
+    check(!PasswordUtils::Verify('WrongPass1!', (string) ($user['pass'] ?? '')), $label . ': wrong password does not verify');
+
+    // Activation token flow.
+    $token = MailController::IssueToken($db, $userId, MailController::PURPOSE_ACTIVATION, 3600);
+    $foundToken = MailController::FindToken($db, $token, MailController::PURPOSE_ACTIVATION);
+    check($token !== '' && !empty($foundToken), $label . ': activation token issue and find work');
+    MailController::UseToken($db, (int) ($foundToken['id'] ?? 0));
+    check(MailController::FindToken($db, $token, MailController::PURPOSE_ACTIVATION) === [], $label . ': used token cannot be reused');
+
+    // Registration/login throttling metadata and writes.
+    RegistrationController::RecordAttempt($db, '127.0.0.1');
+    check(!RegistrationController::IsIpBlocked($db, '127.0.0.1', 5), $label . ': registration attempt is recorded without blocking');
+    $throttle = new LoginThrottle($db, 'flow_user', '127.0.0.1');
+    $throttle->RecordFailure(0);
+    check(!$throttle->IsIpBlocked() && !$throttle->IsAccountBlocked($userId), $label . ': failed login attempt is recorded');
+    $throttle->ClearFailures($userId);
+    check(!$throttle->IsAccountBlocked($userId), $label . ': login failures can be cleared');
+
+    // Threads, replies, edits, history.
+    $threadId = ThreadController::Create($db, $userId, 'Flow thread', 'Flow content', false, false, 0, $forumId, -1);
+    $postId = PostController::Create($db, $userId, $threadId, 'First post');
+    $secondPostId = PostController::Create($db, $userId, $threadId, 'Second post');
+    check($threadId > 0 && $postId > 0 && $secondPostId > $postId, $label . ': thread and post create generate ids');
+
+    $thread = $db->Query('SELECT * FROM bit_threads WHERE id = ? LIMIT 1', $threadId)->FetchArray();
+    $post = $db->Query('SELECT * FROM bit_posts WHERE id = ? LIMIT 1', $postId)->FetchArray();
+    check(($thread['thread_timestamp'] ?? '') === ($thread['thread_edited_timestamp'] ?? ''), $label . ': new thread timestamps match');
+    check(($post['post_timestamp'] ?? '') === ($post['post_edited_timestamp'] ?? ''), $label . ': new post timestamps match');
+
+    $db->Query('UPDATE bit_threads SET thread_edited_timestamp = ? WHERE id = ?', '2020-01-01 00:00:00', $threadId);
+    $db->Query('UPDATE bit_posts SET post_edited_timestamp = ? WHERE id = ?', '2020-01-01 00:00:00', $postId);
+
+    ContentController::UpdateThread($db, $threadId, $userId, 'Flow thread edited', 'Updated thread content', 0);
+    ContentController::UpdatePost($db, $postId, $userId, 'Updated post content');
+
+    $editedThread = $db->Query('SELECT thread_title, thread_content, thread_edited_timestamp FROM bit_threads WHERE id = ? LIMIT 1', $threadId)->FetchArray();
+    $editedPost = $db->Query('SELECT post_content, post_edited_timestamp FROM bit_posts WHERE id = ? LIMIT 1', $postId)->FetchArray();
+    check(($editedThread['thread_title'] ?? '') === 'Flow thread edited' && ($editedThread['thread_content'] ?? '') === 'Updated thread content', $label . ': thread edit updates content');
+    check(($editedThread['thread_edited_timestamp'] ?? '2020-01-01 00:00:00') !== '2020-01-01 00:00:00', $label . ': thread edit writes edited timestamp explicitly');
+    check(($editedPost['post_content'] ?? '') === 'Updated post content', $label . ': post edit updates content');
+    check(($editedPost['post_edited_timestamp'] ?? '2020-01-01 00:00:00') !== '2020-01-01 00:00:00', $label . ': post edit writes edited timestamp explicitly');
+
+    $history = $db->Query('SELECT COUNT(*) AS total FROM bit_thread_edits WHERE thread_id = ?', $threadId)->FetchArray();
+    check((int) ($history['total'] ?? 0) === 1, $label . ': thread edit history is stored');
+    $postHistory = $db->Query('SELECT COUNT(*) AS total FROM bit_post_edits WHERE post_id = ?', $postId)->FetchArray();
+    check((int) ($postHistory['total'] ?? 0) === 1, $label . ': post edit history is stored');
+
+    $editedThreadTimestamp = (string) ($editedThread['thread_edited_timestamp'] ?? '');
+    $editedPostTimestamp = (string) ($editedPost['post_edited_timestamp'] ?? '');
+
+    // Reactions must not implicitly rewrite edited timestamps.
+    $reaction = LikeController::ToggleThreadReaction($db, $userId, $threadId, 'heart');
+    check(!empty($reaction['liked']) && !empty($reaction['added']) && (int) $reaction['count'] === 1, $label . ': thread reaction can be added');
+    $reaction = LikeController::ToggleThreadReaction($db, $userId, $threadId, 'heart');
+    check(empty($reaction['liked']) && (int) $reaction['count'] === 0, $label . ': thread reaction can be toggled off');
+    $reaction = LikeController::ToggleThreadReaction($db, $userId, $threadId, 'funny');
+    check(!empty($reaction['liked']) && (int) $reaction['count'] === 1, $label . ': thread reaction can be changed');
+    $reaction = LikeController::TogglePostReaction($db, $userId, $postId, 'sad');
+    check(!empty($reaction['liked']) && (int) $reaction['count'] === 1, $label . ': post reaction can be added');
+
+    $threadAfterReaction = $db->Query('SELECT thread_edited_timestamp FROM bit_threads WHERE id = ? LIMIT 1', $threadId)->FetchArray();
+    $postAfterReaction = $db->Query('SELECT post_edited_timestamp FROM bit_posts WHERE id = ? LIMIT 1', $postId)->FetchArray();
+    check(($threadAfterReaction['thread_edited_timestamp'] ?? '') === $editedThreadTimestamp, $label . ': thread reaction does not rewrite edited timestamp');
+    check(($postAfterReaction['post_edited_timestamp'] ?? '') === $editedPostTimestamp, $label . ': post reaction does not rewrite edited timestamp');
+
+    // Subscriptions and read positions (upsert helper).
+    SubscriptionController::Subscribe($db, $userId, $threadId);
+    SubscriptionController::Subscribe($db, $userId, $threadId);
+    check(SubscriptionController::IsSubscribed($db, $userId, $threadId), $label . ': thread subscription upsert is idempotent');
+    $subCount = $db->Query('SELECT COUNT(*) AS total FROM bit_thread_subscriptions WHERE user_id = ? AND thread_id = ?', $userId, $threadId)->FetchArray();
+    check((int) ($subCount['total'] ?? 0) === 1, $label . ': duplicate thread subscription is ignored');
+
+    ForumSubscriptionController::Watch($db, $userId, $forumId, -1);
+    ForumSubscriptionController::Watch($db, $userId, $forumId, -1);
+    check(ForumSubscriptionController::IsWatching($db, $userId, $forumId, -1), $label . ': forum watch upsert is idempotent');
+    $watchCount = $db->Query('SELECT COUNT(*) AS total FROM bit_forum_subscriptions WHERE user_id = ? AND forum_id = ? AND subforum_id = ?', $userId, $forumId, -1)->FetchArray();
+    check((int) ($watchCount['total'] ?? 0) === 1, $label . ': duplicate forum watch is ignored');
+
+    ThreadReadController::MarkRead($db, $userId, $threadId, $postId);
+    ThreadReadController::MarkRead($db, $userId, $threadId, $secondPostId);
+    ThreadReadController::MarkRead($db, $userId, $threadId, $postId);
+    $readRow = $db->Query('SELECT last_read_post_id, updated_at FROM bit_thread_reads WHERE user_id = ? AND thread_id = ? LIMIT 1', $userId, $threadId)->FetchArray();
+    check((int) ($readRow['last_read_post_id'] ?? 0) === $secondPostId, $label . ': thread read upsert keeps the highest post id');
+    $readData = ThreadReadController::GetReadData($db, $userId, [$threadId]);
+    check(isset($readData[$threadId]) && (int) $readData[$threadId]['read_count'] === 2, $label . ': read data counts posts up to read position');
+
+    // Notifications and attachment metadata.
+    NotificationController::Create($db, $userId, $adminId, 'thread_reply', $threadId, $postId, 'Reply notice', '/thread/' . $threadId);
+    check(NotificationController::CountUnread($db, $userId) === 1, $label . ': notification is created unread');
+    $notifications = NotificationController::GetForUser($db, $userId, 0, 10);
+    check(count($notifications) === 1 && (string) ($notifications[0]['message'] ?? '') === 'Reply notice', $label . ': notification list returns the item');
+    NotificationController::MarkRead($db, (int) ($notifications[0]['id'] ?? 0), $userId);
+    check(NotificationController::CountUnread($db, $userId) === 0, $label . ': notification can be marked read');
+
+    $db->Query(
+        'INSERT INTO bit_attachments (user_id, thread_id, post_id, original_name, stored_path, mime_type, extension, size_bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        $userId,
+        $threadId,
+        $postId,
+        'flow.txt',
+        'does-not-exist-flow.txt',
+        'text/plain',
+        'txt',
+        5
+    );
+    $attachmentId = (int) $db->LastInsertID();
+    check($attachmentId > 0, $label . ': attachment metadata row can be created');
+    $attachments = AttachmentController::GetForContent($db, $threadId, $postId);
+    check(count($attachments) === 1 && (int) ($attachments[0]['id'] ?? 0) === $attachmentId, $label . ': attachment metadata query works');
+    AttachmentController::DeleteForContent($db, [$attachmentId], $threadId, $postId);
+    check(AttachmentController::GetForContent($db, $threadId, $postId) === [], $label . ': attachment metadata can be deleted');
+
+    // Reports and moderation.
+    $reportId = ReportController::Create($db, $userId, $threadId, $postId, 'spam', 'Flow report details');
+    check($reportId > 0, $label . ': report create generates an id');
+    check(ReportController::CountOpen($db) === 1, $label . ': open report count works');
+    $reports = ReportController::GetReports($db, 'open', 0, 10);
+    check(count($reports) === 1 && (int) ($reports[0]['id'] ?? 0) === $reportId, $label . ': report list pagination works');
+    ReportController::Resolve($db, $reportId, $adminId, 'resolved', 'Handled');
+    $resolvedReport = ReportController::GetByID($db, $reportId);
+    check(($resolvedReport['status'] ?? '') === 'resolved' && !empty($resolvedReport['resolved_at']), $label . ': report resolve stores status and UTC timestamp');
+    check(ReportController::CountOpen($db) === 0, $label . ': resolved report leaves open count');
+
+    // Admin lists and audit log pagination.
+    $adminUsersPage1 = AccountController::GetAdminUsers($db, '', 0, 0, 1);
+    $adminUsersPage2 = AccountController::GetAdminUsers($db, '', 0, 1, 1);
+    check(count($adminUsersPage1) === 1 && count($adminUsersPage2) === 1, $label . ': admin user pagination works');
+    check((int) ($adminUsersPage1[0]['id'] ?? 0) !== (int) ($adminUsersPage2[0]['id'] ?? 0), $label . ': admin user offset returns the next row');
+    $onlineUsers = AccountController::GetOnline($db, 0, 10);
+    check(count($onlineUsers) >= 2, $label . ': online users query works');
+
+    AuditController::Log($db, 'settings.update', 'Details one', 'settings', 0);
+    AuditController::Log($db, 'user.ban', 'Details two', 'user', $userId);
+    $auditPage1 = AuditController::GetPage($db, '', '', 0, 1);
+    $auditPage2 = AuditController::GetPage($db, '', '', 1, 1);
+    check(count($auditPage1) === 1 && count($auditPage2) === 1, $label . ': audit pagination works');
+    check((int) ($auditPage1[0]['id'] ?? 0) !== (int) ($auditPage2[0]['id'] ?? 0), $label . ': audit offset returns the next row');
+    check(AuditController::Count($db, 'settings.update', '') === 1, $label . ': audit filter count works');
+
+    $banId = BanController::Create($db, $userId, $adminId, 'Flow temporary ban', 7);
+    check($banId > 0, $label . ': ban create generates an id');
+    check(BanController::HasActive($db, $userId), $label . ': active ban is found');
+    check(BanController::Count($db, 'active') === 1, $label . ': active ban count works');
+    $banPage = BanController::GetPage($db, 'active', 0, 10);
+    check(count($banPage) === 1 && (int) ($banPage[0]['id'] ?? 0) === $banId, $label . ': ban list pagination works');
+    $banRow = BanController::GetByID($db, $banId);
+    check(BanController::Status($banRow) === 'active', $label . ': ban status computes active');
+    BanController::Lift($db, $banId, $adminId);
+    check(!BanController::HasActive($db, $userId), $label . ': lifted ban is no longer active');
+    check(BanController::Count($db, 'lifted') === 1, $label . ': lifted ban count works');
+
+    $expiredBanId = BanController::Create($db, $userId, $adminId, 'Flow expired ban', 1);
+    $db->Query('UPDATE bit_user_bans SET expires_at = ? WHERE id = ?', '2020-01-01 00:00:00', $expiredBanId);
+    check(!BanController::HasActive($db, $userId), $label . ': expired ban is not active');
+    check(BanController::Count($db, 'expired') === 1, $label . ': expired ban count works');
+    $expiredRow = BanController::GetByID($db, $expiredBanId);
+    check(BanController::Status($expiredRow) === 'expired', $label . ': ban status computes expired');
+    check(BanController::ExpiryLabel((string) ($expiredRow['expires_at'] ?? '')) !== '', $label . ': ban expiry label renders');
+
+    // Settings and theme resolution.
+    $db->Query("UPDATE bit_settings SET forum_name = ?, forum_description = ? WHERE settings_key = 'core'", 'Flow Forum Updated', 'Updated description');
+    $updatedSettings = $db->Query("SELECT forum_name, forum_description FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+    check(($updatedSettings['forum_name'] ?? '') === 'Flow Forum Updated', $label . ': settings update works');
+    check(ThemeController::ActiveTheme($db) === 'default', $label . ': active theme resolves from settings');
+    check(ThemeController::ResolveTheme($db, 'default') === 'default', $label . ': theme resolution returns default');
+    check(ThemeController::ListThemes($db) !== [], $label . ': theme list is available');
+
+    // Moderation flags and thread read state.
+    ThreadController::SetPinned($db, $threadId, true);
+    ThreadController::SetClosed($db, $threadId, true);
+    $moderatedThread = $db->Query('SELECT is_pinned, is_closed, thread_edited_timestamp FROM bit_threads WHERE id = ? LIMIT 1', $threadId)->FetchArray();
+    check((int) ($moderatedThread['is_pinned'] ?? 0) === 1 && (int) ($moderatedThread['is_closed'] ?? 0) === 1, $label . ': thread pin and lock flags update');
+    check(($moderatedThread['thread_edited_timestamp'] ?? '') === $editedThreadTimestamp, $label . ': moderation flags do not rewrite edited timestamp');
+
+    ThreadController::Move($db, $threadId, $forumId, $subforumId);
+    $movedThread = $db->Query('SELECT subforum_id FROM bit_threads WHERE id = ? LIMIT 1', $threadId)->FetchArray();
+    check((int) ($movedThread['subforum_id'] ?? 0) === $subforumId, $label . ': thread move updates subforum');
+
+    // Thread list pagination (LIMIT ? OFFSET ?).
+    $threadsPage1 = ThreadController::GetThreads($db, $forumId, -1, 0, 1);
+    check(count($threadsPage1) <= 1, $label . ': thread list pagination accepts offset and limit');
+
+    // Account anonymization recalculation and correlated updates.
+    AccountController::Create($db, 'flow_author', PasswordUtils::GetHash('AuthorPass1!'), 'flow_author@example.test', $userRankId);
+    $authorId = (int) $db->LastInsertID();
+    $db->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?', Timezone::StorageNow(), $authorId);
+    $authorThreadId = ThreadController::Create($db, $authorId, 'Author thread', 'Author content', false, false, 0, $forumId, -1);
+    $authorPostId = PostController::Create($db, $authorId, $authorThreadId, 'Author post content');
+    LikeController::ToggleThreadReaction($db, $adminId, $authorThreadId, 'heart');
+    LikeController::TogglePostReaction($db, $adminId, $authorPostId, 'funny');
+
+    AccountController::DeleteAndAnonymize($db, $authorId);
+    check(AccountController::GetWithRank($db, $authorId) === [], $label . ': deleted account is removed');
+
+    $deletedSystem = $db->Query("SELECT id, is_system FROM bit_accounts WHERE is_system = 1 AND username LIKE 'Deleted user%' ORDER BY id DESC LIMIT 1")->FetchArray();
+    $deletedSystemId = (int) ($deletedSystem['id'] ?? 0);
+    check($deletedSystemId > 0 && (int) ($deletedSystem['is_system'] ?? 0) === 1, $label . ': deleted user placeholder account is created');
+
+    $ownedThread = $db->Query('SELECT user_id, thread_likes FROM bit_threads WHERE id = ? LIMIT 1', $authorThreadId)->FetchArray();
+    $ownedPost = $db->Query('SELECT user_id, post_likes FROM bit_posts WHERE id = ? LIMIT 1', $authorPostId)->FetchArray();
+    check((int) ($ownedThread['user_id'] ?? 0) === $deletedSystemId, $label . ': authored thread is reassigned to system account');
+    check((int) ($ownedPost['user_id'] ?? 0) === $deletedSystemId, $label . ': authored post is reassigned to system account');
+    check((int) ($ownedThread['thread_likes'] ?? 0) === 1 && (int) ($ownedPost['post_likes'] ?? 0) === 1, $label . ': reaction counts are recalculated after account anonymization');
+
+    // Post and thread deletion flows.
+    ContentController::DeletePost($db, $secondPostId);
+    $deletedPost = $db->Query('SELECT id FROM bit_posts WHERE id = ? LIMIT 1', $secondPostId)->FetchArray();
+    check($deletedPost === [], $label . ': post delete removes the post');
+
+    $deleteThreadId = ThreadController::Create($db, $userId, 'Thread to delete', 'Delete content', false, false, 0, $forumId, -1);
+    PostController::Create($db, $userId, $deleteThreadId, 'Post to delete');
+    ContentController::DeleteThread($db, $deleteThreadId);
+    $deletedThread = $db->Query('SELECT id FROM bit_threads WHERE id = ? LIMIT 1', $deleteThreadId)->FetchArray();
+    $orphanPosts = $db->Query('SELECT COUNT(*) AS total FROM bit_posts WHERE thread_id = ?', $deleteThreadId)->FetchArray();
+    check($deletedThread === [] && (int) ($orphanPosts['total'] ?? 0) === 0, $label . ': thread delete removes thread and posts');
+
+    // Query count tracking.
+    $beforeCount = $db->query_count;
+    $db->Query('SELECT 1 AS value')->FetchArray();
+    check($db->query_count === $beforeCount + 1, $label . ': query_count increments per successful query');
+}
+
+try
+{
+    require dirname(__DIR__) . '/app/config.php';
+    check(isset($config) && is_array($config), 'app config is available');
+
+    withMySqlTestDatabase($config, static function (Database $db): void {
+        Schema::CreateCurrentSchema($db);
+        runPortableFlowSuite('mysql', $db);
+    });
+
+    $suffix = bin2hex(random_bytes(4));
+    $relativePath = 'app/storage/bb_flow_test_' . $suffix . '.sqlite';
+    $fullPath = registerSqliteCleanup($relativePath);
+    $sqlite = Database::FromConfig(['driver' => 'sqlite', 'path' => $relativePath]);
+
+    try
+    {
+        Schema::CreateCurrentSchema($sqlite);
+        runPortableFlowSuite('sqlite', $sqlite);
+    }
+    finally
+    {
+        try
+        {
+            $sqlite->Close();
+        }
+        catch (Throwable $ignored)
+        {
+        }
+
+        foreach ([$fullPath, $fullPath . '-wal', $fullPath . '-shm', $fullPath . '-journal'] as $file)
+        {
+            if (is_file($file))
+                @unlink($file);
+        }
+    }
+}
+finally
+{
+    cleanupSqliteFiles();
+}
+
+if ($failed > 0)
+{
+    fwrite(STDERR, $failed . ' test(s) failed.' . PHP_EOL);
+    exit(1);
+}
+
+echo PHP_EOL . 'All portable flow tests passed.' . PHP_EOL;
+exit(0);

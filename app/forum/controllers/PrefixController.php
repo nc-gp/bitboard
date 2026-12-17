@@ -57,7 +57,7 @@ class PrefixController
      */
     public static function Create(Database $db, string $prefixName, string $prefixClass, int $isRemovable = 0): void
     {
-        $db->Query('INSERT INTO bit_prefixes (id,prefix_name,prefix_class,is_removable) VALUES (?,?,?,?)', [0, $prefixName, $prefixClass, $isRemovable]);
+        $db->Query('INSERT INTO bit_prefixes (prefix_name,prefix_class,is_removable) VALUES (?,?,?)', [$prefixName, $prefixClass, $isRemovable]);
     }
 }
 

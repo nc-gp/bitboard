@@ -80,10 +80,9 @@ class AuditController
                 : '';
 
             $db->Query('INSERT INTO bit_audit_log
-                (id, actor_id, action, target_type, target_id, details, ip_address)
-                VALUES (?,?,?,?,?,?,?)',
+                (actor_id, action, target_type, target_id, details, ip_address)
+                VALUES (?,?,?,?,?,?)',
                 [
-                    0,
                     $actorID,
                     mb_substr($action, 0, 64),
                     mb_substr($targetType, 0, 32),
@@ -145,15 +144,15 @@ class AuditController
     {
         $parameters = [];
         $where = self::BuildWhere($action, $actorSearch, $parameters);
-        $parameters[] = $offset;
         $parameters[] = $limit;
+        $parameters[] = $offset;
 
         return $db->Query('SELECT l.*, a.username AS actor_name
             FROM bit_audit_log AS l
             LEFT JOIN bit_accounts AS a ON a.id = l.actor_id
             WHERE ' . $where . '
             ORDER BY l.id DESC
-            LIMIT ?, ?', $parameters)->FetchAll();
+            LIMIT ? OFFSET ?', $parameters)->FetchAll();
     }
 
     public static function GetForExport(Database $db, string $action, string $actorSearch): array

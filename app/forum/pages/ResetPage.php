@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Pages;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
 use App\Classes\PageBase;
 use App\Classes\PasswordUtils;
 use App\Classes\Request;
@@ -71,8 +72,9 @@ class ResetPage extends PageBase implements PageInterface
         try
         {
             $this->database->BeginTransaction();
-            $this->database->Query('UPDATE bit_accounts SET pass = ?, email_verified_at = NOW() WHERE id = ?',
+            $this->database->Query('UPDATE bit_accounts SET pass = ?, email_verified_at = ? WHERE id = ?',
                 PasswordUtils::GetHash($password),
+                Timezone::StorageNow(),
                 (int) $this->reset['user_id']
             );
             MailController::InvalidateTokens($this->database, (int) $this->reset['user_id']);

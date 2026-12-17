@@ -290,7 +290,7 @@ class ThreadPage extends PageBase implements PageInterface
             JOIN bit_ranks AS r ON a.rank_id = r.id
             WHERE p.thread_id = ?
             ORDER BY p.post_timestamp ASC, p.id ASC
-            LIMIT ?, ?', $this->threadID, (($this->threadPage - 1) * $this->maximumResults), $this->maximumResults)->FetchAll();
+            LIMIT ? OFFSET ?', $this->threadID, $this->maximumResults, (($this->threadPage - 1) * $this->maximumResults))->FetchAll();
 
         if (count($posts) <= 0)
             return;

@@ -125,8 +125,8 @@ class MembersPage extends PageBase implements PageInterface
         };
 
         $queryParameters = $parameters;
-        $queryParameters[] = ($this->page - 1) * $this->maximumResults;
         $queryParameters[] = $this->maximumResults;
+        $queryParameters[] = ($this->page - 1) * $this->maximumResults;
 
         $members = $this->database->Query('SELECT b.id, b.username, b.avatar, b.reg_date, b.reputation, b.last_active, b.rank_id, r.rank_format, r.rank_name,
             (SELECT COUNT(*) FROM bit_threads WHERE user_id = b.id) AS thread_count,
@@ -135,7 +135,7 @@ class MembersPage extends PageBase implements PageInterface
             JOIN bit_ranks AS r ON b.rank_id = r.id
             WHERE ' . $where . '
             ORDER BY ' . $orderBy . '
-            LIMIT ?, ?',
+            LIMIT ? OFFSET ?',
             $queryParameters
         )->FetchAll();
 

@@ -111,8 +111,8 @@ class ReportController
     {
         $where = $status === 'all' ? '' : 'WHERE r.status = ?';
         $parameters = $status === 'all' ? [] : [$status];
-        $parameters[] = $offset;
         $parameters[] = $limit;
+        $parameters[] = $offset;
 
         return $db->Query('SELECT r.*, a.username AS reporter_name, ar.rank_format AS reporter_rank,
                 t.thread_title, t.forum_id, t.subforum_id,
@@ -127,7 +127,7 @@ class ReportController
             LEFT JOIN bit_accounts AS rb ON rb.id = r.resolved_by
             ' . $where . '
             ORDER BY r.created_at ASC, r.id ASC
-            LIMIT ?, ?', $parameters)->FetchAll();
+            LIMIT ? OFFSET ?', $parameters)->FetchAll();
     }
 
     public static function GetByID(Database $db, int $reportID): array

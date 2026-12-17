@@ -211,9 +211,7 @@ class LoginThrottle
             // The installer creates this table for fresh installations. Existing
             // installations create it here on their first login attempt; checking
             // first avoids running DDL on every login.
-            $table = $this->db->Query("SHOW TABLES LIKE 'bit\\_login\\_attempts'")->FetchArray();
-
-            if(empty($table))
+            if (!$this->db->TableExists('bit_login_attempts'))
                 self::CreateTable($this->db);
 
             self::$tableAvailable = true;

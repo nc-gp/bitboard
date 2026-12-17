@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Pages;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
 use App\Classes\PageBase;
 use App\Classes\Template;
 use App\Classes\Permissions;
@@ -141,19 +142,15 @@ class SearchPage extends PageBase implements PageInterface
      */
     private function EnsureFulltextIndexes(): bool
     {
+        if ($this->database->Driver() !== 'mysql')
+            return false;
+
         try
         {
-            $indexes = $this->database->Query("SELECT table_name, index_name FROM information_schema.statistics
-                WHERE table_schema = DATABASE() AND index_name IN ('ft_thread_search', 'ft_post_search')")->FetchAll();
-
-            $existing = [];
-            foreach ($indexes as $index)
-                $existing[$index['table_name'] . '.' . $index['index_name']] = true;
-
-            if (!isset($existing['bit_threads.ft_thread_search']))
+            if (!$this->database->IndexExists('bit_threads', 'ft_thread_search'))
                 $this->database->Query('ALTER TABLE bit_threads ADD FULLTEXT INDEX ft_thread_search (thread_title, thread_content)');
 
-            if (!isset($existing['bit_posts.ft_post_search']))
+            if (!$this->database->IndexExists('bit_posts', 'ft_post_search'))
                 $this->database->Query('ALTER TABLE bit_posts ADD FULLTEXT INDEX ft_post_search (post_content)');
 
             return true;
@@ -186,13 +183,13 @@ class SearchPage extends PageBase implements PageInterface
         }
         else
         {
-            $like = '%' . addcslashes($this->query, '\\%_') . '%';
+            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $this->query) . '%';
 
-            $threadConditions[] = '(t.thread_title LIKE ? OR t.thread_content LIKE ?)';
+            $threadConditions[] = '(t.thread_title LIKE ? ESCAPE \'!\' OR t.thread_content LIKE ? ESCAPE \'!\')';
             $threadParameters[] = $like;
             $threadParameters[] = $like;
 
-            $postConditions[] = 'p.post_content LIKE ?';
+            $postConditions[] = 'p.post_content LIKE ? ESCAPE \'!\'';
             $postParameters[] = $like;
         }
 
@@ -224,20 +221,23 @@ class SearchPage extends PageBase implements PageInterface
 
         if ($this->author !== '')
         {
-            $authorLike = '%' . addcslashes($this->author, '\\%_') . '%';
+            $authorLike = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $this->author) . '%';
 
-            $threadConditions[] = 'u.username LIKE ?';
+            $threadConditions[] = 'u.username LIKE ? ESCAPE \'!\'';
             $threadParameters[] = $authorLike;
 
-            $postConditions[] = 'u.username LIKE ?';
+            $postConditions[] = 'u.username LIKE ? ESCAPE \'!\'';
             $postParameters[] = $authorLike;
         }
 
         $days = self::DATE_DAYS[$this->date] ?? 0;
         if ($days > 0)
         {
-            $threadConditions[] = 't.thread_timestamp >= DATE_SUB(NOW(), INTERVAL ' . $days . ' DAY)';
-            $postConditions[] = 'p.post_timestamp >= DATE_SUB(NOW(), INTERVAL ' . $days . ' DAY)';
+            $cutoff = Timezone::StorageTimestamp(time() - ($days * 86400));
+            $threadConditions[] = 't.thread_timestamp >= ?';
+            $threadParameters[] = $cutoff;
+            $postConditions[] = 'p.post_timestamp >= ?';
+            $postParameters[] = $cutoff;
         }
 
         if (!SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED))
@@ -303,7 +303,7 @@ class SearchPage extends PageBase implements PageInterface
         };
 
         $countSql = 'SELECT COUNT(*) AS result_count FROM (' . $union . ') AS search_results';
-        $resultSql = 'SELECT * FROM (' . $union . ') AS search_results ORDER BY ' . $orderBy . ' LIMIT ?, ?';
+        $resultSql = 'SELECT * FROM (' . $union . ') AS search_results ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?';
 
         $countParameters = array_merge($threadSelectParameters, $threadParameters, $postSelectParameters, $postParameters);
 
@@ -359,8 +359,8 @@ class SearchPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->BuildUrl($totalPages));
 
         $resultParameters = $countParameters;
-        $resultParameters[] = ($this->page - 1) * $this->maximumResults;
         $resultParameters[] = $this->maximumResults;
+        $resultParameters[] = ($this->page - 1) * $this->maximumResults;
 
         $rows = $this->database->Query($resultSql, $resultParameters)->FetchAll();
 

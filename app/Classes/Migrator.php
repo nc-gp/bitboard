@@ -252,25 +252,13 @@ class Migrator
     {
         $appliedAt = Timezone::StorageNow();
 
-        if ($db->Driver() === 'sqlite')
-        {
-            $db->Query(
-                'INSERT INTO ' . self::TABLE . ' (version, name, applied_at) VALUES (?, ?, ?)
-                    ON CONFLICT(version) DO UPDATE SET name = excluded.name, applied_at = excluded.applied_at',
-                $version,
-                $name,
-                $appliedAt
-            );
-
-            return;
-        }
-
-        $db->Query(
-            'INSERT INTO ' . self::TABLE . ' (version, name, applied_at) VALUES (?, ?, ?)
-                ON DUPLICATE KEY UPDATE name = VALUES(name), applied_at = VALUES(applied_at)',
-            $version,
-            $name,
-            $appliedAt
+        $db->Upsert(
+            self::TABLE,
+            ['version', 'name', 'applied_at'],
+            [$version, $name, $appliedAt],
+            ['version'],
+            ['name' => '?', 'applied_at' => '?'],
+            [$name, $appliedAt]
         );
     }
 

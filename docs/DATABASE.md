@@ -39,6 +39,8 @@ $db->TableExists(...)
 $db->ColumnExists(...)
 $db->IndexExists(...)
 $db->ConstraintExists(...)
+$db->LockClause()
+$db->Upsert(...)
 ```
 
 Inside the facade, delegate to a driver:
@@ -53,6 +55,7 @@ app/Classes/Database/SqliteDriver.php       SQLite PDO implementation
 app/Classes/Database/SqliteResult.php       SQLite result implementation
 app/Classes/Schema.php                      central MySQL/SQLite schema renderer
 app/migrations/022_convert_timestamps_to_utc.php  UTC upgrade migration
+app/migrations/023_remove_implicit_timestamp_updates.php  explicit timestamp updates
 ```
 
 The facade owns the single active result lifecycle:
@@ -131,6 +134,25 @@ $config['path'] = 'app/storage/bitboard.sqlite';
   `pragma_table_info`, with named constraints detected from the stored
   `CREATE TABLE` SQL (`PRIMARY` is special-cased).
 
+## Portable SQL helpers
+
+- `Database::LockClause()` returns `' FOR UPDATE'` on MySQL and an empty
+  string on SQLite, where writers are serialized without row-lock clauses.
+- `Database::Upsert()` renders MySQL `ON DUPLICATE KEY UPDATE` and SQLite
+  `ON CONFLICT (...) DO UPDATE` / `DO NOTHING` statements from one shared
+  column/expression/parameter description.
+- Shared queries use `LIMIT ? OFFSET ?`, omit auto-increment `id` columns on
+  inserts, bind UTC cutoff timestamps instead of `NOW()`/`DATE_SUB(... INTERVAL)`,
+  and use correlated subqueries instead of MySQL multi-table `UPDATE ... JOIN`.
+- Login/registration throttles use metadata helpers instead of `SHOW TABLES`.
+- Search uses MySQL `MATCH ... AGAINST` when FULLTEXT indexes exist on MySQL
+  and falls back to `LIKE ... ESCAPE '!'` on SQLite or when FULLTEXT is
+  unavailable.
+- Migration `023_remove_implicit_timestamp_updates.php` removes legacy MySQL
+  `ON UPDATE CURRENT_TIMESTAMP` attributes and drops old SQLite trigger
+  emulation. Application edits update edited timestamps explicitly in UTC; other
+  row updates no longer rewrite edited timestamps.
+
 ## UTC timestamp handling
 
 UTC storage is enforced for both drivers:
@@ -198,15 +220,14 @@ Implemented in `app/Classes/Schema.php`:
   `Migrator`'s `bit_migrations` table use the same central renderer.
 - The schema class renders complete current logical definitions for MySQL and
   SQLite: columns/defaults, primary keys, unique/regular/fulltext indexes,
-  named foreign keys, checks, and SQLite triggers emulating
-  `ON UPDATE CURRENT_TIMESTAMP`.
+  named foreign keys, and checks.
 - Fresh installs create the complete current core schema (26 tables including
   `bit_settings` and `bit_migrations`) on both drivers. MySQL keeps applying
   its numbered upgrades after table creation; those migrations remain
   idempotent on the complete fresh schema.
 - `tests/database_schema.php` verifies every `CreateTable()` method on both
   drivers, fresh MySQL migrations, fresh SQLite baselines, SQLite foreign key
-  cascades/triggers, and the MySQL UTC conversion fixture.
+  cascades and explicit timestamp updates, and the MySQL UTC conversion fixture.
 
 ## Future migration rule
 
@@ -270,10 +291,18 @@ Implemented in `app/Classes/Schema.php`:
    - Add `tests/timezone.php` and `tests/database_schema.php`; stop after
      Step 3 (portable shared SQL and endpoint verification remain Step 4).
 
-4. **Step 4 - Portable SQL pass and full endpoint verification**
-   - Normalize `LIMIT ? OFFSET ?`, upsert helper, lock clause, timestamp
-     updates, `LIKE` search fallback, and MySQL-only interval expressions.
-   - Verify forum/auth/admin flows on both drivers.
+4. **Step 4 - Portable SQL pass and full endpoint verification** *(completed on this branch)*
+   - Add `Database::LockClause()` and `Database::Upsert()`, normalize
+     `LIMIT ? OFFSET ?`, replace MySQL-only `NOW()`/`DATE_SUB(... INTERVAL)` and
+     `SHOW TABLES` usage in core paths, omit auto-increment ids on inserts, and
+     replace multi-table `UPDATE ... JOIN` with correlated subqueries.
+   - Search keeps MySQL FULLTEXT when available and uses portable
+     `LIKE ... ESCAPE '!'` on SQLite; thread/post edits write UTC timestamps
+     explicitly.
+   - Add migration `023_remove_implicit_timestamp_updates.php` and
+     `tests/portable_flows.php`; verify real HTTP flows on isolated MySQL and
+     SQLite sites (home, login/logout, registration/activation, search, thread
+     reply, admin pages, settings API, feed, sitemap) with no PHP errors.
 
 5. **Step 5 - Installer, tools, bundled mods, and docs**
    - Installer driver selector (MySQL fields vs SQLite file path), config

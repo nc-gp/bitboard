@@ -147,9 +147,7 @@ class RegistrationController
 
         try
         {
-            $table = $db->Query("SHOW TABLES LIKE 'bit\\_registration\\_attempts'")->FetchArray();
-
-            if (empty($table))
+            if (!$db->TableExists('bit_registration_attempts'))
                 self::CreateTable($db);
 
             self::$tableAvailable = true;

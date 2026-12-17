@@ -297,6 +297,95 @@ class Database
         return $this->driver->LastInsertID();
     }
 
+    /**
+     * SQL row-lock clause for SELECT ... queries.
+     *
+     * MySQL uses FOR UPDATE inside transactions. SQLite has no row locks and
+     * serializes writers, so it needs no clause.
+     */
+    public function LockClause(): string
+    {
+        return $this->driver->Name() === 'mysql' ? ' FOR UPDATE' : '';
+    }
+
+    /**
+     * Portable INSERT ... ON CONFLICT / ON DUPLICATE KEY upsert helper.
+     *
+     * Update expressions use bound placeholders from $updateParameters and are
+     * shared between drivers. With no update expressions, duplicate keys are
+     * ignored.
+     *
+     * @param string[]              $columns           Insert columns.
+     * @param array<int, mixed>     $values            Values matching $columns.
+     * @param string[]              $conflictColumns   Unique/primary columns for SQLite.
+     * @param array<string, string> $updateExpressions Map of column => SQL expression.
+     * @param array<int, mixed>     $updateParameters  Parameters for update expressions.
+     */
+    public function Upsert(
+        string $table,
+        array $columns,
+        array $values,
+        array $conflictColumns = [],
+        array $updateExpressions = [],
+        array $updateParameters = []
+    ): void
+    {
+        $columns = array_values($columns);
+        $values = array_values($values);
+
+        if ($columns === [] || count($columns) !== count($values))
+            throw new \InvalidArgumentException('Upsert requires matching columns and values.');
+
+        $placeholders = implode(', ', array_fill(0, count($columns), '?'));
+        $sql = 'INSERT INTO ' . $table . ' (' . implode(', ', $columns) . ') VALUES (' . $placeholders . ')';
+        $parameters = $values;
+        $sets = [];
+
+        foreach ($updateExpressions as $column => $expression)
+        {
+            if (!is_string($column) || !is_string($expression))
+                throw new \InvalidArgumentException('Upsert update expressions must map columns to SQL expressions.');
+
+            $sets[] = $column . ' = ' . $expression;
+        }
+
+        if ($this->Driver() === 'sqlite')
+        {
+            $target = $conflictColumns === [] ? '' : ' (' . implode(', ', array_values($conflictColumns)) . ')';
+
+            if ($sets === [])
+            {
+                if ($target === '')
+                    throw new \InvalidArgumentException('SQLite upsert requires conflict columns.');
+
+                $sql .= ' ON CONFLICT' . $target . ' DO NOTHING';
+            }
+            else
+            {
+                if ($target === '')
+                    throw new \InvalidArgumentException('SQLite upsert update requires conflict columns.');
+
+                $sql .= ' ON CONFLICT' . $target . ' DO UPDATE SET ' . implode(', ', $sets);
+                $parameters = array_merge($parameters, array_values($updateParameters));
+            }
+        }
+        else
+        {
+            if ($sets === [])
+            {
+                $first = $columns[0];
+                $sql .= ' ON DUPLICATE KEY UPDATE ' . $first . ' = ' . $first;
+            }
+            else
+            {
+                $sql .= ' ON DUPLICATE KEY UPDATE ' . implode(', ', $sets);
+                $parameters = array_merge($parameters, array_values($updateParameters));
+            }
+        }
+
+        $this->Query($sql, $parameters);
+    }
+
     public function TableExists(string $table): bool
     {
         $this->CloseActiveResult();

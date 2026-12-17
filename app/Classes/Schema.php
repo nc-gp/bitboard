@@ -49,7 +49,7 @@ final class Schema
     ];
 
     /**
-     * Create one logical table (plus its indexes/triggers) if it is missing.
+     * Create one logical table (plus its indexes) if it is missing.
      */
     public static function CreateTable(Database $db, string $table): void
     {
@@ -217,9 +217,6 @@ final class Schema
         if (array_key_exists('default', $column))
             $sql .= ' DEFAULT ' . self::SqlDefault($column['default']);
 
-        if (!empty($column['on_update']))
-            $sql .= ' ON UPDATE CURRENT_TIMESTAMP';
-
         return $sql;
     }
 
@@ -240,27 +237,6 @@ final class Schema
         {
             $statements[] = 'CREATE INDEX IF NOT EXISTS "' . $index['name'] . '" ON "' . $table . '" ('
                 . self::SqliteColumns($index['columns']) . ')';
-        }
-
-        $primary = $definition['primary'] ?? [];
-
-        foreach ($definition['columns'] as $name => $column)
-        {
-            if (empty($column['on_update']))
-                continue;
-
-            if (count($primary) !== 1)
-                throw new RuntimeException('SQLite ON UPDATE trigger requires a single primary key on ' . $table . '.' . $name);
-
-            $primaryName = $primary[0];
-            $triggerName = 'trg_' . $table . '_' . $name . '_on_update';
-
-            $statements[] = 'CREATE TRIGGER IF NOT EXISTS "' . $triggerName . '"'
-                . ' AFTER UPDATE ON "' . $table . '" FOR EACH ROW'
-                . ' WHEN NEW."' . $name . '" = OLD."' . $name . '"'
-                . ' AND OLD."' . $name . '" <> CURRENT_TIMESTAMP'
-                . ' BEGIN UPDATE "' . $table . '" SET "' . $name . '" = CURRENT_TIMESTAMP'
-                . ' WHERE "' . $primaryName . '" = NEW."' . $primaryName . '"; END';
         }
 
         return $statements;
@@ -613,7 +589,7 @@ final class Schema
                     'thread_content' => ['type' => 'varchar', 'length' => 4096],
                     'thread_likes' => ['type' => 'int', 'length' => 6, 'default' => 0],
                     'thread_timestamp' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
-                    'thread_edited_timestamp' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP', 'on_update' => true],
+                    'thread_edited_timestamp' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
                     'forum_id' => ['type' => 'int', 'length' => 6, 'unsigned' => true],
                     'subforum_id' => ['type' => 'int', 'length' => 6],
                     'is_closed' => ['type' => 'tinyint', 'length' => 1, 'default' => 0],
@@ -682,7 +658,7 @@ final class Schema
                     'post_content' => ['type' => 'varchar', 'length' => 4096],
                     'post_likes' => ['type' => 'int', 'length' => 6, 'default' => 0],
                     'post_timestamp' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
-                    'post_edited_timestamp' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP', 'on_update' => true],
+                    'post_edited_timestamp' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
                 ],
                 'primary' => ['id'],
                 'indexes' => [
@@ -862,7 +838,7 @@ final class Schema
                     'user_id' => ['type' => 'int', 'length' => 6, 'unsigned' => true],
                     'thread_id' => ['type' => 'int', 'length' => 6, 'unsigned' => true],
                     'last_read_post_id' => ['type' => 'int', 'length' => 6, 'default' => 0],
-                    'updated_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP', 'on_update' => true],
+                    'updated_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
                 ],
                 'primary' => ['id'],
                 'unique' => [

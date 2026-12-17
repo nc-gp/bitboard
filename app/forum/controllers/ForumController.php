@@ -89,7 +89,7 @@ class ForumController
      */
     public static function Create(Database $db, int $categoryID, string $forumName, string $forumDesc, string $forumIcon = '', int $forumPosition = 1, bool $isLocked = false)
     {
-        $db->Query('INSERT INTO bit_forums (id,category_id,forum_name,forum_desc,forum_icon,forum_position,is_locked) VALUES (?,?,?,?,?,?,?)', [0, $categoryID, $forumName, $forumDesc, $forumIcon, $forumPosition, $isLocked ? 1 : 0]);
+        $db->Query('INSERT INTO bit_forums (category_id,forum_name,forum_desc,forum_icon,forum_position,is_locked) VALUES (?,?,?,?,?,?)', [$categoryID, $forumName, $forumDesc, $forumIcon, $forumPosition, $isLocked ? 1 : 0]);
     }
 
     /**

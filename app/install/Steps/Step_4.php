@@ -14,6 +14,7 @@ use App\Classes\PasswordUtils;
 use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\RankController;
 use App\Classes\Database;
+use App\Classes\Timezone;
 use Exception;
 
 class Step_4 extends StepBase implements StepInterface
@@ -106,7 +107,8 @@ class Step_4 extends StepBase implements StepInterface
             // The first administrator is created by the installer, so there is
             // no verification email to confirm. Mark the account verified.
             $NewUserDatabase->Query(
-                'UPDATE bit_accounts SET email_verified_at = NOW() WHERE id = ?',
+                'UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?',
+                Timezone::StorageNow(),
                 $NewUserDatabase->LastInsertID()
             );
 

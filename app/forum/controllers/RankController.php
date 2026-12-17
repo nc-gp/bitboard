@@ -128,7 +128,7 @@ class RankController
      */
     public static function Create(Database $db, string $rankName, string $rankFormat, int $rankFlags = 0, int $rankPosition = 0)
     {
-        $db->Query("INSERT INTO bit_ranks (id,rank_name,rank_format,rank_flags,rank_position) VALUES (?,?,?,?,?)", [0, $rankName, $rankFormat, $rankFlags, $rankPosition]);
+        $db->Query("INSERT INTO bit_ranks (rank_name,rank_format,rank_flags,rank_position) VALUES (?,?,?,?)", [$rankName, $rankFormat, $rankFlags, $rankPosition]);
     }
 }
 

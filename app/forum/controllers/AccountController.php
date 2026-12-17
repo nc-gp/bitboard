@@ -63,8 +63,8 @@ class AccountController
     {
         $parameters = [];
         $where = self::AdminUserWhere($search, $rankID, $parameters);
-        $parameters[] = $offset;
         $parameters[] = $limit;
+        $parameters[] = $offset;
 
         return $db->Query('SELECT a.id, a.username, a.email, a.reg_date, a.reputation, a.last_active, a.rank_id,
                 r.rank_name, r.rank_position,
@@ -74,7 +74,7 @@ class AccountController
             JOIN bit_ranks AS r ON r.id = a.rank_id
             WHERE ' . $where . '
             ORDER BY a.reg_date DESC, a.id DESC
-            LIMIT ?, ?', $parameters)->FetchAll();
+            LIMIT ? OFFSET ?', $parameters)->FetchAll();
     }
 
     public static function SetRank(Database $db, int $userID, int $rankID): void
@@ -145,7 +145,7 @@ class AccountController
 
                 self::Create($db, $username, '-', $email, (int) $rank['id'], true);
                 $deletedID = (int) $db->LastInsertID();
-                $db->Query('UPDATE bit_accounts SET email_verified_at = NOW() WHERE id = ?', $deletedID);
+                $db->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?', Timezone::StorageNow(), $deletedID);
             }
             else
                 $deletedID = (int) $deleted['id'];
@@ -168,14 +168,10 @@ class AccountController
             $db->Query('DELETE FROM ' . \App\Classes\LoginProviders::TABLE . ' WHERE user_id = ?', $userID);
             $db->Query('DELETE FROM bit_accounts WHERE id = ?', $userID);
 
-            $db->Query('UPDATE bit_threads AS t
-                LEFT JOIN (SELECT thread_id, COUNT(*) AS reaction_count FROM bit_threads_likes GROUP BY thread_id) AS l
-                    ON l.thread_id = t.id
-                SET t.thread_likes = COALESCE(l.reaction_count, 0)');
-            $db->Query('UPDATE bit_posts AS p
-                LEFT JOIN (SELECT post_id, COUNT(*) AS reaction_count FROM bit_posts_likes GROUP BY post_id) AS l
-                    ON l.post_id = p.id
-                SET p.post_likes = COALESCE(l.reaction_count, 0)');
+            $db->Query('UPDATE bit_threads
+                SET thread_likes = (SELECT COUNT(*) FROM bit_threads_likes WHERE bit_threads_likes.thread_id = bit_threads.id)');
+            $db->Query('UPDATE bit_posts
+                SET post_likes = (SELECT COUNT(*) FROM bit_posts_likes WHERE bit_posts_likes.post_id = bit_posts.id)');
 
             $db->Commit();
         }
@@ -236,7 +232,7 @@ class AccountController
             JOIN bit_ranks AS r ON r.id = a.rank_id
             WHERE a.is_system = 0 AND a.last_active >= ?
             ORDER BY a.last_active DESC, a.username ASC
-            LIMIT ?, ?', self::OnlineCutoff(), $offset, $limit)->FetchAll();
+            LIMIT ? OFFSET ?', self::OnlineCutoff(), $limit, $offset)->FetchAll();
     }
 
     /**
@@ -291,7 +287,8 @@ class AccountController
      */
     public static function Create(Database $db, string $username, string $hashedPassword, string $email, int $rankId, bool $isSystem = false)
     {
-        $db->Query('INSERT INTO bit_accounts (id,is_system,username,pass,email,avatar,reg_date,reputation,last_ip,last_active,last_login,rank_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [0, $isSystem ? 1 : 0, $username, $hashedPassword, $email, 'default.webp', Timezone::StorageNow(), 0, ($_SERVER['REMOTE_ADDR'] ?? ''), Timezone::StorageNow(), Timezone::StorageNow(), $rankId]);
+        $now = Timezone::StorageNow();
+        $db->Query('INSERT INTO bit_accounts (is_system,username,pass,email,avatar,reg_date,reputation,last_ip,last_active,last_login,rank_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)', [$isSystem ? 1 : 0, $username, $hashedPassword, $email, 'default.webp', $now, 0, ($_SERVER['REMOTE_ADDR'] ?? ''), $now, $now, $rankId]);
     }
 }
 

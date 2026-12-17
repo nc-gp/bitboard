@@ -10,6 +10,7 @@ use App\Interfaces\Install\StepInterface;
 use App\Classes\File;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
 use App\Classes\Schema;
 use App\Forum\Controllers\CategoryController;
 use App\Forum\Controllers\ForumController;
@@ -142,7 +143,7 @@ class Step_3 extends StepBase implements StepInterface
 
             AccountController::CreateTable($InstallDatabase);
             AccountController::Create($InstallDatabase, 'BitBot', '-', '-', $adminRankID, true);
-            $InstallDatabase->Query('UPDATE bit_accounts SET email_verified_at = NOW() WHERE is_system = 1');
+            $InstallDatabase->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE is_system = 1', Timezone::StorageNow());
 
             MailController::CreateTable($InstallDatabase);
             BanController::CreateTable($InstallDatabase);

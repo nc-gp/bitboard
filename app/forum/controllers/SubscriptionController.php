@@ -30,10 +30,12 @@ class SubscriptionController
 
     public static function Subscribe(Database $db, int $userID, int $threadID): void
     {
-        $db->Query('INSERT INTO bit_thread_subscriptions (user_id, thread_id, created_at)
-            VALUES (?, ?, ?)
-            ON DUPLICATE KEY UPDATE created_at = created_at',
-            $userID, $threadID, Timezone::StorageNow());
+        $db->Upsert(
+            'bit_thread_subscriptions',
+            ['user_id', 'thread_id', 'created_at'],
+            [$userID, $threadID, Timezone::StorageNow()],
+            ['user_id', 'thread_id']
+        );
     }
 
     public static function Unsubscribe(Database $db, int $userID, int $threadID): void

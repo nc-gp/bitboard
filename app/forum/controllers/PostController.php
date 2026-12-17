@@ -38,7 +38,8 @@ class PostController
      */
     public static function Create(Database $db, int $authorID, int $threadID, string $postContent): int
     {
-        $db->Query('INSERT INTO bit_posts (id,user_id,thread_id,post_content,post_likes,post_timestamp,post_edited_timestamp) VALUES (?,?,?,?,?,?,?)', array(0, $authorID, $threadID, $postContent, 0, Timezone::StorageNow(), Timezone::StorageNow()));
+        $now = Timezone::StorageNow();
+        $db->Query('INSERT INTO bit_posts (user_id,thread_id,post_content,post_likes,post_timestamp,post_edited_timestamp) VALUES (?,?,?,?,?,?)', array($authorID, $threadID, $postContent, 0, $now, $now));
 
         return (int) $db->LastInsertID();
     }

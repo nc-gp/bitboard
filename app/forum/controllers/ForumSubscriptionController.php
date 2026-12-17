@@ -33,11 +33,12 @@ class ForumSubscriptionController
 
     public static function Watch(Database $db, int $userID, int $forumID, int $subforumID): void
     {
-        $db->Query('INSERT INTO bit_forum_subscriptions
-            (user_id, forum_id, subforum_id, created_at)
-            VALUES (?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE created_at = created_at',
-            $userID, $forumID, $subforumID, Timezone::StorageNow());
+        $db->Upsert(
+            'bit_forum_subscriptions',
+            ['user_id', 'forum_id', 'subforum_id', 'created_at'],
+            [$userID, $forumID, $subforumID, Timezone::StorageNow()],
+            ['user_id', 'forum_id', 'subforum_id']
+        );
     }
 
     public static function Unwatch(Database $db, int $userID, int $forumID, int $subforumID): void

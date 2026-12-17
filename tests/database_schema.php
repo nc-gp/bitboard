@@ -332,7 +332,7 @@ function testSqliteFreshBaseline(string $relativePath, string $fullPath): void
     }
 }
 
-function testSqliteForeignKeysAndTriggers(string $relativePath, string $fullPath): void
+function testSqliteForeignKeysAndExplicitTimestamps(string $relativePath, string $fullPath): void
 {
     $db = Database::FromConfig(['driver' => 'sqlite', 'path' => $relativePath]);
 
@@ -436,15 +436,15 @@ function testSqliteForeignKeysAndTriggers(string $relativePath, string $fullPath
 
         $db->Query('UPDATE bit_threads SET thread_title = ? WHERE id = ?', 'Updated title', 1);
         $threadRow = $db->Query('SELECT thread_edited_timestamp FROM bit_threads WHERE id = ?', 1)->FetchArray();
-        check(($threadRow['thread_edited_timestamp'] ?? '2020-01-01 00:00:00') !== '2020-01-01 00:00:00', 'sqlite schema: thread ON UPDATE trigger refreshes edited timestamp');
+        check(($threadRow['thread_edited_timestamp'] ?? '') === '2020-01-01 00:00:00', 'sqlite schema: thread update does not implicitly rewrite edited timestamp');
 
         $db->Query('UPDATE bit_posts SET post_content = ? WHERE id = ?', 'Updated post', 1);
         $postRow = $db->Query('SELECT post_edited_timestamp FROM bit_posts WHERE id = ?', 1)->FetchArray();
-        check(($postRow['post_edited_timestamp'] ?? '2020-01-01 00:00:00') !== '2020-01-01 00:00:00', 'sqlite schema: post ON UPDATE trigger refreshes edited timestamp');
+        check(($postRow['post_edited_timestamp'] ?? '') === '2020-01-01 00:00:00', 'sqlite schema: post update does not implicitly rewrite edited timestamp');
 
         $db->Query('UPDATE bit_thread_reads SET last_read_post_id = ? WHERE user_id = ? AND thread_id = ?', 1, 1, 1);
         $readRow = $db->Query('SELECT updated_at FROM bit_thread_reads WHERE user_id = ? AND thread_id = ?', 1, 1)->FetchArray();
-        check(($readRow['updated_at'] ?? '2020-01-01 00:00:00') !== '2020-01-01 00:00:00', 'sqlite schema: thread_reads ON UPDATE trigger refreshes timestamp');
+        check(($readRow['updated_at'] ?? '') === '2020-01-01 00:00:00', 'sqlite schema: thread_reads update does not implicitly rewrite timestamp');
 
         $db->Query('DELETE FROM bit_threads WHERE id = ?', 1);
 
@@ -627,7 +627,7 @@ try
 
     $relative = 'app/storage/bb_schema_fk_' . $suffix . '.sqlite';
     $full = registerSqlitePath($relative);
-    testSqliteForeignKeysAndTriggers($relative, $full);
+    testSqliteForeignKeysAndExplicitTimestamps($relative, $full);
 
     testMySqlUtcConversionFixture($config);
 }

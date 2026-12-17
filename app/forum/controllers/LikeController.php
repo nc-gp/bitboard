@@ -86,7 +86,7 @@ class LikeController
         try
         {
             $existing = $db->Query('SELECT id, reaction FROM bit_threads_likes
-                WHERE user_id = ? AND thread_id = ? FOR UPDATE', $userId, $threadID)->FetchArray();
+                WHERE user_id = ? AND thread_id = ?' . $db->LockClause(), $userId, $threadID)->FetchArray();
             $added = false;
 
             if (!empty($existing))
@@ -150,7 +150,7 @@ class LikeController
         try
         {
             $existing = $db->Query('SELECT id, reaction FROM bit_posts_likes
-                WHERE user_id = ? AND post_id = ? FOR UPDATE', $userId, $postID)->FetchArray();
+                WHERE user_id = ? AND post_id = ?' . $db->LockClause(), $userId, $postID)->FetchArray();
             $added = false;
 
             if (!empty($existing))

@@ -26,13 +26,17 @@ class ThreadReadController
 
         $now = Timezone::StorageNow();
 
-        $db->Query('INSERT INTO bit_thread_reads
-            (user_id, thread_id, last_read_post_id, updated_at)
-            VALUES (?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE
-                last_read_post_id = GREATEST(last_read_post_id, ?),
-                updated_at = ?',
-            $userID, $threadID, $postID, $now, $postID, $now);
+        $db->Upsert(
+            'bit_thread_reads',
+            ['user_id', 'thread_id', 'last_read_post_id', 'updated_at'],
+            [$userID, $threadID, $postID, $now],
+            ['user_id', 'thread_id'],
+            [
+                'last_read_post_id' => 'CASE WHEN last_read_post_id > ? THEN last_read_post_id ELSE ? END',
+                'updated_at' => '?',
+            ],
+            [$postID, $postID, $now]
+        );
     }
 
     /**

@@ -41,9 +41,9 @@ class BanController
             LEFT JOIN bit_accounts AS i ON i.id = b.issued_by
             WHERE b.user_id = ?
                 AND b.lifted_at IS NULL
-                AND (b.expires_at IS NULL OR b.expires_at > NOW())
+                AND (b.expires_at IS NULL OR b.expires_at > ?)
             ORDER BY b.id DESC
-            LIMIT 1', $userID)->FetchArray();
+            LIMIT 1', $userID, Timezone::StorageNow())->FetchArray();
     }
 
     public static function HasActive(Database $db, int $userID): bool
@@ -77,17 +77,17 @@ class BanController
             $expiresAt = Timezone::StorageNow('+' . $durationDays . ' days');
 
             $db->Query('INSERT INTO bit_user_bans
-                (id, user_id, issued_by, reason, expires_at)
-                VALUES (?,?,?,?,?)',
-                [0, $userID, $issuedBy, $reason, $expiresAt]
+                (user_id, issued_by, reason, expires_at)
+                VALUES (?,?,?,?)',
+                [$userID, $issuedBy, $reason, $expiresAt]
             );
         }
         else
         {
             $db->Query('INSERT INTO bit_user_bans
-                (id, user_id, issued_by, reason)
-                VALUES (?,?,?,?)',
-                [0, $userID, $issuedBy, $reason]
+                (user_id, issued_by, reason)
+                VALUES (?,?,?)',
+                [$userID, $issuedBy, $reason]
             );
         }
 
@@ -110,13 +110,17 @@ class BanController
         $ban = $db->Query('SELECT user_id FROM bit_user_bans WHERE id = ? LIMIT 1', $banID)->FetchArray();
         $userID = (int) ($ban['user_id'] ?? 0);
 
+        $now = Timezone::StorageNow();
+
         $db->Query('UPDATE bit_user_bans
-            SET lifted_at = NOW(), lifted_by = ?
+            SET lifted_at = ?, lifted_by = ?
             WHERE id = ?
                 AND lifted_at IS NULL
-                AND (expires_at IS NULL OR expires_at > NOW())',
+                AND (expires_at IS NULL OR expires_at > ?)',
+            $now,
             $liftedBy,
-            $banID
+            $banID,
+            $now
         );
 
         if ($userID <= 0 || $db->AffectedRows() < 1)
@@ -143,15 +147,19 @@ class BanController
 
     public static function Count(Database $db, string $status): int
     {
-        $where = self::StatusWhere($status);
-        $row = $db->Query('SELECT COUNT(*) AS total FROM bit_user_bans AS b WHERE ' . $where)->FetchArray();
+        $row = $db->Query(
+            'SELECT COUNT(*) AS total FROM bit_user_bans AS b WHERE ' . self::StatusWhere($status),
+            self::StatusParameters($status)
+        )->FetchArray();
 
         return (int) ($row['total'] ?? 0);
     }
 
     public static function GetPage(Database $db, string $status, int $offset, int $limit): array
     {
-        $where = self::StatusWhere($status);
+        $parameters = self::StatusParameters($status);
+        $parameters[] = $limit;
+        $parameters[] = $offset;
 
         return $db->Query('SELECT b.*,
                 u.username AS user_name,
@@ -163,20 +171,28 @@ class BanController
             JOIN bit_ranks AS r ON r.id = u.rank_id
             LEFT JOIN bit_accounts AS i ON i.id = b.issued_by
             LEFT JOIN bit_accounts AS l ON l.id = b.lifted_by
-            WHERE ' . $where . '
+            WHERE ' . self::StatusWhere($status) . '
             ORDER BY b.id DESC
-            LIMIT ?, ?', $offset, $limit)->FetchAll();
+            LIMIT ? OFFSET ?', $parameters)->FetchAll();
     }
 
     public static function StatusWhere(string $status): string
     {
         return match ($status)
         {
-            'active' => 'b.lifted_at IS NULL AND (b.expires_at IS NULL OR b.expires_at > NOW())',
-            'expired' => 'b.lifted_at IS NULL AND b.expires_at IS NOT NULL AND b.expires_at <= NOW()',
+            'active' => 'b.lifted_at IS NULL AND (b.expires_at IS NULL OR b.expires_at > ?)',
+            'expired' => 'b.lifted_at IS NULL AND b.expires_at IS NOT NULL AND b.expires_at <= ?',
             'lifted' => 'b.lifted_at IS NOT NULL',
             default => '1 = 1',
         };
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function StatusParameters(string $status): array
+    {
+        return in_array($status, ['active', 'expired'], true) ? [Timezone::StorageNow()] : [];
     }
 
     public static function Status(array $ban): string

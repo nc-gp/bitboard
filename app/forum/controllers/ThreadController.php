@@ -92,8 +92,8 @@ class ThreadController
     public static function GetThreads(Database $db, int $forumID, int $subforumID, int $offset, int $limit): array
     {
         [$where, $params] = self::GetThreadFilter($forumID, $subforumID);
-        $params[] = $offset;
         $params[] = $limit;
+        $params[] = $offset;
 
         return $db->Query('SELECT bit_threads.*, bit_accounts.id AS author_id, bit_accounts.username, bit_accounts.rank_id, bit_ranks.rank_format,
             COUNT(bit_posts.id) AS post_count, MAX(bit_posts.post_timestamp) AS latest_post_timestamp
@@ -104,7 +104,7 @@ class ThreadController
             WHERE ' . $where . '
             GROUP BY bit_threads.id
             ORDER BY bit_threads.is_pinned DESC, latest_post_timestamp DESC, bit_threads.thread_timestamp DESC
-            LIMIT ?, ?', $params)->FetchAll();
+            LIMIT ? OFFSET ?', $params)->FetchAll();
     }
 
     /**
@@ -174,7 +174,8 @@ class ThreadController
      */
     public static function Create(Database $db, int $authorID, string $threadTitle, string $threadContent, bool $isClosed = false, bool $isPinned = false, int $prefixID = 0, int $forumID = -1, int $subForumID = -1): int
     {
-        $db->Query('INSERT INTO bit_threads (id,user_id,thread_title,thread_content,thread_likes,thread_timestamp,thread_edited_timestamp,forum_id,subforum_id,is_closed,is_pinned,prefix_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [0, $authorID, $threadTitle, $threadContent, 0, Timezone::StorageNow(), Timezone::StorageNow(), $forumID, $subForumID, $isClosed ? 1 : 0, $isPinned ? 1 : 0, $prefixID]);
+        $now = Timezone::StorageNow();
+        $db->Query('INSERT INTO bit_threads (user_id,thread_title,thread_content,thread_likes,thread_timestamp,thread_edited_timestamp,forum_id,subforum_id,is_closed,is_pinned,prefix_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)', [$authorID, $threadTitle, $threadContent, 0, $now, $now, $forumID, $subForumID, $isClosed ? 1 : 0, $isPinned ? 1 : 0, $prefixID]);
 
         return (int) $db->LastInsertID();
     }

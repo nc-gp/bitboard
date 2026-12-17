@@ -36,9 +36,8 @@ class NotificationController
             return;
 
         $db->Query('INSERT INTO bit_notifications
-            (id,user_id,actor_id,type,thread_id,post_id,message,url,is_read,created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?)',
-            0,
+            (user_id,actor_id,type,thread_id,post_id,message,url,is_read,created_at)
+            VALUES (?,?,?,?,?,?,?,?,?)',
             $userID,
             $actorID,
             $type,
@@ -229,7 +228,7 @@ class NotificationController
             FROM bit_notifications AS n
             WHERE n.user_id = ?
             ORDER BY n.created_at DESC, n.id DESC
-            LIMIT ?, ?', $userID, $offset, $limit)->FetchAll();
+            LIMIT ? OFFSET ?', $userID, $limit, $offset)->FetchAll();
     }
 
     public static function GetForUserByID(Database $db, int $id, int $userID): array

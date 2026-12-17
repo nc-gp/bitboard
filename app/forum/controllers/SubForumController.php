@@ -89,7 +89,7 @@ class SubForumController
      */
     public static function Create(Database $db, int $forumID, string $subForumName, string $subForumDesc, bool $isLocked = false)
     {
-        $db->Query('INSERT INTO bit_subforums (id,forum_id,subforum_name,subforum_desc,is_locked) VALUES (?,?,?,?,?)', [0, $forumID, $subForumName, $subForumDesc, $isLocked ? 1 : 0]);
+        $db->Query('INSERT INTO bit_subforums (forum_id,subforum_name,subforum_desc,is_locked) VALUES (?,?,?,?)', [$forumID, $subForumName, $subForumDesc, $isLocked ? 1 : 0]);
     }
 
     /**
