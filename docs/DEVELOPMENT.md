@@ -1,0 +1,77 @@
+# Development Guide
+
+This guide covers the project layout, localization, migrations, and tests.
+For adding themes or mods, see [THEMES.md](THEMES.md) and [MODS.md](MODS.md).
+For database internals, see [DATABASE.md](DATABASE.md).
+
+## Project structure
+
+```text
+index.php                 Front controller (forum pages)
+api.php                   JSON API front controller
+auto_loader.php           Dependency-free PSR-4-style class loader
+app/
+  BitBoard.php            Bootstrap: install check, config, DB, routing
+  Classes/                Database, Template, permissions, sessions, utilities
+  forum/                  Controllers, pages, structs, and widgets
+  install/                Web installer and access guard
+  interfaces/             Page and installer step contracts
+  migrations/             Numbered database upgrades, applied automatically
+Api/                      API bootstrap and POST endpoints
+assets/                   Global CSS/JS and installer assets
+app/storage/              Private attachments, mail logs, backups, and application logs
+themes/default/           Templates, styles, and images for the default theme
+themes/_admin/            Reserved admin-panel shell, templates, and styles
+tools/bitboard.php        CLI health check, backup, restore, and mod list
+tests/                    Dependency-free API checks
+docs/                     Mod, theme, template, database, and setup documentation
+```
+
+## Localization
+
+Interface strings live in `app/locales/en.php` and `app/locales/pl.php`. English is the fallback.
+The runtime loads the signed-in member's locale, then the guest `bb_locale` cookie, then the site
+default from Admin → Settings, then English.
+
+Templates use `{t:key}` placeholders, `{locale}` and `{direction}` on the document element. Pages
+and widgets use `Translator::Get()` or `Translator::Choice()` for dynamic strings and plurals.
+Emails use the recipient's locale when set, otherwise the site default.
+
+Members choose a language in account settings; guests use the footer language switcher at
+`locale/<code>`. Adding a locale means adding a file to `app/locales/` and registering its label
+and direction in `app/Classes/Translator.php`.
+
+English and Polish currently cover the public forum, authentication, account settings, search,
+posting/editing, reports, notifications, emails, relative and timezone-aware dates, JavaScript messages, and the admin
+shell, dashboard, settings, categories, forums, prefixes, users, bans, themes, and audit controls.
+Remaining untranslated strings are historical audit-log entries written before localization was
+added. Custom/test themes are intentionally left to theme authors.
+
+JavaScript reads a generated `window.BB_I18N` object emitted with the footer scripts. Add keys to
+`Translator::Js()` when a script needs a new translated string.
+
+## Tests
+
+Dependency-free test scripts live in `tests/`:
+
+```bash
+php tests/database_driver.php
+php tests/database_schema.php
+php tests/timezone.php
+php tests/portable_flows.php
+php tests/install_config.php
+php tests/mods_api.php
+```
+
+The database tests use the local `app/config.php` MySQL connection and temporary SQLite files
+under `app/storage/`. Test on fresh MySQL/MariaDB and SQLite installations where relevant and
+describe manual verification steps in your pull request. Other areas still rely on manual
+verification.
+
+## Contributing
+
+1. Pick an item from [TODO.md](../TODO.md) or open an issue first.
+2. Keep the project dependency-free: plain PHP, MySQLi/PDO SQLite, and vanilla JavaScript. Do not
+   add Composer or npm packages.
+3. Follow the existing controller/page/widget/template structure.
+4. Update docs when behavior or configuration changes.
