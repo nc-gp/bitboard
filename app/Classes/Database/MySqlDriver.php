@@ -7,6 +7,7 @@ namespace App\Classes\Database;
 use App\Classes\DatabaseException;
 use mysqli;
 use mysqli_sql_exception;
+use mysqli_stmt;
 use Throwable;
 
 /**
@@ -202,6 +203,92 @@ final class MySqlDriver implements DriverInterface
     public function LastInsertID(): int|string
     {
         return $this->connection->insert_id;
+    }
+
+    public function TableExists(string $table): bool
+    {
+        return $this->MetadataExists(
+            'SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1',
+            [$table]
+        );
+    }
+
+    public function ColumnExists(string $table, string $column): bool
+    {
+        return $this->MetadataExists(
+            'SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1',
+            [$table, $column]
+        );
+    }
+
+    public function IndexExists(string $table, string $index): bool
+    {
+        return $this->MetadataExists(
+            'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ? LIMIT 1',
+            [$table, $index]
+        );
+    }
+
+    public function ConstraintExists(string $table, string $constraint): bool
+    {
+        return $this->MetadataExists(
+            'SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = ? LIMIT 1',
+            [$table, $constraint]
+        );
+    }
+
+    private function MetadataExists(string $sql, array $params): bool
+    {
+        $statement = null;
+
+        try
+        {
+            $statement = $this->connection->prepare($sql);
+
+            if (!$statement)
+                throw new DatabaseException('Unable to inspect MySQL metadata: ' . $this->connection->error);
+
+            if (count($params) > 0)
+            {
+                $types = '';
+                $args_ref = [];
+
+                foreach ($params as $k => $arg)
+                {
+                    $types .= $this->TypeFor($arg);
+                    $args_ref[] = &$params[$k];
+                }
+
+                array_unshift($args_ref, $types);
+                call_user_func_array([$statement, 'bind_param'], $args_ref);
+            }
+
+            $statement->execute();
+            $statement->store_result();
+
+            return $statement->num_rows > 0;
+        }
+        catch (mysqli_sql_exception $e)
+        {
+            throw new DatabaseException(
+                'Unable to inspect MySQL metadata: ' . $e->getMessage(),
+                (int) $e->getCode(),
+                $e
+            );
+        }
+        finally
+        {
+            if ($statement instanceof mysqli_stmt)
+            {
+                try
+                {
+                    $statement->close();
+                }
+                catch (Throwable $ignored)
+                {
+                }
+            }
+        }
     }
 
     private function TypeFor(mixed $value): string

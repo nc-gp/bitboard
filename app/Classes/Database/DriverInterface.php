@@ -38,4 +38,24 @@ interface DriverInterface
     public function Close(): bool;
 
     public function LastInsertID(): int|string;
+
+    /**
+     * Check whether a table exists in the selected database.
+     */
+    public function TableExists(string $table): bool;
+
+    /**
+     * Check whether a column exists on a table.
+     */
+    public function ColumnExists(string $table, string $column): bool;
+
+    /**
+     * Check whether an index exists on a table.
+     */
+    public function IndexExists(string $table, string $index): bool;
+
+    /**
+     * Check whether a named constraint exists on a table.
+     */
+    public function ConstraintExists(string $table, string $constraint): bool;
 }

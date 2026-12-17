@@ -35,6 +35,10 @@ $db->BeginTransaction()
 $db->Commit()
 $db->RollBack()
 $db->Close()
+$db->TableExists(...)
+$db->ColumnExists(...)
+$db->IndexExists(...)
+$db->ConstraintExists(...)
 ```
 
 Inside the facade, delegate to a driver:
@@ -45,8 +49,8 @@ app/Classes/Database/DriverInterface.php    shared driver contract
 app/Classes/Database/ResultInterface.php    shared query result contract
 app/Classes/Database/MySqlDriver.php        MySQLi implementation
 app/Classes/Database/MySqlResult.php        MySQLi result implementation
-app/Classes/Database/SqliteDriver.php       SQLite PDO implementation (later)
-app/Classes/Database/SqliteResult.php       SQLite result implementation (later)
+app/Classes/Database/SqliteDriver.php       SQLite PDO implementation
+app/Classes/Database/SqliteResult.php       SQLite result implementation
 ```
 
 The facade owns the single active result lifecycle:
@@ -100,6 +104,29 @@ Rules:
 - Transaction methods keep their boolean return behavior; no driver-specific
   transaction exception escapes.
 
+## SQLite configuration and metadata helpers
+
+\`Database::FromConfig()\` accepts SQLite with:
+
+\`\`\`php
+$config['driver'] = 'sqlite';
+$config['path'] = 'app/storage/bitboard.sqlite';
+\`\`\`
+
+- Relative paths resolve from the project root; absolute paths are accepted.
+- The configuration path must resolve inside \`app/storage/\` and the parent
+  directory must already exist. \`SqliteDriver\` itself also accepts an absolute
+  or project-relative path or \`:memory:\` for direct use and tests.
+- Opening a file-backed connection enables \`PRAGMA foreign_keys = ON\`, a
+  \`PRAGMA busy_timeout\` of 5000 ms (configurable on the driver constructor),
+  and \`PRAGMA journal_mode = WAL\`.
+- Metadata helpers are exposed on both the facade and \`DriverInterface\`:
+  \`TableExists($table)\`, \`ColumnExists($table, $column)\`,
+  \`IndexExists($table, $index)\`, and \`ConstraintExists($table, $constraint)\`.
+  MySQL reads \`information_schema\`; SQLite reads \`sqlite_master\` and
+  \`pragma_table_info\`, with named constraints detected from the stored
+  \`CREATE TABLE\` SQL (\`PRIMARY\` is special-cased).
+
 ## UTC timestamp handling
 
 Target policy for both drivers:
@@ -133,9 +160,9 @@ Target policy for both drivers:
     verification before/after. Do not silently shift existing timestamps.
   - Test around timezone offsets and DST transitions, plus existing installed
     data fixtures.
-- Step 1 does not change timestamp behavior yet; it only establishes the
-  contracts and documents the plan. Timestamp conversion is implemented in a
-  later step with its own migration/tests.
+- Steps 1 and 2 do not change timestamp behavior yet; they only establish the
+  contracts and drivers. Timestamp conversion is implemented in a later step
+  with its own migration/tests.
 
 ## Handling all `CreateTable()` methods
 
@@ -198,7 +225,7 @@ Plan:
 
 ## Step plan
 
-1. **Step 1 — Driver facade and MySQL driver extraction** *(this branch)*
+1. **Step 1 — Driver facade and MySQL driver extraction** *(completed)*
    - Add `DriverInterface`, `ResultInterface`, `MySqlDriver`,
      `MySqlResult`.
    - Turn `Database` into the facade; keep its public API and MySQL behavior
@@ -210,12 +237,18 @@ Plan:
    - Add MySQL driver regression tests (`php tests/database_driver.php`) and this plan document.
    - Stop after Step 1; SQLite driver is not added yet.
 
-2. **Step 2 — SQLite PDO driver and result/error parity**
-   - Implement `SqliteDriver` / `SqliteResult` with PDO SQLite,
-     `PRAGMA foreign_keys = ON`, `journal_mode = WAL`, `busy_timeout`.
-   - Implement the same facade contract, parameter binding, metadata helpers,
-     and `DatabaseException` wrapping.
-   - Add driver metadata methods for table/column/index/constraint existence.
+2. **Step 2 — SQLite PDO driver and result/error parity** *(completed on this branch)*
+   - Implement \`SqliteDriver\` / \`SqliteResult\` with PDO SQLite and
+     \`PRAGMA foreign_keys = ON\`, \`journal_mode = WAL\`, and a configurable
+     \`busy_timeout\` (5000 ms default).
+   - Add SQLite \`Database::FromConfig()\` support using a \`path\` under
+     \`app/storage/\`, and parity for the facade result/error contract.
+   - Add \`TableExists()\`, \`ColumnExists()\`, \`IndexExists()\`, and
+     \`ConstraintExists()\` on the facade and both drivers.
+   - Extend \`tests/database_driver.php\` to run shared contract checks on MySQL
+     and SQLite, plus metadata, WAL concurrency, and busy-timeout tests.
+   - Stop after Step 2; schema/\`CreateTable()\` and UTC timestamp changes are
+     not part of this step.
 
 3. **Step 3 — Driver-aware schema, `CreateTable()`, and UTC timestamps**
    - Centralize/render all 21 `CreateTable()` schemas plus migration table and

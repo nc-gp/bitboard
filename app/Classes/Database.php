@@ -7,13 +7,14 @@ namespace App\Classes;
 use App\Classes\Database\DriverInterface;
 use App\Classes\Database\MySqlDriver;
 use App\Classes\Database\ResultInterface;
+use App\Classes\Database\SqliteDriver;
 use Throwable;
 
 /**
  * Public database facade used by the application and mods.
  *
  * The facade keeps the existing Query()/Fetch*() API while delegating the
- * actual work to a driver (MySQL today, SQLite in a later step).
+ * actual work to a driver (MySQL or SQLite).
  *
  * Only one statement is active at a time: Query() closes the previous result.
  * Always fetch rows before starting another query.
@@ -66,7 +67,11 @@ class Database
             $driver = 'mysql';
 
         if ($driver === 'sqlite')
-            throw new DatabaseException('The sqlite database driver is not implemented yet.');
+        {
+            $path = self::ResolveSqliteConfigPath($config);
+
+            return new self(new SqliteDriver($path));
+        }
 
         if ($driver !== 'mysql')
             throw new DatabaseException('Unsupported database driver: ' . $driver);
@@ -133,12 +138,8 @@ class Database
      */
     public function Query($query, ...$params): self
     {
-        if (!$this->query_closed && $this->result !== null)
-            $this->result->Close();
-
         // The previous statement is gone even if this one fails to prepare.
-        $this->result = null;
-        $this->query_closed = true;
+        $this->CloseActiveResult();
 
         $bound = [];
 
@@ -257,11 +258,7 @@ class Database
      */
     public function Close()
     {
-        if (!$this->query_closed && $this->result !== null)
-            $this->result->Close();
-
-        $this->result = null;
-        $this->query_closed = true;
+        $this->CloseActiveResult();
 
         return $this->driver->Close();
     }
@@ -300,6 +297,46 @@ class Database
         return $this->driver->LastInsertID();
     }
 
+    public function TableExists(string $table): bool
+    {
+        $this->CloseActiveResult();
+
+        return $this->driver->TableExists($table);
+    }
+
+    public function ColumnExists(string $table, string $column): bool
+    {
+        $this->CloseActiveResult();
+
+        return $this->driver->ColumnExists($table, $column);
+    }
+
+    public function IndexExists(string $table, string $index): bool
+    {
+        $this->CloseActiveResult();
+
+        return $this->driver->IndexExists($table, $index);
+    }
+
+    public function ConstraintExists(string $table, string $constraint): bool
+    {
+        $this->CloseActiveResult();
+
+        return $this->driver->ConstraintExists($table, $constraint);
+    }
+
+    /**
+     * Close the active result, if any, and mark the result slot empty.
+     */
+    private function CloseActiveResult(): void
+    {
+        if (!$this->query_closed && $this->result !== null)
+            $this->result->Close();
+
+        $this->result = null;
+        $this->query_closed = true;
+    }
+
     /**
      * Ensure a result is available before reading rows.
      */
@@ -307,6 +344,73 @@ class Database
     {
         if ($this->query_closed || $this->result === null)
             throw new DatabaseException('No active query result. Run Query() before fetching rows.');
+    }
+
+    private static function ResolveSqliteConfigPath(array $config): string
+    {
+        $raw = $config['path'] ?? null;
+
+        if (!is_string($raw) || trim($raw) === '')
+            throw new DatabaseException('Missing or invalid database configuration value: path');
+
+        if (str_contains($raw, chr(0)))
+            throw new DatabaseException('Invalid SQLite database file path.');
+
+        if ($raw === ':memory:')
+            throw new DatabaseException('SQLite configuration must point to a file under app/storage/.');
+
+        $root = dirname(__DIR__, 2);
+        $candidate = self::IsAbsoluteFilesystemPath($raw)
+            ? $raw
+            : $root . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $raw);
+
+        $directory = dirname($candidate);
+        $realDirectory = realpath($directory);
+
+        if ($realDirectory === false || !is_dir($realDirectory))
+            throw new DatabaseException('SQLite database directory does not exist: ' . $directory);
+
+        $storage = realpath($root . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'storage');
+
+        if ($storage === false)
+            throw new DatabaseException('SQLite storage directory app/storage is missing.');
+
+        if (!self::PathIsInside($realDirectory, $storage))
+            throw new DatabaseException('SQLite database file must be stored under app/storage/.');
+
+        $filename = basename($candidate);
+
+        if ($filename === '' || $filename === '.' || $filename === '..')
+            throw new DatabaseException('Invalid SQLite database file path.');
+
+        $resolved = $realDirectory . DIRECTORY_SEPARATOR . $filename;
+
+        if (is_dir($resolved))
+            throw new DatabaseException('SQLite database path is a directory: ' . $resolved);
+
+        return $resolved;
+    }
+
+    private static function IsAbsoluteFilesystemPath(string $path): bool
+    {
+        if (str_starts_with($path, '/') || str_starts_with($path, '\\'))
+            return true;
+
+        return strlen($path) >= 3
+            && ctype_alpha($path[0])
+            && $path[1] === ':'
+            && ($path[2] === '\\' || $path[2] === '/');
+    }
+
+    private static function PathIsInside(string $path, string $base): bool
+    {
+        $path = rtrim(str_replace('\\', '/', $path), '/');
+        $base = rtrim(str_replace('\\', '/', $base), '/');
+
+        if (DIRECTORY_SEPARATOR === '\\')
+            return stripos($path . '/', $base . '/') === 0;
+
+        return str_starts_with($path . '/', $base . '/');
     }
 
     private static function RequireConfigString(array $config, string $key): string
