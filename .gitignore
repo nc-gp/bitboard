@@ -13,6 +13,10 @@
 /app/storage/mods.json.lock
 /app/storage/mods/*
 !/app/storage/mods/.gitkeep
+
+# SQLite databases and sidecars
+/app/storage/**/*.sqlite
+/app/storage/**/*.sqlite-*
 /install-preview.php
 /dumps/*
 /assets/images/avatars/*
