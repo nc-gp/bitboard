@@ -5,6 +5,7 @@ namespace App\Install\Steps;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Install\StepBase;
+use App\Classes\Install\ExampleContent;
 use App\Interfaces\Install\StepInterface;
 
 use App\Classes\UsernameUtils;
@@ -104,13 +105,17 @@ class Step_4 extends StepBase implements StepInterface
                 $adminRankID
             );
 
+            $adminID = (int) $NewUserDatabase->LastInsertID();
+
             // The first administrator is created by the installer, so there is
             // no verification email to confirm. Mark the account verified.
             $NewUserDatabase->Query(
                 'UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?',
                 Timezone::StorageNow(),
-                $NewUserDatabase->LastInsertID()
+                $adminID
             );
+
+            ExampleContent::SeedPosts($NewUserDatabase, $adminID);
 
             $NewUserDatabase->Close();
         }

@@ -40,7 +40,7 @@
 BitBoard is dependency-free: plain PHP, MySQLi/PDO SQLite, and vanilla JavaScript. There is no Composer,
 npm, or build step. Tabler Icons is the only external front-end asset and is pinned via CDN.
 
-- Responsive six-step web installer with requirement checks, MySQL/MariaDB or SQLite selection, validation, and a finish checklist.
+- Responsive six-step web installer with requirement checks, MySQL/MariaDB or SQLite selection, validation, example content seeding, and a finish checklist.
 - Categories → forums → subforums, with locked-forum permissions.
 - Threads and replies with a Markdown editor, live preview, local drafts, CSRF protection,
   edit history, and permanent deletion.
@@ -117,7 +117,8 @@ The admin panel route is chosen in installer step 5 (default `/admin`). Pick a n
 before exposing the forum publicly.
 
 The installer creates the first administrator with a verified email address, so that account can
-sign in immediately. Later registrations still require email activation.
+sign in immediately. Later registrations still require email activation. Fresh installs also seed
+example categories, forums, threads, and replies authored by the first administrator.
 
 Installing or deleting themes from the admin panel requires write access to `themes/`. Leave it
 writable if you manage themes from the browser; otherwise remove write access after copying the
