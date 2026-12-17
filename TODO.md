@@ -474,6 +474,8 @@ work is finished.
 
 - [x] Add a small logging helper and an error handler that renders a friendly 500 page.
 - [x] Add database backup/restore and health-check commands.
+- [x] Add an end-to-end installer/tools/mods flow test covering fresh SQLite and MySQL installs,
+  query-count debug output, backup/restore, and bundled mod endpoints.
 
 ### Code quality
 
@@ -492,7 +494,9 @@ work is finished.
   paginated routes use the helpers.
 - [x] Add `NotFound` and `Forbidden` HTTP exceptions with themed 403/404 pages.
 - [x] Expose `Database::$query_count` as an HTML comment when `$config['debug']` is enabled.
-- [ ] Add pagination and query-count tests.
+- [x] Add pagination and query-count tests. `tests/pagination.php` covers pagination rendering,
+  boundaries, and query preservation; `tests/installer_flow.php` checks the debug query-count
+  comment on both drivers.
 - [x] Add a `Struct` base class that casts values to declared property types. Input-shaped
   structs reject unknown keys; database-hydrated structs ignore extra columns.
 

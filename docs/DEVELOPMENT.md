@@ -71,13 +71,20 @@ php tests/database_schema.php
 php tests/timezone.php
 php tests/portable_flows.php
 php tests/install_config.php
+php tests/pagination.php
 php tests/mods_api.php
+php tests/installer_flow.php [sqlite|mysql|all] [examples|noexamples]
 ```
 
 The database tests use the local `app/config.php` MySQL connection and temporary SQLite files
-under `app/storage/`. Test on fresh MySQL/MariaDB and SQLite installations where relevant and
-describe manual verification steps in your pull request. Other areas still rely on manual
-verification.
+under `app/storage/`. `tests/installer_flow.php` copies the project to a temporary directory,
+starts PHP's built-in server, and exercises fresh MySQL/SQLite installs, query-count debug
+output, CLI health/backup/restore, and bundled mods. It requires the `curl` extension and MySQL;
+set `BB_TEST_MYSQL_HOST`, `BB_TEST_MYSQL_USER`, and `BB_TEST_MYSQL_PASS` to override the default
+`localhost` / `root` / empty credentials.
+
+Test on fresh MySQL/MariaDB and SQLite installations where relevant and describe manual
+verification steps in your pull request. Other areas still rely on manual verification.
 
 ## Contributing
 

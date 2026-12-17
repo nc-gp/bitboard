@@ -1,0 +1,666 @@
+<?php
+
+declare(strict_types=1);
+
+$driverArg = $argv[1] ?? 'all';
+$scenario = $argv[2] ?? 'examples';
+$sourceRoot = dirname(__DIR__);
+
+if (in_array($driverArg, ['-h', '--help'], true))
+{
+    echo 'Usage: php tests/installer_flow.php [sqlite|mysql|all] [examples|noexamples]' . PHP_EOL;
+    exit(0);
+}
+
+if (!in_array($driverArg, ['sqlite', 'mysql', 'all'], true) || !in_array($scenario, ['examples', 'noexamples'], true))
+{
+    fwrite(STDERR, 'Usage: php tests/installer_flow.php [sqlite|mysql|all] [examples|noexamples]' . PHP_EOL);
+    exit(2);
+}
+
+if ($driverArg === 'all')
+{
+    foreach (['sqlite', 'mysql'] as $childDriver)
+    {
+        $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' ' . escapeshellarg($childDriver) . ' ' . escapeshellarg($scenario);
+        passthru($command, $code);
+
+        if ($code !== 0)
+            exit($code);
+    }
+
+    echo PHP_EOL . 'All installer flow tests passed for sqlite and mysql.' . PHP_EOL;
+    exit(0);
+}
+
+$driver = $driverArg;
+$includeExamples = $scenario === 'examples';
+
+$failed = 0;
+function check(bool $condition, string $message): void
+{
+    global $failed;
+    if ($condition) { echo 'ok - ' . $message . PHP_EOL; return; }
+    $failed++;
+    fwrite(STDERR, 'FAIL - ' . $message . PHP_EOL);
+}
+
+function copyProject(string $source, string $dest): void
+{
+    $skip = ['.git', 'dumps', 'tests', 'docs', 'README.md', 'TODO.md', 'cntlines.py', 'ELEMENTS.html', 'LICENSE', 'install-preview.php'];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::SELF_FIRST
+    );
+
+    foreach ($iterator as $item)
+    {
+        $path = $item->getPathname();
+        $relative = str_replace('\\', '/', substr($path, strlen($source) + 1));
+
+        if (in_array($relative, ['app/config.php', 'app/install/lock', 'app/install/step'], true))
+            continue;
+
+        if ($relative === 'app/storage' || str_starts_with($relative, 'app/storage/'))
+            continue;
+
+        if (str_starts_with($relative, 'themes/'))
+        {
+            $themeName = explode('/', $relative)[1] ?? '';
+
+            if (!in_array($themeName, ['default', '_admin'], true))
+                continue;
+        }
+
+        $skipThis = false;
+        foreach ($skip as $skipName)
+        {
+            if ($relative === $skipName || str_starts_with($relative, $skipName . '/'))
+            {
+                $skipThis = true;
+                break;
+            }
+        }
+        if ($skipThis)
+            continue;
+
+        $target = $dest . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+        if ($item->isDir())
+        {
+            if (!is_dir($target))
+                mkdir($target, 0777, true);
+        }
+        else
+        {
+            if (!is_dir(dirname($target)))
+                mkdir(dirname($target), 0777, true);
+            copy($path, $target);
+        }
+    }
+
+    foreach (['attachments', 'backups', 'logs', 'mail', 'mods'] as $dir)
+    {
+        $target = $dest . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . $dir;
+        if (!is_dir($target))
+            mkdir($target, 0777, true);
+    }
+}
+
+function removeTree(string $path): void
+{
+    if (!is_dir($path))
+        return;
+
+    $items = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+
+    foreach ($items as $item)
+    {
+        if ($item->isDir())
+            @rmdir($item->getPathname());
+        else
+            @unlink($item->getPathname());
+    }
+
+    @rmdir($path);
+}
+
+function curlRequest(string $method, string $url, string $cookieJar, ?array $postFields = null, bool $follow = true): array
+{
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADER => true,
+        CURLOPT_FOLLOWLOCATION => $follow,
+        CURLOPT_MAXREDIRS => 8,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_COOKIEJAR => $cookieJar,
+        CURLOPT_COOKIEFILE => $cookieJar,
+        CURLOPT_CUSTOMREQUEST => $method,
+    ]);
+    if ($postFields !== null)
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postFields));
+
+    $raw = curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $headerSize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    $effectiveUrl = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+    $error = curl_error($ch);
+    curl_close($ch);
+
+    if ($raw === false)
+        return ['status' => 0, 'headers' => '', 'body' => '', 'url' => $effectiveUrl, 'error' => $error];
+
+    return [
+        'status' => $status,
+        'headers' => substr($raw, 0, $headerSize),
+        'body' => substr($raw, $headerSize),
+        'url' => $effectiveUrl,
+        'error' => $error,
+    ];
+}
+
+function extractCsrf(string $html): string
+{
+    if (preg_match('/name="csrf_token"\s+value="([^"]+)"/i', $html, $m))
+        return html_entity_decode($m[1], ENT_QUOTES, 'UTF-8');
+    if (preg_match('/name="csrf-token"\s+content="([^"]+)"/i', $html, $m))
+        return html_entity_decode($m[1], ENT_QUOTES, 'UTF-8');
+    return '';
+}
+
+function findFreePort(): int
+{
+    $socket = @stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+
+    if ($socket === false)
+        return random_int(20000, 40000);
+
+    $name = stream_socket_get_name($socket, false);
+    fclose($socket);
+
+    if (is_string($name) && strrpos($name, ':') !== false)
+        return (int) substr($name, strrpos($name, ':') + 1);
+
+    return random_int(20000, 40000);
+}
+
+function runCli(array $args, string $cwd): array
+{
+    $cmd = implode(' ', array_map('escapeshellarg', $args));
+    $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $cwd);
+    if (!is_resource($proc))
+        return ['code' => 1, 'out' => '', 'err' => 'Unable to start process'];
+    fclose($pipes[0]);
+    $out = stream_get_contents($pipes[1]);
+    $err = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $code = proc_close($proc);
+    return ['code' => $code, 'out' => (string) $out, 'err' => (string) $err];
+}
+
+$suffix = bin2hex(random_bytes(4));
+$work = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'bb_installer_flow_' . $driver . '_' . $suffix;
+$copy = $work . DIRECTORY_SEPARATOR . 'site';
+if (is_dir($work))
+    removeTree($work);
+mkdir($copy, 0777, true);
+copyProject($sourceRoot, $copy);
+
+foreach (['app/install/lock', 'app/install/step', 'app/config.php'] as $remove)
+{
+    $p = $copy . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $remove);
+    if (is_file($p)) @unlink($p);
+}
+$sqliteRel = 'app/storage/install_' . $suffix . '.sqlite';
+$sqliteAbs = $copy . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $sqliteRel);
+foreach ([$sqliteAbs, $sqliteAbs . '-wal', $sqliteAbs . '-shm', $sqliteAbs . '-journal'] as $f)
+{
+    if (is_file($f)) @unlink($f);
+}
+
+if ($driver === 'sqlite')
+{
+    $seedPdo = new PDO('sqlite:' . str_replace('\\', '/', $sqliteAbs));
+    $seedPdo->exec('CREATE TABLE existing_probe (id INTEGER PRIMARY KEY)');
+    $seedPdo = null;
+}
+
+$config = ['host' => 'localhost', 'user' => 'root', 'pass' => '', 'name' => 'bitboard'];
+if (is_file($sourceRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'config.php'))
+    require $sourceRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'config.php';
+
+foreach (['host' => 'BB_TEST_MYSQL_HOST', 'user' => 'BB_TEST_MYSQL_USER', 'pass' => 'BB_TEST_MYSQL_PASS'] as $key => $envName)
+{
+    $envValue = getenv($envName);
+
+    if ($envValue !== false)
+        $config[$key] = $envValue;
+}
+
+$sourceConfig = [
+    'host' => (string) ($config['host'] ?? 'localhost'),
+    'user' => (string) ($config['user'] ?? 'root'),
+    'pass' => (string) ($config['pass'] ?? ''),
+    'name' => (string) ($config['name'] ?? 'bitboard'),
+];
+mysqli_report(MYSQLI_REPORT_OFF);
+$mysqlName = 'bb_install_test_' . $suffix;
+
+if ($driver === 'mysql')
+{
+    $admin = new mysqli($sourceConfig['host'], $sourceConfig['user'], $sourceConfig['pass']);
+    if (!$admin->connect_errno)
+    {
+        $admin->query('DROP DATABASE IF EXISTS ' . $mysqlName);
+        $admin->close();
+    }
+}
+
+$router = $copy . DIRECTORY_SEPARATOR . 'router.php';
+file_put_contents($router, <<<'PHP'
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$path = is_string($path) ? $path : '/';
+if ($path === '/api' || str_starts_with($path, '/api/')) {
+    $_SERVER['SCRIPT_NAME'] = '/api.php';
+    $_GET['data'] = 'api' . substr($path, 4);
+    require __DIR__ . '/api.php';
+    return true;
+}
+if (preg_match('#^/app(?:/|$)#', $path)) {
+    http_response_code(403);
+    exit;
+}
+if ($path !== '/' && is_file(__DIR__ . $path)) {
+    return false;
+}
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+unset($_GET['action']);
+if ($path === '/sitemap.xml') {
+    $_GET['action'] = 'sitemap';
+} elseif ($path === '/feed.xml') {
+    $_GET['action'] = 'feed';
+} elseif ($path !== '/') {
+    $_GET['action'] = ltrim($path, '/');
+}
+require __DIR__ . '/index.php';
+return true;
+PHP);
+
+$port = findFreePort();
+$baseUrl = 'http://127.0.0.1:' . $port . '/';
+$serverLog = $copy . DIRECTORY_SEPARATOR . 'server.log';
+$cmd = escapeshellarg(PHP_BINARY) . ' -S 127.0.0.1:' . $port . ' -t ' . escapeshellarg($copy) . ' ' . escapeshellarg($router);
+$proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['file', $serverLog, 'a'], 2 => ['file', $serverLog, 'a']], $pipes, $copy);
+if (!is_resource($proc))
+    throw new RuntimeException('Unable to start server');
+
+$ready = false;
+for ($i = 0; $i < 80; $i++)
+{
+    $fp = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.2);
+    if ($fp) { fclose($fp); $ready = true; break; }
+    usleep(100000);
+}
+if (!$ready)
+    throw new RuntimeException('Server not ready: ' . @file_get_contents($serverLog));
+
+$jar = $work . DIRECTORY_SEPARATOR . 'cookies.txt';
+
+try
+{
+    $res = curlRequest('GET', $baseUrl, $jar);
+    check($res['status'] === 200 && str_contains($res['body'], 'Welcome'), $driver . ' installer: step 1 renders');
+    $csrf = extractCsrf($res['body']);
+
+    $res = curlRequest('POST', $baseUrl, $jar, ['step' => 1, 'csrf_token' => $csrf]);
+    check($res['status'] === 200 && str_contains($res['body'], 'Requirements'), $driver . ' installer: step 2 renders');
+    $csrf = extractCsrf($res['body']);
+    check(str_contains($res['body'], 'PDO SQLite'), $driver . ' installer: requirements list PDO SQLite');
+
+    $res = curlRequest('POST', $baseUrl, $jar, ['step' => 2, 'csrf_token' => $csrf]);
+    check($res['status'] === 200 && str_contains($res['body'], 'name="driver"'), $driver . ' installer: step 3 renders driver selector');
+    $csrf = extractCsrf($res['body']);
+
+    $step3 = [
+        'step' => 3,
+        'csrf_token' => $csrf,
+        'driver' => $driver,
+    ];
+    if ($driver === 'sqlite')
+        $step3['path'] = $sqliteRel;
+    else
+    {
+        $step3['host'] = $sourceConfig['host'];
+        $step3['username'] = $sourceConfig['user'];
+        $step3['password'] = $sourceConfig['pass'];
+        $step3['name'] = $mysqlName;
+    }
+
+    if ($driver === 'sqlite')
+    {
+        $resExisting = curlRequest('POST', $baseUrl, $jar, ['step' => 3, 'csrf_token' => $csrf, 'driver' => 'sqlite', 'path' => $sqliteRel]);
+        check($resExisting['status'] === 200 && str_contains($resExisting['body'], 'already exists'), $driver . ' installer: existing non-empty SQLite file is rejected');
+        check(!is_file($copy . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'config.php'), $driver . ' installer: rejected SQLite path does not write config');
+        $probePdo = new PDO('sqlite:' . str_replace('\\', '/', $sqliteAbs));
+        $probe = (int) $probePdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'existing_probe'")->fetchColumn();
+        $probePdo = null;
+        check($probe === 1, $driver . ' installer: rejected existing SQLite file is left untouched');
+        foreach ([$sqliteAbs, $sqliteAbs . '-wal', $sqliteAbs . '-shm', $sqliteAbs . '-journal'] as $f)
+        {
+            if (is_file($f)) @unlink($f);
+        }
+        $csrf = extractCsrf($resExisting['body']);
+    }
+
+    check(str_contains($res['body'], 'class="installer-select"') && str_contains($res['body'], 'data-driver-group="sqlite"'), $driver . ' installer: step 3 renders styled driver selector and driver groups');
+
+    $res = curlRequest('POST', $baseUrl, $jar, $step3);
+    check($res['status'] === 200 && str_contains($res['body'], 'Create your administrator'), $driver . ' installer: step 4 renders after database setup');
+    if ($res['status'] !== 200 || !str_contains($res['body'], 'Create your administrator'))
+        echo substr($res['body'], 0, 800) . "\n";
+    $csrf = extractCsrf($res['body']);
+
+    $res = curlRequest('POST', $baseUrl, $jar, [
+        'step' => 4,
+        'csrf_token' => $csrf,
+        'username' => 'installadmin',
+        'email' => 'installadmin@example.test',
+        'password' => 'InstallPass1!',
+    ]);
+    check($res['status'] === 200 && str_contains($res['body'], 'Name your forum'), $driver . ' installer: step 5 renders after admin creation');
+    if ($res['status'] !== 200 || !str_contains($res['body'], 'Name your forum'))
+        echo substr($res['body'], 0, 800) . "\n";
+    check(str_contains($res['body'], 'name="example_content"'), $driver . ' installer: step 5 renders optional example content checkbox');
+    $csrf = extractCsrf($res['body']);
+
+    $step5 = [
+        'step' => 5,
+        'csrf_token' => $csrf,
+        'name' => 'Installed Flow Forum',
+        'description' => 'Installed through HTTP installer test',
+        'admin_path' => 'admin',
+    ];
+    if ($includeExamples)
+        $step5['example_content'] = '1';
+
+    $res = curlRequest('POST', $baseUrl, $jar, $step5);
+    check($res['status'] === 200 && str_contains($res['body'], 'You\'re ready to go live'), $driver . ' installer: step 6 renders after forum setup');
+    if ($res['status'] !== 200 || !str_contains($res['body'], 'You\'re ready to go live'))
+        echo substr($res['body'], 0, 800) . "\n";
+    $csrf = extractCsrf($res['body']);
+
+    $res = curlRequest('POST', $baseUrl, $jar, ['step' => 6, 'csrf_token' => $csrf]);
+    check($res['status'] === 200 && str_contains($res['body'], 'Installed Flow Forum'), $driver . ' installer: finish redirects to installed forum');
+    if ($res['status'] !== 200 || !str_contains($res['body'], 'Installed Flow Forum'))
+        echo substr($res['body'], 0, 800) . "\n";
+
+    $configFile = $copy . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'config.php';
+    check(is_file($configFile), $driver . ' installer: app/config.php is written');
+    $configText = (string) @file_get_contents($configFile);
+    if ($driver === 'sqlite')
+    {
+        check(str_contains($configText, '$config["driver"] = \'sqlite\';'), $driver . ' installer: config selects sqlite driver');
+        check(str_contains($configText, $sqliteRel), $driver . ' installer: config stores relative sqlite path');
+        check(is_file($sqliteAbs), $driver . ' installer: sqlite database file exists');
+    }
+    else
+    {
+        check(str_contains($configText, var_export($mysqlName, true)), $driver . ' installer: config stores mysql database name');
+        check(!str_contains($configText, 'driver'), $driver . ' installer: mysql config remains legacy-compatible');
+    }
+    check(is_file($copy . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'install' . DIRECTORY_SEPARATOR . 'lock'), $driver . ' installer: lock file is written');
+    check(!is_file($copy . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'install' . DIRECTORY_SEPARATOR . 'step'), $driver . ' installer: step file is removed');
+
+    // Query-count debug comment: hidden by default, emitted when debug is on.
+    $res = curlRequest('GET', $baseUrl . 'login', $jar);
+    check($res['status'] === 200 && !str_contains($res['body'], '<!-- queries:'), $driver . ' installer: query count comment is hidden when debug is off');
+
+    $debugConfig = preg_replace('/\?>\s*$/', "\$config['debug'] = true;\n\n?>\n", $configText, 1);
+    check(is_string($debugConfig), $driver . ' installer: config can enable debug for query count test');
+
+    if (is_string($debugConfig))
+        file_put_contents($configFile, $debugConfig);
+
+    $res = curlRequest('GET', $baseUrl . 'login', $jar);
+    $queryCommentMatched = preg_match('/<!-- queries: (\d+) -->/', $res['body'], $queryMatch);
+    check($res['status'] === 200 && $queryCommentMatched === 1 && (int) $queryMatch[1] > 0, $driver . ' installer: query count comment is emitted when debug is on');
+
+    // Verify the installed database through the copy's own classes.
+    require $copy . DIRECTORY_SEPARATOR . 'auto_loader.php';
+    $testConfig = $driver === 'sqlite'
+        ? ['driver' => 'sqlite', 'path' => $sqliteRel]
+        : ['driver' => 'mysql', 'host' => $sourceConfig['host'], 'user' => $sourceConfig['user'], 'pass' => $sourceConfig['pass'], 'name' => $mysqlName];
+    $db = App\Classes\Database::FromConfig($testConfig);
+
+    $settings = $db->Query("SELECT forum_name, admin_path FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+    check(($settings['forum_name'] ?? '') === 'Installed Flow Forum', $driver . ' installer: forum settings are saved');
+    check(($settings['admin_path'] ?? '') === 'admin', $driver . ' installer: admin path is saved');
+
+    $admin = $db->Query('SELECT id, is_system, email_verified_at FROM bit_accounts WHERE username = ? LIMIT 1', 'installadmin')->FetchArray();
+    check(!empty($admin) && !empty($admin['email_verified_at']) && (int) ($admin['is_system'] ?? 0) === 0, $driver . ' installer: admin account is created and verified');
+
+    $thread = $db->Query('SELECT id FROM bit_threads ORDER BY id ASC LIMIT 1')->FetchArray();
+    check(!empty($thread), $driver . ' installer: welcome thread is seeded');
+
+    $exampleThreadID = 0;
+    $generalForumID = 0;
+    $bugsSubforumID = 0;
+    $adminRow = $db->Query('SELECT id FROM bit_accounts WHERE username = ? LIMIT 1', 'installadmin')->FetchArray();
+    $adminID = (int) ($adminRow['id'] ?? 0);
+
+    if ($includeExamples)
+    {
+        $exampleCounts = [
+            'bit_categories' => 2,
+            'bit_forums' => 4,
+            'bit_subforums' => 1,
+            'bit_threads' => 6,
+            'bit_posts' => 6,
+        ];
+        foreach ($exampleCounts as $table => $expected)
+        {
+            $row = $db->Query('SELECT COUNT(*) AS total FROM ' . $table)->FetchArray();
+            check((int) ($row['total'] ?? 0) === $expected, $driver . ' installer: example seed has ' . $expected . ' row(s) in ' . $table);
+        }
+
+        $exampleThread = $db->Query('SELECT id, user_id FROM bit_threads WHERE thread_title = ? LIMIT 1', 'What are you working on this week?')->FetchArray();
+        check(!empty($exampleThread) && (int) ($exampleThread['user_id'] ?? 0) === $adminID, $driver . ' installer: example threads are authored by the first administrator');
+        $exampleReplies = $db->Query('SELECT COUNT(*) AS total FROM bit_posts WHERE thread_id = ?', (int) ($exampleThread['id'] ?? 0))->FetchArray();
+        check((int) ($exampleReplies['total'] ?? 0) === 2, $driver . ' installer: example thread has seeded replies');
+        $generalForum = $db->Query('SELECT id FROM bit_forums WHERE forum_name = ? LIMIT 1', 'General Discussion')->FetchArray();
+        $bugsSubforum = $db->Query('SELECT id FROM bit_subforums WHERE subforum_name = ? LIMIT 1', 'Bug Reports')->FetchArray();
+        $exampleThreadID = (int) ($exampleThread['id'] ?? 0);
+        $generalForumID = (int) ($generalForum['id'] ?? 0);
+        $bugsSubforumID = (int) ($bugsSubforum['id'] ?? 0);
+    }
+    else
+    {
+        $minimalCounts = [
+            'bit_categories' => 1,
+            'bit_forums' => 1,
+            'bit_subforums' => 0,
+            'bit_threads' => 1,
+            'bit_posts' => 0,
+        ];
+        foreach ($minimalCounts as $table => $expected)
+        {
+            $row = $db->Query('SELECT COUNT(*) AS total FROM ' . $table)->FetchArray();
+            check((int) ($row['total'] ?? 0) === $expected, $driver . ' installer: unchecked example content leaves ' . $expected . ' row(s) in ' . $table);
+        }
+        $exampleForum = $db->Query('SELECT id FROM bit_forums WHERE forum_name = ? LIMIT 1', 'General Discussion')->FetchArray();
+        check(empty($exampleForum), $driver . ' installer: unchecked example content does not create example forums');
+    }
+
+    $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
+    check((int) ($migrationCount['total'] ?? 0) === 23, $driver . ' installer: migrations 1-23 are recorded');
+    $db->Close();
+
+    // Login with the installed admin via HTTP.
+    $res = curlRequest('GET', $baseUrl . 'login', $jar);
+    $csrf = extractCsrf($res['body']);
+    $res = curlRequest('POST', $baseUrl . 'login/process', $jar, [
+        'username' => 'installadmin',
+        'password' => 'InstallPass1!',
+        'csrf_token' => $csrf,
+    ], false);
+    check(in_array($res['status'], [302, 303], true), $driver . ' installer: installed admin can log in');
+
+    // Example content renders through public routes when selected.
+    if ($includeExamples)
+    {
+        $res = curlRequest('GET', $baseUrl . 'thread/' . $exampleThreadID . '/page/1', $jar);
+        check($res['status'] === 200 && str_contains($res['body'], 'What are you working on this week?') && str_contains($res['body'], 'note-taking setup'), $driver . ' installer: example thread page renders title and replies');
+        check(preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) !== 1, $driver . ' installer: example thread page has no PHP errors');
+        $res = curlRequest('GET', $baseUrl . 'forum/' . $generalForumID . '/page/1', $jar);
+        check($res['status'] === 200 && str_contains($res['body'], 'What are you working on this week?'), $driver . ' installer: example forum lists seeded thread');
+        $res = curlRequest('GET', $baseUrl . 'subforum/' . $bugsSubforumID . '/page/1', $jar);
+        check($res['status'] === 200 && str_contains($res['body'], 'Example bug report template'), $driver . ' installer: example subforum lists seeded thread');
+    }
+
+    // Tools: health, backup, restore.
+    $php = PHP_BINARY;
+    $healthRun = runCli([$php, $copy . DIRECTORY_SEPARATOR . 'tools' . DIRECTORY_SEPARATOR . 'bitboard.php', 'health'], $copy);
+    check($healthRun['code'] === 0 && str_contains($healthRun['out'], 'Health check passed.'), $driver . ' tools: health passes');
+    $modsRun = runCli([$php, $copy . DIRECTORY_SEPARATOR . 'tools' . DIRECTORY_SEPARATOR . 'bitboard.php', 'mods'], $copy);
+    check($modsRun['code'] === 0, $driver . ' tools: mods command succeeds');
+
+    $backupExt = $driver === 'sqlite' ? 'sqlite' : 'sql';
+    $backupFile = $copy . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'backups' . DIRECTORY_SEPARATOR . 'test-backup-' . $suffix . '.' . $backupExt;
+    $backupRun = runCli([$php, $copy . DIRECTORY_SEPARATOR . 'tools' . DIRECTORY_SEPARATOR . 'bitboard.php', 'backup', $backupFile], $copy);
+    check($backupRun['code'] === 0 && is_file($backupFile) && filesize($backupFile) > 0, $driver . ' tools: backup creates a non-empty file' . ($backupRun['code'] !== 0 ? ' (' . $backupRun['err'] . ')' : ''));
+
+    if ($driver === 'sqlite')
+    {
+        $sameBackupRun = runCli([$php, $copy . DIRECTORY_SEPARATOR . 'tools' . DIRECTORY_SEPARATOR . 'bitboard.php', 'backup', $sqliteAbs], $copy);
+        check($sameBackupRun['code'] !== 0 && str_contains($sameBackupRun['err'], 'different'), $driver . ' tools: backup refuses to overwrite the live SQLite database file');
+    }
+
+    $mutateDb = App\Classes\Database::FromConfig($testConfig);
+    $mutateDb->Query("UPDATE bit_settings SET forum_name = ? WHERE settings_key = 'core'", 'Changed Before Restore');
+    $mutateDb->Close();
+
+    $restoreRefuse = runCli([$php, $copy . DIRECTORY_SEPARATOR . 'tools' . DIRECTORY_SEPARATOR . 'bitboard.php', 'restore', $backupFile], $copy);
+    check($restoreRefuse['code'] !== 0, $driver . ' tools: restore refuses non-empty database without --force');
+
+    $checkDb = App\Classes\Database::FromConfig($testConfig);
+    $mutatedSettings = $checkDb->Query("SELECT forum_name FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+    check(($mutatedSettings['forum_name'] ?? '') === 'Changed Before Restore', $driver . ' tools: refused restore leaves data unchanged');
+    $checkDb->Close();
+
+    $restoreRun = runCli([$php, $copy . DIRECTORY_SEPARATOR . 'tools' . DIRECTORY_SEPARATOR . 'bitboard.php', 'restore', $backupFile, '--force'], $copy);
+    check($restoreRun['code'] === 0, $driver . ' tools: restore --force succeeds' . ($restoreRun['code'] !== 0 ? ' (' . $restoreRun['err'] . ')' : ''));
+
+    $restoredDb = App\Classes\Database::FromConfig($testConfig);
+    $restoredSettings = $restoredDb->Query("SELECT forum_name FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+    check(($restoredSettings['forum_name'] ?? '') === 'Installed Flow Forum', $driver . ' tools: restore recovers data');
+    $restoredDb->Close();
+
+    // Bundled mods: enable, boot, migrate, and exercise chat + social login.
+    $enableChat = App\Classes\Mods\ModManager::SetEnabled('chat', true);
+    $enableSocial = App\Classes\Mods\ModManager::SetEnabled('social-login', true);
+    check(!empty($enableChat['ok']) && !empty($enableSocial['ok']), $driver . ' mods: bundled mods can be enabled');
+    App\Classes\Mods\ModManager::SetSetting('social-login', 'discord_client_id', 'demo-client');
+    App\Classes\Mods\ModManager::SetSetting('social-login', 'discord_client_secret', 'demo-secret');
+
+    $res = curlRequest('GET', $baseUrl, $jar);
+    check($res['status'] === 200 && str_contains($res['body'], 'bb-chat'), $driver . ' mods: chat widget renders after boot');
+    check(preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) !== 1, $driver . ' mods: home has no PHP errors after mod boot');
+    $csrf = extractCsrf($res['body']);
+
+    $res = curlRequest('POST', $baseUrl . 'mod/chat/typing', $jar, ['csrf_token' => $csrf]);
+    $decoded = json_decode($res['body'], true);
+    check($res['status'] === 200 && is_array($decoded) && ($decoded['ok'] ?? false) === true, $driver . ' mods: chat typing endpoint works' . ($res['status'] !== 200 ? ' (' . substr($res['body'], 0, 200) . ')' : ''));
+
+    $chatMessage = 'Portable chat message ' . $suffix;
+    $res = curlRequest('POST', $baseUrl . 'mod/chat/post', $jar, ['csrf_token' => $csrf, 'message' => $chatMessage]);
+    $decoded = json_decode($res['body'], true);
+    $chatMessageId = (int) ($decoded['message']['id'] ?? 0);
+    check($res['status'] === 200 && is_array($decoded) && ($decoded['ok'] ?? false) === true && $chatMessageId > 0, $driver . ' mods: chat post endpoint works' . ($res['status'] !== 200 ? ' (' . substr($res['body'], 0, 200) . ')' : ''));
+
+    $res = curlRequest('GET', $baseUrl . 'mod/chat/messages', $jar);
+    $decoded = json_decode($res['body'], true);
+    check($res['status'] === 200 && is_array($decoded) && ($decoded['ok'] ?? false) === true && str_contains($res['body'], $chatMessage), $driver . ' mods: chat messages endpoint returns posted message');
+
+    $res = curlRequest('POST', $baseUrl . 'mod/chat/delete', $jar, ['csrf_token' => $csrf, 'message_id' => $chatMessageId]);
+    $decoded = json_decode($res['body'], true);
+    check($res['status'] === 200 && is_array($decoded) && ($decoded['ok'] ?? false) === true, $driver . ' mods: chat delete endpoint works');
+
+    $res = curlRequest('GET', $baseUrl . 'admin/ext/chat/', $jar);
+    check($res['status'] === 200 && preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) !== 1, $driver . ' mods: chat admin page renders');
+
+    $socialJar = $work . DIRECTORY_SEPARATOR . 'social-cookies.txt';
+    $res = curlRequest('GET', $baseUrl . 'login', $socialJar);
+    check($res['status'] === 200 && stripos($res['body'], 'Discord') !== false && str_contains($res['body'], 'social-login'), $driver . ' mods: social login renders configured provider button');
+    @unlink($socialJar);
+
+    $stateFile = $copy . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'mods.json';
+    $modState = json_decode((string) @file_get_contents($stateFile), true);
+    check(($modState['schema']['chat'] ?? 0) === 3, $driver . ' mods: chat migrations record schema version 3');
+    check(empty($modState['errors']['chat']) && empty($modState['errors']['social-login']), $driver . ' mods: no mod boot errors recorded');
+
+    $modDb = App\Classes\Database::FromConfig($testConfig);
+    check($modDb->TableExists('bit_mod_chat_messages') && $modDb->TableExists('bit_mod_chat_typing'), $driver . ' mods: chat tables exist');
+    if ($driver === 'mysql')
+    {
+        $extra = $modDb->Query("SELECT EXTRA AS extra FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bit_mod_chat_typing' AND COLUMN_NAME = 'updated_at'")->FetchArray();
+        check(stripos((string) ($extra['extra'] ?? ''), 'on update') === false, $driver . ' mods: chat typing timestamp has no implicit ON UPDATE');
+    }
+    $modDb->Close();
+}
+
+finally
+{
+    $status = proc_get_status($proc);
+    if (is_array($status) && !empty($status['pid']))
+    {
+        if (PHP_OS_FAMILY === 'Windows')
+            exec('taskkill /F /T /PID ' . (int) $status['pid'] . ' >NUL 2>&1');
+        else
+            proc_terminate($proc, 9);
+    }
+    @proc_close($proc);
+
+    $logText = is_file($serverLog) ? (string) file_get_contents($serverLog) : '';
+    check(preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $logText) !== 1, $driver . ' installer: server log has no PHP errors');
+    if (preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $logText) === 1)
+        echo "SERVER LOG:\n" . $logText . "\n";
+
+    if ($driver === 'mysql')
+    {
+        try
+        {
+            $drop = new mysqli($sourceConfig['host'], $sourceConfig['user'], $sourceConfig['pass']);
+
+            if (!$drop->connect_errno)
+            {
+                $drop->query('DROP DATABASE IF EXISTS ' . $mysqlName);
+                $drop->close();
+            }
+        }
+        catch (Throwable $ignored)
+        {
+        }
+    }
+
+    if ($failed === 0)
+    {
+        usleep(200000);
+        removeTree($work);
+    }
+    else
+        fwrite(STDERR, 'Debug copy left at: ' . $work . PHP_EOL);
+}
+
+if ($failed > 0)
+{
+    fwrite(STDERR, $failed . ' test(s) failed.' . PHP_EOL);
+    exit(1);
+}
+
+echo PHP_EOL . 'All installer flow tests passed for ' . $driver . ' (' . $scenario . ').' . PHP_EOL;
+exit(0);
