@@ -22,19 +22,18 @@ class SitemapPage implements PageInterface
 
     private function LastModified(array $thread): string
     {
-        $latest = 0;
+        $latest = '';
 
-        foreach ([$thread['thread_timestamp'], $thread['thread_edited_timestamp'], $thread['last_post']] as $value)
+        foreach ([$thread['thread_timestamp'] ?? null, $thread['thread_edited_timestamp'] ?? null, $thread['last_post'] ?? null] as $value)
         {
-            if ($value === null || $value === '')
+            if (!is_string($value) || $value === '')
                 continue;
 
-            $time = strtotime($value);
-            if ($time !== false && $time > $latest)
-                $latest = $time;
+            if ($latest === '' || $value > $latest)
+                $latest = $value;
         }
 
-        return $latest > 0 ? Timezone::IsoTimestamp($latest) : '';
+        return $latest !== '' ? Timezone::Iso($latest) : '';
     }
 
     public function Do()

@@ -7,6 +7,8 @@ namespace App\Forum\Controllers;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 use App\Classes\Translator;
 
 /**
@@ -17,15 +19,7 @@ class ForumSubscriptionController
 
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_forum_subscriptions (
-            id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT(6) NOT NULL,
-            forum_id INT(6) NOT NULL,
-            subforum_id INT(6) NOT NULL DEFAULT -1,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY uniq_forum_subscription (user_id, forum_id, subforum_id),
-            KEY forum_subscriptions_target (forum_id, subforum_id)
-        )');
+        Schema::CreateTable($db, 'bit_forum_subscriptions');
     }
 
     public static function IsWatching(Database $db, int $userID, int $forumID, int $subforumID): bool
@@ -43,7 +37,7 @@ class ForumSubscriptionController
             (user_id, forum_id, subforum_id, created_at)
             VALUES (?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE created_at = created_at',
-            $userID, $forumID, $subforumID, date('Y-m-d H:i:s'));
+            $userID, $forumID, $subforumID, Timezone::StorageNow());
     }
 
     public static function Unwatch(Database $db, int $userID, int $forumID, int $subforumID): void

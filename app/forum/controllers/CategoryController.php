@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Schema;
 
 class CategoryController
 {
@@ -17,7 +18,7 @@ class CategoryController
      */
     public static function CreateTable(Database $db)
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_categories (id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, category_name VARCHAR(128) NOT NULL, category_desc VARCHAR(256) NOT NULL, category_icon VARCHAR(512) NOT NULL, category_position INT(6) NOT NULL)');
+        Schema::CreateTable($db, 'bit_categories');
     }
 
     /**

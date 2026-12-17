@@ -25,6 +25,7 @@ use Throwable;
 class Migrator
 {
     public const TABLE = 'bit_migrations';
+    public const SQLITE_BASELINE_VERSION = 21;
     private const LOCK_NAME = 'bitboard_migrations';
     private const LOCK_TIMEOUT = 20;
 
@@ -51,11 +52,29 @@ class Migrator
         if (!self::AcquireLock($db))
             throw new RuntimeException('Unable to acquire the database migration lock.');
 
+        $success = false;
+
         try
         {
             // Another request may have completed the upgrade while we waited.
             $applied = self::Applied($db);
             $ran = [];
+            $isSqlite = $db->Driver() === 'sqlite';
+            $baseline = $isSqlite ? min(self::SQLITE_BASELINE_VERSION, $latest) : 0;
+
+            if ($isSqlite)
+            {
+                foreach (self::Migrations() as $version => $migration)
+                {
+                    if ($version <= $baseline && !isset($applied[$version]))
+                    {
+                        // Fresh SQLite databases establish the complete current
+                        // schema before recording the legacy migrations as applied.
+                        Schema::CreateCurrentSchema($db);
+                        break;
+                    }
+                }
+            }
 
             foreach (self::Migrations() as $version => $migration)
             {
@@ -64,8 +83,15 @@ class Migrator
 
                 try
                 {
-                    ($migration['up'])($db);
-                    self::Record($db, $version, $migration['name']);
+                    if ($isSqlite && $version <= $baseline)
+                    {
+                        self::Record($db, $version, $migration['name']);
+                    }
+                    else
+                    {
+                        ($migration['up'])($db);
+                        self::Record($db, $version, $migration['name']);
+                    }
                 }
                 catch (Throwable $e)
                 {
@@ -84,11 +110,13 @@ class Migrator
                 ];
             }
 
+            $success = true;
+
             return $ran;
         }
         finally
         {
-            self::ReleaseLock($db);
+            self::ReleaseLock($db, $success);
         }
     }
 
@@ -127,50 +155,22 @@ class Migrator
 
     public static function TableExists(Database $db, string $table): bool
     {
-        $row = $db->Query(
-            'SELECT COUNT(*) AS total FROM information_schema.tables
-                WHERE table_schema = DATABASE() AND table_name = ?',
-            $table
-        )->FetchArray();
-
-        return (int) ($row['total'] ?? 0) > 0;
+        return $db->TableExists($table);
     }
 
     public static function ColumnExists(Database $db, string $table, string $column): bool
     {
-        $row = $db->Query(
-            'SELECT COUNT(*) AS total FROM information_schema.columns
-                WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
-            $table,
-            $column
-        )->FetchArray();
-
-        return (int) ($row['total'] ?? 0) > 0;
+        return $db->ColumnExists($table, $column);
     }
 
     public static function IndexExists(Database $db, string $table, string $index): bool
     {
-        $row = $db->Query(
-            'SELECT COUNT(*) AS total FROM information_schema.statistics
-                WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?',
-            $table,
-            $index
-        )->FetchArray();
-
-        return (int) ($row['total'] ?? 0) > 0;
+        return $db->IndexExists($table, $index);
     }
 
     public static function ConstraintExists(Database $db, string $table, string $constraint): bool
     {
-        $row = $db->Query(
-            'SELECT COUNT(*) AS total FROM information_schema.table_constraints
-                WHERE table_schema = DATABASE() AND table_name = ? AND constraint_name = ?
-                    AND constraint_type = \'FOREIGN KEY\'',
-            $table,
-            $constraint
-        )->FetchArray();
-
-        return (int) ($row['total'] ?? 0) > 0;
+        return $db->ConstraintExists($table, $constraint);
     }
 
     /**
@@ -245,21 +245,32 @@ class Migrator
 
     private static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS ' . self::TABLE . ' (
-            version INT(6) UNSIGNED NOT NULL PRIMARY KEY,
-            name VARCHAR(128) NOT NULL,
-            applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )');
+        Schema::CreateTable($db, 'bit_migrations');
     }
 
     private static function Record(Database $db, int $version, string $name): void
     {
+        $appliedAt = Timezone::StorageNow();
+
+        if ($db->Driver() === 'sqlite')
+        {
+            $db->Query(
+                'INSERT INTO ' . self::TABLE . ' (version, name, applied_at) VALUES (?, ?, ?)
+                    ON CONFLICT(version) DO UPDATE SET name = excluded.name, applied_at = excluded.applied_at',
+                $version,
+                $name,
+                $appliedAt
+            );
+
+            return;
+        }
+
         $db->Query(
             'INSERT INTO ' . self::TABLE . ' (version, name, applied_at) VALUES (?, ?, ?)
                 ON DUPLICATE KEY UPDATE name = VALUES(name), applied_at = VALUES(applied_at)',
             $version,
             $name,
-            date('Y-m-d H:i:s')
+            $appliedAt
         );
     }
 
@@ -267,6 +278,12 @@ class Migrator
     {
         try
         {
+            if ($db->Driver() === 'sqlite')
+            {
+                $db->Query('BEGIN IMMEDIATE');
+                return true;
+            }
+
             $row = $db->Query('SELECT GET_LOCK(?, ?) AS acquired', self::LOCK_NAME, self::LOCK_TIMEOUT)->FetchArray();
 
             return (int) ($row['acquired'] ?? 0) === 1;
@@ -278,10 +295,16 @@ class Migrator
         }
     }
 
-    private static function ReleaseLock(Database $db): void
+    private static function ReleaseLock(Database $db, bool $commit): void
     {
         try
         {
+            if ($db->Driver() === 'sqlite')
+            {
+                $db->Query($commit ? 'COMMIT' : 'ROLLBACK');
+                return;
+            }
+
             $db->Query('SELECT RELEASE_LOCK(?)', self::LOCK_NAME)->FetchArray();
         }
         catch (Throwable $e)

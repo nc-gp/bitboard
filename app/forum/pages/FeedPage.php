@@ -26,20 +26,22 @@ class FeedPage implements PageInterface
 
     private function LatestActivity(array $thread): string
     {
-        $latest = strtotime($thread['thread_timestamp']) ?: 0;
+        $latest = '';
 
-        $edited = strtotime($thread['thread_edited_timestamp']) ?: 0;
-        if ($edited > $latest)
-            $latest = $edited;
-
-        if (!empty($thread['last_post']))
+        foreach ([
+            $thread['thread_timestamp'] ?? null,
+            $thread['thread_edited_timestamp'] ?? null,
+            $thread['last_post'] ?? null,
+        ] as $value)
         {
-            $lastPost = strtotime($thread['last_post']) ?: 0;
-            if ($lastPost > $latest)
-                $latest = $lastPost;
+            if (!is_string($value) || $value === '')
+                continue;
+
+            if ($latest === '' || $value > $latest)
+                $latest = $value;
         }
 
-        return $latest > 0 ? Timezone::IsoTimestamp($latest) : RelativeTime::Iso($thread['thread_timestamp']);
+        return $latest !== '' ? Timezone::Iso($latest) : Timezone::Now()->format(DATE_ATOM);
     }
 
     public function Do()

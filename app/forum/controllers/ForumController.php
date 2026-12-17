@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Schema;
 
 class ForumController
 {
@@ -70,7 +71,7 @@ class ForumController
      */
     public static function CreateTable(Database $db)
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_forums (id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, category_id INT(6) NOT NULL, forum_name VARCHAR(128) NOT NULL, forum_desc VARCHAR(1024) NOT NULL, forum_icon VARCHAR(512) NOT NULL, forum_position INT(6) NOT NULL, is_locked TINYINT(1) NOT NULL)');
+        Schema::CreateTable($db, 'bit_forums');
     }
 
     /**

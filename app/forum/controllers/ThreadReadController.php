@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 
 /**
  * Per-user thread read positions for jump-to-unread links.
@@ -14,15 +16,7 @@ class ThreadReadController
 
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_thread_reads (
-            id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT(6) NOT NULL,
-            thread_id INT(6) NOT NULL,
-            last_read_post_id INT(6) NOT NULL DEFAULT 0,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            UNIQUE KEY uniq_thread_read (user_id, thread_id),
-            KEY thread_reads_thread (thread_id)
-        )');
+        Schema::CreateTable($db, 'bit_thread_reads');
     }
 
     public static function MarkRead(Database $db, int $userID, int $threadID, int $postID): void
@@ -30,7 +24,7 @@ class ThreadReadController
         if ($userID <= 0 || $threadID <= 0 || $postID <= 0)
             return;
 
-        $now = date('Y-m-d H:i:s');
+        $now = Timezone::StorageNow();
 
         $db->Query('INSERT INTO bit_thread_reads
             (user_id, thread_id, last_read_post_id, updated_at)

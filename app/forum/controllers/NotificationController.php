@@ -7,6 +7,8 @@ namespace App\Forum\Controllers;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 use App\Classes\Translator;
 
 /**
@@ -16,20 +18,7 @@ class NotificationController
 {
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_notifications (
-            id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT(6) NOT NULL,
-            actor_id INT(6) NOT NULL,
-            type VARCHAR(32) NOT NULL,
-            thread_id INT(6) NOT NULL DEFAULT 0,
-            post_id INT(6) NOT NULL DEFAULT 0,
-            message VARCHAR(255) NOT NULL,
-            url VARCHAR(255) NOT NULL,
-            is_read TINYINT(1) NOT NULL DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            KEY notifications_user (user_id, is_read, created_at),
-            KEY notifications_post (post_id)
-        )');
+        Schema::CreateTable($db, 'bit_notifications');
     }
 
     public static function Create(
@@ -58,7 +47,7 @@ class NotificationController
             $message,
             self::NormalizeUrl($url),
             0,
-            date('Y-m-d H:i:s')
+            Timezone::StorageNow()
         );
     }
 

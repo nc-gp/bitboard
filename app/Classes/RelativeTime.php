@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Classes;
 
-use DateTime;
-
 /**
  * The RelativeTime class provides methods for converting a datetime to a human-readable relative time.
  */
@@ -21,8 +19,8 @@ class RelativeTime
      */
     public static function Convert($datetime, $full = false): string
     {
-        $now = new DateTime();
-        $ago = new DateTime($datetime);
+        $now = Timezone::StorageDateTime('now');
+        $ago = Timezone::StorageDateTime((string) $datetime);
         $diff = $now->diff($ago);
 
         // DateInterval is not meant to be extended with ad-hoc properties
@@ -112,8 +110,8 @@ class RelativeTime
      */
     public static function IsUserActive(string $timestamp): bool
     {
-        $userTime = new DateTime($timestamp);
-        $currentTime = new DateTime();
+        $userTime = Timezone::StorageDateTime($timestamp);
+        $currentTime = Timezone::StorageDateTime('now');
         $timeDifference = $currentTime->getTimestamp() - $userTime->getTimestamp();
 
         return $timeDifference < 900;

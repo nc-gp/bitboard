@@ -69,6 +69,24 @@ final class MySqlDriver implements DriverInterface
 
         if (!$charsetSet)
             throw new DatabaseException('Failed to set database charset: ' . $this->connection->error);
+
+        // All application timestamps are stored in UTC regardless of the MySQL
+        // server's system timezone.
+        try
+        {
+            $timezoneSet = $this->connection->query("SET time_zone = '+00:00'");
+        }
+        catch (mysqli_sql_exception $e)
+        {
+            throw new DatabaseException(
+                'Failed to set database timezone to UTC: ' . $e->getMessage(),
+                (int) $e->getCode(),
+                $e
+            );
+        }
+
+        if (!$timezoneSet)
+            throw new DatabaseException('Failed to set database timezone to UTC: ' . $this->connection->error);
     }
 
     public function Name(): string

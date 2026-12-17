@@ -505,7 +505,7 @@ class ThreadPage extends PageBase implements PageInterface
 
     private function EditedLabel(string $createdAt, string $editedAt): string
     {
-        if (strtotime($editedAt) <= strtotime($createdAt))
+        if ($editedAt === '' || $createdAt === '' || $editedAt <= $createdAt)
             return '';
 
         return ' · ' . Translator::Get('thread.edited') . ' ' . RelativeTime::Convert($editedAt);

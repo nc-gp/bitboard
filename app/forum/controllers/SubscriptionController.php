@@ -7,6 +7,8 @@ namespace App\Forum\Controllers;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 
 /**
  * Thread subscription storage and reply notifications.
@@ -15,14 +17,7 @@ class SubscriptionController
 {
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_thread_subscriptions (
-            id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT(6) NOT NULL,
-            thread_id INT(6) NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY uniq_thread_subscription (user_id, thread_id),
-            KEY thread_subscriptions_thread (thread_id)
-        )');
+        Schema::CreateTable($db, 'bit_thread_subscriptions');
     }
 
     public static function IsSubscribed(Database $db, int $userID, int $threadID): bool
@@ -38,7 +33,7 @@ class SubscriptionController
         $db->Query('INSERT INTO bit_thread_subscriptions (user_id, thread_id, created_at)
             VALUES (?, ?, ?)
             ON DUPLICATE KEY UPDATE created_at = created_at',
-            $userID, $threadID, date('Y-m-d H:i:s'));
+            $userID, $threadID, Timezone::StorageNow());
     }
 
     public static function Unsubscribe(Database $db, int $userID, int $threadID): void

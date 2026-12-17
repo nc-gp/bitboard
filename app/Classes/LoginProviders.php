@@ -27,17 +27,7 @@ final class LoginProviders
 
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS ' . self::TABLE . ' (
-            id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            provider VARCHAR(32) NOT NULL,
-            provider_user_id VARCHAR(191) NOT NULL,
-            user_id INT(6) UNSIGNED NOT NULL,
-            display_name VARCHAR(100) NOT NULL DEFAULT \'\',
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY uniq_login_links_identity (provider, provider_user_id),
-            UNIQUE KEY uniq_login_links_user (provider, user_id),
-            KEY login_links_user (user_id)
-        )');
+        Schema::CreateTable($db, 'bit_login_links');
     }
 
     /**
@@ -161,7 +151,7 @@ final class LoginProviders
                 $providerUserId,
                 $userId,
                 $displayName,
-                date('Y-m-d H:i:s')
+                Timezone::StorageNow()
             );
         }
         catch (DatabaseException $e)
@@ -223,7 +213,7 @@ final class LoginProviders
         SessionManager::Login($account);
 
         $db->Query('UPDATE bit_accounts SET last_login = ?, last_ip = ? WHERE id = ?',
-            date('Y-m-d H:i:s'),
+            Timezone::StorageNow(),
             (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
             $userId
         );
@@ -300,13 +290,13 @@ final class LoginProviders
             AccountController::Create($db, $username, PasswordUtils::GetHash(bin2hex(random_bytes(32))), $email, (int) $rank['id']);
             $userId = (int) $db->LastInsertID();
 
-            $db->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?', date('Y-m-d H:i:s'), $userId);
+            $db->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?', Timezone::StorageNow(), $userId);
             $db->Query('INSERT INTO ' . self::TABLE . ' (provider, provider_user_id, user_id, display_name, created_at) VALUES (?, ?, ?, ?, ?)',
                 $provider,
                 $providerUserId,
                 $userId,
                 mb_substr(trim($displayName), 0, 100),
-                date('Y-m-d H:i:s')
+                Timezone::StorageNow()
             );
 
             $db->Commit();

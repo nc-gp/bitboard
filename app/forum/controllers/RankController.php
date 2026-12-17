@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Schema;
 
 class RankController
 {
@@ -111,13 +112,7 @@ class RankController
      */
     public static function CreateTable(Database $db)
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_ranks (
-            id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            rank_name VARCHAR(64) NOT NULL,
-            rank_format VARCHAR(256) NOT NULL,
-            rank_flags INT(6) NOT NULL,
-            rank_position INT(6) NOT NULL DEFAULT 0
-        )');
+        Schema::CreateTable($db, 'bit_ranks');
     }
 
     /**

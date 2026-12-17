@@ -597,7 +597,7 @@ class EditPage extends PageBase implements PageInterface
 
     private function EditedLabel(string $createdAt, string $editedAt): string
     {
-        if ($createdAt === '' || $editedAt === '' || strtotime($editedAt) <= strtotime($createdAt))
+        if ($createdAt === '' || $editedAt === '' || $editedAt <= $createdAt)
             return '';
 
         return ' · ' . Translator::Get('thread.edited') . ' ' . RelativeTime::Convert($editedAt);

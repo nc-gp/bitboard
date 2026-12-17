@@ -1872,12 +1872,12 @@ class AdminPage extends PageBase implements PageInterface
 
     private function GetDailyCounts(string $table, string $column, int $days = 14, bool $excludeSystem = false): array
     {
-        $start = strtotime('today -' . ($days - 1) . ' days');
+        $start = Timezone::StorageDateTime('today')->modify('-' . ($days - 1) . ' days');
         $counts = [];
 
         for ($i = 0; $i < $days; $i++)
         {
-            $date = date('Y-m-d', strtotime('+' . $i . ' days', $start));
+            $date = $start->modify('+' . $i . ' days')->format('Y-m-d');
             $counts[$date] = 0;
         }
 
@@ -1887,7 +1887,7 @@ class AdminPage extends PageBase implements PageInterface
             . ($excludeSystem ? ' AND is_system = 0' : '')
             . ' GROUP BY DATE(' . $column . ')';
 
-        $rows = $this->database->Query($sql, date('Y-m-d 00:00:00', $start))->FetchAll();
+        $rows = $this->database->Query($sql, $start->format('Y-m-d H:i:s'))->FetchAll();
 
         foreach ($rows as $row)
         {
@@ -1915,8 +1915,8 @@ class AdminPage extends PageBase implements PageInterface
 
         $row = $this->database->Query(
             $sql,
-            date('Y-m-d H:i:s', $start),
-            date('Y-m-d H:i:s', $end)
+            Timezone::StorageTimestamp($start),
+            Timezone::StorageTimestamp($end)
         )->FetchArray();
 
         return (int) ($row['total'] ?? 0);
@@ -2074,8 +2074,8 @@ class AdminPage extends PageBase implements PageInterface
         foreach (array_keys($threadCounts) as $date)
             $labels[] = RelativeTime::MonthDay($date);
 
-        $currentStart = strtotime('today -' . ($days - 1) . ' days');
-        $previousStart = strtotime('-' . $days . ' days', $currentStart);
+        $currentStart = Timezone::StorageDateTime('today')->modify('-' . ($days - 1) . ' days')->getTimestamp();
+        $previousStart = Timezone::StorageDateTime('today')->modify('-' . (($days - 1) + $days) . ' days')->getTimestamp();
 
         $threadPrevious = $this->GetPeriodTotal('bit_threads', 'thread_timestamp', $previousStart, $currentStart);
         $postPrevious = $this->GetPeriodTotal('bit_posts', 'post_timestamp', $previousStart, $currentStart);
@@ -2294,7 +2294,7 @@ class AdminPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->AdminUrl('audit'));
         }
 
-        $filename = 'audit-log-' . date('Y-m-d') . '.csv';
+        $filename = 'audit-log-' . Timezone::Now()->format('Y-m-d') . '.csv';
 
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');

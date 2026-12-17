@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 use App\Classes\EmailUtils;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -29,19 +31,7 @@ class MailController
 
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_account_tokens (
-            id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT(6) UNSIGNED NOT NULL,
-            purpose VARCHAR(16) NOT NULL,
-            token_hash CHAR(64) NOT NULL,
-            expires_at TIMESTAMP NOT NULL,
-            used_at TIMESTAMP NULL DEFAULT NULL,
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY uniq_token_hash (token_hash),
-            KEY tokens_user_purpose (user_id, purpose),
-            KEY tokens_expiry (expires_at),
-            CONSTRAINT fk_tokens_user FOREIGN KEY (user_id) REFERENCES bit_accounts (id) ON DELETE CASCADE
-        )');
+        Schema::CreateTable($db, 'bit_account_tokens');
     }
 
     public static function SendActivation(Database $db, object $forumData, array $account): bool
@@ -132,19 +122,19 @@ class MailController
             WHERE user_id = ? AND purpose = ? AND used_at IS NULL
             ORDER BY id DESC LIMIT 1', $userID, $purpose)->FetchArray();
 
-        if (!empty($recent) && strtotime($recent['created_at']) > time() - self::COOLDOWN)
+        if (!empty($recent) && Timezone::StorageDateTime($recent['created_at'])->getTimestamp() > time() - self::COOLDOWN)
             return '';
 
         $db->Query('DELETE FROM bit_account_tokens WHERE user_id = ? AND purpose = ?', $userID, $purpose);
 
         $token = bin2hex(random_bytes(32));
-        $expiresAt = date('Y-m-d H:i:s', time() + $ttl);
+        $expiresAt = Timezone::StorageTimestamp(time() + $ttl);
 
         $db->Query('INSERT INTO bit_account_tokens (user_id, purpose, token_hash, expires_at)
             VALUES (?,?,?,?)', $userID, $purpose, hash('sha256', $token), $expiresAt);
 
         $db->Query('DELETE FROM bit_account_tokens WHERE created_at < ?',
-            date('Y-m-d H:i:s', time() - self::RETENTION)
+            Timezone::StorageTimestamp(time() - self::RETENTION)
         );
 
         return $token;

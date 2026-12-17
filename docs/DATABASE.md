@@ -7,8 +7,8 @@ query builder package, no external database abstraction library.
 ## Scope and decisions
 
 - Supported drivers:
-  - `mysql` — existing MySQL/MariaDB support.
-  - `sqlite` — file-based SQLite database through `pdo_sqlite`.
+  - `mysql` - existing MySQL/MariaDB support.
+  - `sqlite` - file-based SQLite database through `pdo_sqlite`.
 - Only these two drivers are targeted. We do not build a generic cross-database
   query builder or a PostgreSQL abstraction ahead of time.
 - Existing installs without a `driver` value in `app/config.php` keep using
@@ -51,6 +51,8 @@ app/Classes/Database/MySqlDriver.php        MySQLi implementation
 app/Classes/Database/MySqlResult.php        MySQLi result implementation
 app/Classes/Database/SqliteDriver.php       SQLite PDO implementation
 app/Classes/Database/SqliteResult.php       SQLite result implementation
+app/Classes/Schema.php                      central MySQL/SQLite schema renderer
+app/migrations/022_convert_timestamps_to_utc.php  UTC upgrade migration
 ```
 
 The facade owns the single active result lifecycle:
@@ -65,12 +67,14 @@ The facade owns the single active result lifecycle:
   driver. Legacy `new Database($host, $user, $pass, $charset)` remains
   supported for MySQL during the transition.
 - The facade exposes `Driver(): string` returning `mysql` or `sqlite`.
+- Metadata helpers close any active facade result before inspecting the
+  database.
 
 ## Common result and error interface
 
 Both drivers implement the same contracts.
 
-### Result contract — `ResultInterface`
+### Result contract - `ResultInterface`
 
 Methods:
 
@@ -93,7 +97,7 @@ Rules:
 - `Close()` is idempotent and must release native resources.
 - `Query()` failures leave no stale active result behind.
 
-### Error contract — `DatabaseException`
+### Error contract - `DatabaseException`
 
 - Both drivers throw only `App\Classes\DatabaseException` (wrapping native
   MySQLi/PDO errors with message, integer code, and previous exception) for
@@ -106,68 +110,64 @@ Rules:
 
 ## SQLite configuration and metadata helpers
 
-\`Database::FromConfig()\` accepts SQLite with:
+`Database::FromConfig()` accepts SQLite with:
 
-\`\`\`php
+```php
 $config['driver'] = 'sqlite';
 $config['path'] = 'app/storage/bitboard.sqlite';
-\`\`\`
+```
 
 - Relative paths resolve from the project root; absolute paths are accepted.
-- The configuration path must resolve inside \`app/storage/\` and the parent
-  directory must already exist. \`SqliteDriver\` itself also accepts an absolute
-  or project-relative path or \`:memory:\` for direct use and tests.
-- Opening a file-backed connection enables \`PRAGMA foreign_keys = ON\`, a
-  \`PRAGMA busy_timeout\` of 5000 ms (configurable on the driver constructor),
-  and \`PRAGMA journal_mode = WAL\`.
-- Metadata helpers are exposed on both the facade and \`DriverInterface\`:
-  \`TableExists($table)\`, \`ColumnExists($table, $column)\`,
-  \`IndexExists($table, $index)\`, and \`ConstraintExists($table, $constraint)\`.
-  MySQL reads \`information_schema\`; SQLite reads \`sqlite_master\` and
-  \`pragma_table_info\`, with named constraints detected from the stored
-  \`CREATE TABLE\` SQL (\`PRIMARY\` is special-cased).
+- The configuration path must resolve inside `app/storage/` and the parent
+  directory must already exist. `SqliteDriver` itself also accepts an absolute
+  or project-relative path or `:memory:` for direct use and tests.
+- Opening a file-backed connection enables `PRAGMA foreign_keys = ON`, a
+  `PRAGMA busy_timeout` of 5000 ms (configurable on the driver constructor),
+  and `PRAGMA journal_mode = WAL`.
+- Metadata helpers are exposed on both the facade and `DriverInterface`:
+  `TableExists($table)`, `ColumnExists($table, $column)`,
+  `IndexExists($table, $index)`, and `ConstraintExists($table, $constraint)`.
+  MySQL reads `information_schema`; SQLite reads `sqlite_master` and
+  `pragma_table_info`, with named constraints detected from the stored
+  `CREATE TABLE` SQL (`PRIMARY` is special-cased).
 
 ## UTC timestamp handling
 
-Target policy for both drivers:
+UTC storage is enforced for both drivers:
 
 - All stored timestamps are UTC.
-- PHP formats and converts timestamps for display through `Timezone`, with
-  storage interpreted as UTC and display in the configured site/member
-  timezone.
-- New SQL must not depend on the database server's local timezone:
-  - Use UTC timestamps generated in PHP and passed as bound parameters, or
-    `CURRENT_TIMESTAMP` only when the connection/session is explicitly pinned
-    to UTC.
-  - Replace MySQL-only expressions such as `NOW() - INTERVAL ...` with PHP
-    cutoff timestamps.
-  - Replace `ON UPDATE CURRENT_TIMESTAMP` behavior with explicit timestamp
-    updates in PHP/SQL.
-  - Avoid mixing driver/server local time with `DateTimeImmutable` values.
-- MySQL driver: pin the session timezone to UTC on every connection
-  (`time_zone = '+00:00'`) and set PHP's storage timezone to UTC.
-- SQLite driver: store UTC values in a single documented text format
-  (ISO-8601 / `Y-m-d H:i:s` consistent with existing columns) and never rely
-  on SQLite localtime functions.
-- Existing MySQL data:
-  - Audit every timestamp column (`TIMESTAMP` vs `DATETIME`) before changing
-    connection/session timezone behavior.
-  - MySQL `TIMESTAMP` columns are stored internally in UTC but read/written
-    through the connection timezone; existing `DATETIME` or app-written local
-    values may need an explicit conversion.
-  - Ship an upgrade migration (or documented one-time conversion) that
-    converts existing pre-UTC MySQL data to UTC, with a database backup and
-    verification before/after. Do not silently shift existing timestamps.
-  - Test around timezone offsets and DST transitions, plus existing installed
-    data fixtures.
-- Steps 1 and 2 do not change timestamp behavior yet; they only establish the
-  contracts and drivers. Timestamp conversion is implemented in a later step
-  with its own migration/tests.
+- `Timezone` always uses `UTC` as its storage timezone and converts stored
+  values to the configured site/member display timezone. Helpers used for
+  writes and comparisons: `Timezone::StorageNow()`, `StorageTimestamp()`,
+  `StorageDateTime()`, and `ToStorage()`. Display formatting continues through
+  `Timezone::DateTime()`, `RelativeTime`, feeds, and sitemaps.
+- MySQL driver pins every connection session with
+  `SET time_zone = '+00:00'`. PHP-generated timestamps for database writes use
+  the UTC storage helpers.
+- SQLite stores timestamps as `TEXT` values in the documented `Y-m-d H:i:s`
+  UTC format. Defaults use SQLite `CURRENT_TIMESTAMP` (UTC), and no SQLite
+  localtime functions are used.
+- Core timestamp columns were audited: the schema uses MySQL `TIMESTAMP`
+  columns (no `DATETIME` columns). `TIMESTAMP` values are stored internally in
+  UTC by MySQL, so pinning the session to UTC reads them correctly without
+  rewriting existing data.
+- Upgrade migration `022_convert_timestamps_to_utc.php`:
+  - On MySQL, skips `TIMESTAMP` columns (already UTC internally) and converts
+    any legacy `DATETIME` values from the pre-upgrade PHP storage timezone to
+    UTC using DST-aware PHP conversion. Converted columns are normalized to
+    their current `TIMESTAMP` definition so reruns are idempotent.
+  - On SQLite it is a no-op because the baseline schema already stores UTC.
+  - Existing installations should take a normal database backup before running
+    migrations. The migration test fixture verifies winter/summer offsets,
+    untouched `TIMESTAMP` data, and rerun idempotency.
+- Timestamp conversion/display tests live in `tests/timezone.php` (offsets,
+  DST transitions, PHP-default independence, MySQL session UTC) and
+  `tests/database_schema.php` (legacy MySQL fixture).
 
 ## Handling all `CreateTable()` methods
 
-The codebase currently has 21 table-creation methods across controllers/classes
-plus installer inline DDL and `Migrator::CreateTable()`:
+The codebase has 21 table-creation methods across controllers/classes plus
+installer inline DDL and `Migrator::CreateTable()`:
 
 - `AccountController::CreateTable()`
 - `AttachmentController::CreateTable()`
@@ -191,27 +191,35 @@ plus installer inline DDL and `Migrator::CreateTable()`:
 - `LoginThrottle::CreateTable()`
 - `Migrator::CreateTable()` (internal migration table)
 
-Plan:
+Implemented in `app/Classes/Schema.php`:
 
-- Do not leave MySQL DDL inside these methods as the only schema path.
-- Route each existing `CreateTable()` through a driver-aware schema layer
-  (central logical table definitions rendered for MySQL and SQLite, or explicit
-  driver branches) while keeping the existing public method names/signatures
-  so installer, migrations, and mods continue to call them.
-- Fresh SQLite installs create the complete current schema (all core tables +
-  provider/login tables + migration table). MySQL keeps its current creation
-  path and migrations.
-- Add a test asserting every `CreateTable()` method works on both drivers.
-- Step 1 leaves existing `CreateTable()` methods unchanged; this is a later
-  step in the plan.
+- All 21 `CreateTable()` methods keep their public names/signatures and
+  delegate to `Schema::CreateTable()`; the installer `bit_settings` schema and
+  `Migrator`'s `bit_migrations` table use the same central renderer.
+- The schema class renders complete current logical definitions for MySQL and
+  SQLite: columns/defaults, primary keys, unique/regular/fulltext indexes,
+  named foreign keys, checks, and SQLite triggers emulating
+  `ON UPDATE CURRENT_TIMESTAMP`.
+- Fresh installs create the complete current core schema (26 tables including
+  `bit_settings` and `bit_migrations`) on both drivers. MySQL keeps applying
+  its numbered upgrades after table creation; those migrations remain
+  idempotent on the complete fresh schema.
+- `tests/database_schema.php` verifies every `CreateTable()` method on both
+  drivers, fresh MySQL migrations, fresh SQLite baselines, SQLite foreign key
+  cascades/triggers, and the MySQL UTC conversion fixture.
 
 ## Future migration rule
 
-- Existing MySQL migrations `001`–`021` are frozen historical MySQL
+- Existing MySQL migrations `001`-`021` are frozen historical MySQL
   migrations; do not rewrite their behavior for SQLite.
-- Fresh SQLite installs establish the current schema as a baseline and record
-  the current migration version in `bit_migrations` so old MySQL-only
-  migrations are not replayed on SQLite.
+- `Migrator::SQLITE_BASELINE_VERSION` is `21`. A fresh SQLite database runs
+  `Schema::CreateCurrentSchema()` and records versions 1-21 in
+  `bit_migrations` without replaying their callbacks. Migrations numbered 22
+  and higher run on both drivers.
+- On SQLite, the migration lock uses a `BEGIN IMMEDIATE` transaction that is
+  committed on success and rolled back on failure; MySQL keeps
+  `GET_LOCK`/`RELEASE_LOCK`. Migration recording uses a driver-specific
+  upsert and UTC `applied_at` values.
 - Every new migration added after the baseline must:
   1. Be idempotent and safe to retry.
   2. Support both `mysql` and `sqlite` explicitly, either by branching on
@@ -225,7 +233,7 @@ Plan:
 
 ## Step plan
 
-1. **Step 1 — Driver facade and MySQL driver extraction** *(completed)*
+1. **Step 1 - Driver facade and MySQL driver extraction** *(completed)*
    - Add `DriverInterface`, `ResultInterface`, `MySqlDriver`,
      `MySqlResult`.
    - Turn `Database` into the facade; keep its public API and MySQL behavior
@@ -234,34 +242,40 @@ Plan:
      absent; reject unsupported drivers with `DatabaseException`.
    - Update application/API bootstrap (and safe installer steps) to use the
      factory.
-   - Add MySQL driver regression tests (`php tests/database_driver.php`) and this plan document.
-   - Stop after Step 1; SQLite driver is not added yet.
+   - Add MySQL driver regression tests (`php tests/database_driver.php`) and
+     this plan document.
 
-2. **Step 2 — SQLite PDO driver and result/error parity** *(completed on this branch)*
-   - Implement \`SqliteDriver\` / \`SqliteResult\` with PDO SQLite and
-     \`PRAGMA foreign_keys = ON\`, \`journal_mode = WAL\`, and a configurable
-     \`busy_timeout\` (5000 ms default).
-   - Add SQLite \`Database::FromConfig()\` support using a \`path\` under
-     \`app/storage/\`, and parity for the facade result/error contract.
-   - Add \`TableExists()\`, \`ColumnExists()\`, \`IndexExists()\`, and
-     \`ConstraintExists()\` on the facade and both drivers.
-   - Extend \`tests/database_driver.php\` to run shared contract checks on MySQL
+2. **Step 2 - SQLite PDO driver and result/error parity** *(completed)*
+   - Implement `SqliteDriver` / `SqliteResult` with PDO SQLite and
+     `PRAGMA foreign_keys = ON`, `journal_mode = WAL`, and a configurable
+     `busy_timeout` (5000 ms default).
+   - Add SQLite `Database::FromConfig()` support using a `path` under
+     `app/storage/`, and parity for the facade result/error contract.
+   - Add `TableExists()`, `ColumnExists()`, `IndexExists()`, and
+     `ConstraintExists()` on the facade and both drivers.
+   - Extend `tests/database_driver.php` to run shared contract checks on MySQL
      and SQLite, plus metadata, WAL concurrency, and busy-timeout tests.
-   - Stop after Step 2; schema/\`CreateTable()\` and UTC timestamp changes are
-     not part of this step.
 
-3. **Step 3 — Driver-aware schema, `CreateTable()`, and UTC timestamps**
-   - Centralize/render all 21 `CreateTable()` schemas plus migration table and
-     SQLite baseline schema.
-   - Add SQLite baseline migration handling and future migration rules.
-   - Implement UTC storage policy and existing MySQL data conversion migration.
+3. **Step 3 - Driver-aware schema, `CreateTable()`, and UTC timestamps** *(completed on this branch)*
+   - Add `app/Classes/Schema.php` and route every `CreateTable()`, installer
+     `bit_settings`, and `bit_migrations` schema through it with complete
+     logical MySQL/SQLite definitions.
+   - Add SQLite baseline handling (versions 1-21 recorded via
+     `Schema::CreateCurrentSchema()`), SQLite transaction-based migration lock,
+     and driver-aware migration metadata/upsert helpers.
+   - Pin MySQL sessions to UTC, make `Timezone` storage always UTC, update
+     application timestamp writes/comparisons to UTC helpers, and add
+     idempotent migration `022_convert_timestamps_to_utc.php` for legacy
+     `DATETIME` data plus `TIMESTAMP` audit documentation.
+   - Add `tests/timezone.php` and `tests/database_schema.php`; stop after
+     Step 3 (portable shared SQL and endpoint verification remain Step 4).
 
-4. **Step 4 — Portable SQL pass and full endpoint verification**
+4. **Step 4 - Portable SQL pass and full endpoint verification**
    - Normalize `LIMIT ? OFFSET ?`, upsert helper, lock clause, timestamp
      updates, `LIKE` search fallback, and MySQL-only interval expressions.
    - Verify forum/auth/admin flows on both drivers.
 
-5. **Step 5 — Installer, tools, bundled mods, and docs**
+5. **Step 5 - Installer, tools, bundled mods, and docs**
    - Installer driver selector (MySQL fields vs SQLite file path), config
      writing, schema setup, and step 4/5 factories.
    - Driver-aware health check, backup, and restore.

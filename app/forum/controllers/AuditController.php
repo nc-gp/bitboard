@@ -7,6 +7,8 @@ namespace App\Forum\Controllers;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 use App\Classes\SessionManager;
 use App\Classes\Translator;
 
@@ -55,19 +57,7 @@ class AuditController
 
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_audit_log (
-            id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            actor_id INT(6) NOT NULL DEFAULT 0,
-            action VARCHAR(64) NOT NULL,
-            target_type VARCHAR(32) NOT NULL DEFAULT \'\',
-            target_id INT(6) NOT NULL DEFAULT 0,
-            details VARCHAR(1000) NOT NULL DEFAULT \'\',
-            ip_address VARCHAR(64) NOT NULL DEFAULT \'\',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            KEY audit_created (created_at),
-            KEY audit_actor (actor_id),
-            KEY audit_action (action)
-        )');
+        Schema::CreateTable($db, 'bit_audit_log');
     }
 
     public static function Log(
@@ -184,7 +174,7 @@ class AuditController
     public static function Prune(Database $db, int $days): int
     {
         $days = max(1, min(3650, $days));
-        $cutoff = date('Y-m-d H:i:s', time() - ($days * 86400));
+        $cutoff = Timezone::StorageTimestamp(time() - ($days * 86400));
 
         $row = $db->Query('SELECT COUNT(*) AS total FROM bit_audit_log WHERE created_at < ?', $cutoff)->FetchArray();
         $total = (int) ($row['total'] ?? 0);

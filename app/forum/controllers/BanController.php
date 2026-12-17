@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 use App\Classes\Mods\ModManager;
 use App\Classes\RelativeTime;
 use App\Classes\Translator;
-use DateTime;
 
 /**
  * Stores ban and suspension records, including reasons and optional expiry.
@@ -27,21 +28,7 @@ class BanController
 
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_user_bans (
-            id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT(6) UNSIGNED NOT NULL,
-            issued_by INT(6) UNSIGNED NULL DEFAULT NULL,
-            reason VARCHAR(500) NOT NULL,
-            issued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            expires_at TIMESTAMP NULL DEFAULT NULL,
-            lifted_at TIMESTAMP NULL DEFAULT NULL,
-            lifted_by INT(6) UNSIGNED NULL DEFAULT NULL,
-            KEY bans_user_active (user_id, lifted_at, expires_at),
-            KEY bans_issued (issued_at),
-            CONSTRAINT fk_bans_user FOREIGN KEY (user_id) REFERENCES bit_accounts (id) ON DELETE CASCADE,
-            CONSTRAINT fk_bans_issuer FOREIGN KEY (issued_by) REFERENCES bit_accounts (id) ON DELETE SET NULL,
-            CONSTRAINT fk_bans_lifter FOREIGN KEY (lifted_by) REFERENCES bit_accounts (id) ON DELETE SET NULL
-        )');
+        Schema::CreateTable($db, 'bit_user_bans');
     }
 
     /**
@@ -87,7 +74,7 @@ class BanController
 
         if ($durationDays > 0)
         {
-            $expiresAt = date('Y-m-d H:i:s', strtotime('+' . $durationDays . ' days'));
+            $expiresAt = Timezone::StorageNow('+' . $durationDays . ' days');
 
             $db->Query('INSERT INTO bit_user_bans
                 (id, user_id, issued_by, reason, expires_at)
@@ -199,7 +186,7 @@ class BanController
 
         if (!empty($ban['expires_at']))
         {
-            $expires = new DateTime($ban['expires_at']);
+            $expires = Timezone::StorageDateTime($ban['expires_at']);
 
             if ($expires->getTimestamp() <= time())
                 return 'expired';
@@ -220,8 +207,15 @@ class BanController
         if ($expiresAt === null || trim($expiresAt) === '')
             return Translator::Get('banned.permanent');
 
-        $timestamp = strtotime($expiresAt);
+        try
+        {
+            Timezone::StorageDateTime($expiresAt);
+        }
+        catch (\Exception $e)
+        {
+            return $expiresAt;
+        }
 
-        return $timestamp === false ? $expiresAt : RelativeTime::Format($expiresAt, false);
+        return RelativeTime::Format($expiresAt, false);
     }
 }

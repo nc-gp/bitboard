@@ -7,6 +7,7 @@ namespace App\Forum\Pages;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
 use App\Classes\ForbiddenException;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
@@ -189,7 +190,7 @@ class ReportsPage extends PageBase implements PageInterface
                 $resolution = Translator::Get(
                     $decision === 'resolved' ? 'reports.resolved_by' : 'reports.dismissed_by',
                     ['user' => $resolver]
-                ) . ' ' . RelativeTime::Convert(date('Y-m-d H:i:s'));
+                ) . ' ' . RelativeTime::Convert(Timezone::StorageNow());
 
                 $empty = new Template('reports', 'empty');
                 $empty->AddEscapedEntry('{status}', Translator::Get(self::STATUS_LABELS[$filter]));

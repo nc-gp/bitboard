@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 use App\Classes\DatabaseException;
 use App\Classes\Permissions;
 use RuntimeException;
@@ -204,7 +206,7 @@ class AccountController
      */
     public static function OnlineCutoff(): string
     {
-        return date('Y-m-d H:i:s', time() - self::ONLINE_WINDOW_SECONDS);
+        return Timezone::StorageTimestamp(time() - self::ONLINE_WINDOW_SECONDS);
     }
 
     /**
@@ -249,7 +251,7 @@ class AccountController
     {
         try
         {
-            $db->Query('UPDATE bit_accounts SET last_active = ? WHERE id = ?', date("Y-m-d H:i:s"), $userId);
+            $db->Query('UPDATE bit_accounts SET last_active = ? WHERE id = ?', Timezone::StorageNow(), $userId);
         }
         catch (DatabaseException $e)
         {
@@ -272,7 +274,7 @@ class AccountController
      */
     public static function CreateTable(Database $db)
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_accounts ( id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, is_system TINYINT(1) NOT NULL DEFAULT 0, username VARCHAR(32) NOT NULL, pass VARCHAR(1024) NOT NULL, email VARCHAR(64) NOT NULL, email_verified_at TIMESTAMP NULL DEFAULT NULL, avatar VARCHAR(255) NULL DEFAULT NULL, bio VARCHAR(1000) NOT NULL DEFAULT \'\', signature VARCHAR(500) NOT NULL DEFAULT \'\', locale VARCHAR(8) NOT NULL DEFAULT \'\', timezone VARCHAR(64) NOT NULL DEFAULT \'\', notify_replies TINYINT(1) NOT NULL DEFAULT 1, notify_mentions TINYINT(1) NOT NULL DEFAULT 1, notify_reactions TINYINT(1) NOT NULL DEFAULT 1, viewing_type VARCHAR(16) NOT NULL DEFAULT \'\', viewing_id INT(6) UNSIGNED NOT NULL DEFAULT 0, reg_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP, reputation INT(6) NOT NULL DEFAULT 0, last_ip VARCHAR(64), last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP, last_login TIMESTAMP DEFAULT CURRENT_TIMESTAMP, rank_id INT(6) NOT NULL, UNIQUE KEY uniq_accounts_username (username), UNIQUE KEY uniq_accounts_email (email), KEY accounts_last_active (last_active), KEY accounts_system (is_system))');
+        Schema::CreateTable($db, 'bit_accounts');
     }
 
     /**
@@ -289,7 +291,7 @@ class AccountController
      */
     public static function Create(Database $db, string $username, string $hashedPassword, string $email, int $rankId, bool $isSystem = false)
     {
-        $db->Query('INSERT INTO bit_accounts (id,is_system,username,pass,email,avatar,reg_date,reputation,last_ip,last_active,last_login,rank_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [0, $isSystem ? 1 : 0, $username, $hashedPassword, $email, 'default.webp', date("Y-m-d H:i:s"), 0, ($_SERVER['REMOTE_ADDR'] ?? ''), date("Y-m-d H:i:s"), date("Y-m-d H:i:s"), $rankId]);
+        $db->Query('INSERT INTO bit_accounts (id,is_system,username,pass,email,avatar,reg_date,reputation,last_ip,last_active,last_login,rank_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [0, $isSystem ? 1 : 0, $username, $hashedPassword, $email, 'default.webp', Timezone::StorageNow(), 0, ($_SERVER['REMOTE_ADDR'] ?? ''), Timezone::StorageNow(), Timezone::StorageNow(), $rankId]);
     }
 }
 

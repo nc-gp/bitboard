@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Schema;
 
 class PrefixController
 {
@@ -41,7 +42,7 @@ class PrefixController
      */
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_prefixes (id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY, prefix_name VARCHAR(64) NOT NULL, prefix_class VARCHAR(64) NOT NULL, is_removable TINYINT(1) NOT NULL)');
+        Schema::CreateTable($db, 'bit_prefixes');
     }
 
     /**

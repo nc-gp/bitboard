@@ -8,26 +8,25 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * Converts stored MySQL timestamps into the configured forum timezone.
+ * Converts stored UTC timestamps into the configured forum timezone.
  *
- * Database timestamps are written by MySQL in the server timezone. PHP keeps
- * that timezone as its default, while display dates are converted to the site
- * timezone chosen in the admin settings.
+ * All database timestamps are stored in UTC as "Y-m-d H:i:s" text values
+ * (SQLite) or TIMESTAMP values read through a UTC session (MySQL). Display
+ * dates are converted to the configured site/member timezone.
  */
 class Timezone
 {
-    private static string $storage = 'UTC';
+    private const STORAGE = 'UTC';
     private static string $display = 'UTC';
 
     public static function Initialize(?string $display): void
     {
-        self::$storage = date_default_timezone_get();
-        self::$display = self::IsValid((string) $display) ? (string) $display : self::$storage;
+        self::$display = self::IsValid((string) $display) ? (string) $display : self::STORAGE;
     }
 
     public static function Storage(): string
     {
-        return self::$storage;
+        return self::STORAGE;
     }
 
     public static function Display(): string
@@ -51,13 +50,56 @@ class Timezone
         return array_values(array_unique($identifiers));
     }
 
-    public static function DateTime(string $timestamp): DateTimeImmutable
+    /**
+     * Current UTC timestamp in the documented storage format.
+     */
+    public static function StorageNow(string $modifier = ''): string
     {
-        $value = new DateTimeImmutable($timestamp, new DateTimeZone(self::$storage));
+        $now = new DateTimeImmutable('now', new DateTimeZone(self::STORAGE));
 
-        return $value->setTimezone(new DateTimeZone(self::$display));
+        if ($modifier !== '')
+            $now = $now->modify($modifier);
+
+        return $now->format('Y-m-d H:i:s');
     }
 
+    /**
+     * Convert a UNIX timestamp into the storage format (UTC).
+     */
+    public static function StorageTimestamp(int $timestamp): string
+    {
+        return (new DateTimeImmutable('@' . $timestamp))
+            ->setTimezone(new DateTimeZone(self::STORAGE))
+            ->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * Parse a stored timestamp as UTC without converting it for display.
+     */
+    public static function StorageDateTime(string $timestamp): DateTimeImmutable
+    {
+        return new DateTimeImmutable($timestamp, new DateTimeZone(self::STORAGE));
+    }
+
+    /**
+     * Convert an instant into the storage format (UTC).
+     */
+    public static function ToStorage(DateTimeImmutable $value): string
+    {
+        return $value->setTimezone(new DateTimeZone(self::STORAGE))->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * Convert a stored UTC timestamp into the display timezone.
+     */
+    public static function DateTime(string $timestamp): DateTimeImmutable
+    {
+        return self::StorageDateTime($timestamp)->setTimezone(new DateTimeZone(self::$display));
+    }
+
+    /**
+     * Current time in the display timezone.
+     */
     public static function Now(): DateTimeImmutable
     {
         return new DateTimeImmutable('now', new DateTimeZone(self::$display));
@@ -82,5 +124,3 @@ class Timezone
             ->format(DATE_ATOM);
     }
 }
-
-?>

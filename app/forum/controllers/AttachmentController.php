@@ -8,6 +8,7 @@ use finfo;
 
 use App\Classes\AttachmentException;
 use App\Classes\Database;
+use App\Classes\Schema;
 use App\Classes\Mods\ModManager;
 
 /**
@@ -47,22 +48,7 @@ class AttachmentController
 
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_attachments (
-            id INT(6) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id INT(6) UNSIGNED NOT NULL,
-            thread_id INT(6) UNSIGNED NOT NULL DEFAULT 0,
-            post_id INT(6) UNSIGNED NOT NULL DEFAULT 0,
-            original_name VARCHAR(255) NOT NULL,
-            stored_path VARCHAR(255) NOT NULL,
-            mime_type VARCHAR(100) NOT NULL,
-            extension VARCHAR(10) NOT NULL,
-            size_bytes INT(10) UNSIGNED NOT NULL DEFAULT 0,
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            KEY attachments_thread (thread_id),
-            KEY attachments_post (post_id),
-            KEY attachments_user (user_id),
-            CONSTRAINT fk_attachments_user FOREIGN KEY (user_id) REFERENCES bit_accounts (id) ON DELETE CASCADE
-        )');
+        Schema::CreateTable($db, 'bit_attachments');
     }
 
     /**

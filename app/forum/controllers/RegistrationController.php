@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Timezone;
+use App\Classes\Schema;
 
 /**
  * Registration throttling and email-domain policy helpers.
@@ -33,13 +35,7 @@ class RegistrationController
 
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_registration_attempts (
-            id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            ip VARCHAR(64) NOT NULL,
-            attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_registration_ip (ip, attempted_at),
-            INDEX idx_registration_time (attempted_at)
-        )');
+        Schema::CreateTable($db, 'bit_registration_attempts');
     }
 
     public static function IsIpBlocked(Database $db, string $ip, int $limit): bool
@@ -75,11 +71,11 @@ class RegistrationController
         {
             $db->Query('INSERT INTO bit_registration_attempts (ip, attempted_at) VALUES (?, ?)',
                 self::NormalizeIp($ip),
-                date('Y-m-d H:i:s')
+                Timezone::StorageNow()
             );
 
             $db->Query('DELETE FROM bit_registration_attempts WHERE attempted_at < ?',
-                date('Y-m-d H:i:s', time() - self::RETENTION)
+                Timezone::StorageTimestamp(time() - self::RETENTION)
             );
         }
         catch (\Throwable $e)
@@ -169,7 +165,7 @@ class RegistrationController
 
     private static function WindowStart(): string
     {
-        return date('Y-m-d H:i:s', time() - self::WINDOW);
+        return Timezone::StorageTimestamp(time() - self::WINDOW);
     }
 
     private static function NormalizeIp(string $ip): string

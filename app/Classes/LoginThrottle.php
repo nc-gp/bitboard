@@ -56,17 +56,7 @@ class LoginThrottle
      */
     public static function CreateTable(Database $db): void
     {
-        $db->Query('CREATE TABLE IF NOT EXISTS bit_login_attempts (
-            id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            account_id INT(6) UNSIGNED NOT NULL DEFAULT 0,
-            ip VARCHAR(64) NOT NULL,
-            identifier VARCHAR(64) NOT NULL,
-            attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_login_attempts_ip (ip, attempted_at),
-            INDEX idx_login_attempts_account (account_id, attempted_at),
-            INDEX idx_login_attempts_identifier (identifier, attempted_at),
-            INDEX idx_login_attempts_time (attempted_at)
-        )');
+        Schema::CreateTable($db, 'bit_login_attempts');
     }
 
     /**
@@ -152,13 +142,13 @@ class LoginThrottle
                 $accountId > 0 ? $accountId : 0,
                 $this->ip,
                 $this->identifier,
-                date('Y-m-d H:i:s')
+                Timezone::StorageNow()
             );
 
             // Keep the log bounded. The rate-limit queries only use the recent window.
             $this->db->Query(
                 'DELETE FROM bit_login_attempts WHERE attempted_at < ?',
-                date('Y-m-d H:i:s', time() - self::RETENTION)
+                Timezone::StorageTimestamp(time() - self::RETENTION)
             );
         }
         catch (\Throwable $e)
@@ -244,7 +234,7 @@ class LoginThrottle
 
     private static function WindowStart(): string
     {
-        return date('Y-m-d H:i:s', time() - self::WINDOW);
+        return Timezone::StorageTimestamp(time() - self::WINDOW);
     }
 
     private static function NormalizeIdentifier(string $identifier): string
