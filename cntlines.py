@@ -2,244 +2,239 @@
 #
 # Copyright oxiKKK 2023 (c)
 #
-# Version: 1.0
-#
+# Version: 1.1
 
-import sys
+from __future__ import annotations
+
+import argparse
 import os
-import datetime
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
+from typing import TextIO
 
-# script version
-version = "1.0"
+VERSION = "1.1"
 
 # initialize to current script directory
-script_dir = os.path.dirname(__file__)
-
-# directory to perform the search in
-final_directory = ""
+SCRIPT_DIR = Path(__file__).resolve().parent
 
 # list of extensions to search for
-extensions = ('.php', '.css', '.js', '.html')
+EXTENSIONS = (".php", ".css", ".js", ".html")
 
-# add directory names here to not take place in counting
-dir_filter = (
-    '.git',
-    'dumps'
+# add directory names or project-relative paths here to exclude them
+DIR_FILTER = (
+    ".git",
+    "dumps",
+    "app/storage",
 )
 
-# settings and their explanation
-settings = {
-    '-v': "enables verbose mode", 
-    '-f': "dumps to a file elegantly"
-}
+TAG_ONLY_LINES = frozenset({"<?php", "<?=", "?>"})
+BACKTICK = chr(96)
 
-def print_settings():
-    print("\nSettings:")
 
-    for s in settings.items():
-        print(s)
-    print("")
+@dataclass(frozen=True)
+class FileCount:
+    path: Path
+    lines: int
 
-# settings
-verbs           = False
-dump_to_file    = False
 
-# sum of all lines
-total_lines = 0
+def is_filtered_dir(root: Path, directory: Path) -> bool:
+    relative = directory.relative_to(root)
+    posix = relative.as_posix()
+    parts = relative.parts
 
-# passed in arguments
-arguments = sys.argv
-
-# dump file creation
-created_file = False
-dump_filename = ""
-dumped_file = None # the file handle we'll dump to
-
-# file print
-def fprint(s):
-    if dump_to_file:
-        dumped_file.write(s)
-        dumped_file.write('\n')
-        print(s)
-    else:
-        print(s)
-
-# create file and write header
-def create_dump_file() -> bool:
-    print("creating dump file...")
-
-    # create dump\ directory if not exists
-    Path(r".\dumps").mkdir(parents=True, exist_ok=True)
-
-    global dump_filename
-    timestamp = str(datetime.datetime.now())[:10].replace(' ', '_')
-    dump_filename = r"dumps\lines_{}.txt".format(timestamp)
-    try:
-        global dumped_file
-        dumped_file = open(dump_filename, "w")
-    except OSError as e:
-        print(f"OSError: {e}")
-        return False
-    
-    fprint(
-f"""//
-// File generated automatically by cntlines.py script
-// Generated at: {timestamp}.
-// Version: {version}
-//
-""")
-
-    return True
-
-# verbose print
-def verbose(s):
-    if verbs:
-        print(s)
-
-# check settings passed in
-def parse_settings():
-    # parse directory
-    global final_directory
-    final_directory = os.path.join(script_dir)
-    print(f"applying to '{final_directory}'")
-
-    if '-v' in arguments:
-        global verbs
-        verbs = True
-
-    if '-f' in arguments:
-        global dump_to_file
-        dump_to_file = True
-
-# check parameters
-def check_params() -> bool:
-    if len(arguments) <= 1:
-        print(f"error: invalid arguments: {arguments}")
-        print_settings()
-        return False
-    else:
-        parse_settings()
-        return True
-
-# object to hold counted data
-def check_directory() -> bool:
-    if os.path.exists(final_directory):
-        return True
-    else:
-        print(f"error: directory doesn't exist ({final_directory})")
-        return False
-
-# object to hold counted data
-class CountData:
-    class File:
-        def __init__(self, p, l):
-            self.path = p
-            self.lines = l
-
-        path = ""
-        lines = 0
-    
-    total_lines = 0
-    files = []
-
-count_data = CountData()
-
-# count lines inside all files within a directory
-def count_lines() -> None:
-    for subdir, dirs, files in os.walk(final_directory):
-        
-        # see for blacklisted directories
-        filter = False
-        for blacklisted in dir_filter:
-            if blacklisted in subdir:
-                filter = True
-
-        if filter:
-            verbose(f"filtered '{subdir}'.")
+    for entry in DIR_FILTER:
+        normalized = entry.replace("\\", "/").strip("/")
+        if not normalized:
             continue
 
-        # now iterate over files
-        for file in files:
+        if "/" in normalized:
+            if posix == normalized or posix.startswith(normalized + "/"):
+                return True
+        elif normalized in parts:
+            return True
 
-            ext = os.path.splitext(file)[-1].lower()
-            if ext in extensions:
-                fulldir = os.path.join(subdir, file)
+    return False
 
-                # Open the file and count lines, ignoring single-line and block comments
-                num_lines = 0
-                in_block_comment = False
-                with open(fulldir, encoding='utf8') as file_handle:
-                    for line in file_handle:
-                        line_stripped = line.strip()
 
-                        if not line_stripped or line_stripped.startswith("//") or line_stripped.startswith("<?php") or line_stripped.startswith("?>"):
-                            continue  # Skip empty lines and single-line comments
+def strip_comments(line: str, extension: str, block_state: str | None) -> tuple[str, str | None]:
+    """Remove comments from one line while keeping string contents intact.
 
-                        if line_stripped.startswith("/*"):
-                            in_block_comment = True
+    Returns the remaining code and the open block-comment state that carries
+    over to the next line: None, "c" for /* ... */, or "html" for <!-- ... -->.
+    """
+    out: list[str] = []
+    i = 0
+    length = len(line)
+    quote = ""
 
-                        if not in_block_comment:
-                            num_lines += 1
+    while i < length:
+        if block_state == "html":
+            end = line.find("-->", i)
+            if end == -1:
+                return "".join(out), block_state
+            i = end + 3
+            block_state = None
+            continue
 
-                        if line_stripped.endswith("*/"):
-                            in_block_comment = False
+        if block_state == "c":
+            end = line.find("*/", i)
+            if end == -1:
+                return "".join(out), block_state
+            i = end + 2
+            block_state = None
+            continue
 
-                file_data = CountData.File(
-                    fulldir, num_lines
-                )
+        char = line[i]
 
-                count_data.files.append(file_data)
-                count_data.total_lines += num_lines
+        if quote:
+            out.append(char)
+            if char == "\\" and i + 1 < length:
+                out.append(line[i + 1])
+                i += 2
+                continue
+            if char == quote:
+                quote = ""
+            i += 1
+            continue
 
-# print results etc
-def process_result():
-    # sort the list
-    count_data.files.sort(key=lambda x: x.lines, reverse=True)
+        if char in ('"', "'", BACKTICK):
+            quote = char
+            out.append(char)
+            i += 1
+            continue
 
-    for i, f in enumerate(count_data.files):
-       verbose(f"{i}: {f.path}: {f.lines} lines")
+        if extension in (".php", ".html") and line.startswith("<!--", i):
+            block_state = "html"
+            i += 4
+            continue
 
-    fprint("-----------------------------------------")
-    fprint(f"total lines: {count_data.total_lines} in {len(count_data.files)} files.")
-    fprint("")
-    fprint("Top 10 files by line count:")
+        if line.startswith("/*", i):
+            block_state = "c"
+            i += 2
+            continue
 
-    for i in range(len(count_data.files) if len(count_data.files) < 10 else 10):
-       f = count_data.files[i]
-       fprint(f"{i}: {f.path}: {f.lines} lines")
+        if extension in (".php", ".js") and line.startswith("//", i):
+            break
 
-    print("")
+        if extension == ".php" and char == "#":
+            break
 
-#---------------------------------------------------------
+        out.append(char)
+        i += 1
 
-def script():
-    print("starting...")
+    return "".join(out), block_state
 
-    print(f"script directory: {script_dir}")
 
-    if not check_params():
-        sys.exit()
+def count_file(path: Path) -> int:
+    num_lines = 0
+    block_state: str | None = None
+    extension = path.suffix.lower()
 
-    # create dump file
-    if dump_to_file:
-        if not create_dump_file():
-            print(f"error: could not create dump file. ({dump_filename})")
-            sys.exit()
-        else:
-            print(f"dumping to {dump_filename}.")
+    with path.open("r", encoding="utf-8", errors="replace") as file_handle:
+        for line in file_handle:
+            code, block_state = strip_comments(line, extension, block_state)
+            stripped = code.strip()
 
-    if not check_directory():
-        sys.exit()
+            if not stripped or stripped in TAG_ONLY_LINES:
+                continue
 
-    count_lines()
+            num_lines += 1
 
-    process_result()
+    return num_lines
 
-    # close the file if opened
-    if dump_to_file:
-        dumped_file.close()
 
-    print("finish!")
-    
-script()
+def count_lines(root: Path) -> list[FileCount]:
+    files: list[FileCount] = []
+
+    for current_root, dirnames, filenames in os.walk(root):
+        current = Path(current_root)
+        dirnames[:] = sorted(
+            name for name in dirnames if not is_filtered_dir(root, current / name)
+        )
+
+        for filename in sorted(filenames):
+            path = current / filename
+
+            if path.suffix.lower() not in EXTENSIONS:
+                continue
+
+            files.append(FileCount(path=path, lines=count_file(path)))
+
+    files.sort(key=lambda item: (-item.lines, str(item.path).lower()))
+    return files
+
+
+def create_dump_file(dumps_dir: Path) -> tuple[Path, TextIO]:
+    dumps_dir.mkdir(parents=True, exist_ok=True)
+    now = datetime.now()
+    dump_path = dumps_dir / f"lines_{now:%Y-%m-%d_%H%M%S}.txt"
+    handle = dump_path.open("w", encoding="utf-8")
+
+    handle.write("//\n")
+    handle.write("// File generated automatically by cntlines.py script\n")
+    handle.write(f"// Generated at: {now:%Y-%m-%d %H:%M:%S}.\n")
+    handle.write(f"// Version: {VERSION}\n")
+    handle.write("//\n")
+
+    return dump_path, handle
+
+
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Count non-empty lines of code in PHP, CSS, JavaScript, and HTML files."
+    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="print every counted file")
+    parser.add_argument(
+        "-f",
+        "--file",
+        action="store_true",
+        dest="dump_to_file",
+        help="also write the report to a timestamped file in dumps/",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    root = SCRIPT_DIR
+    print(f"applying to '{root}'")
+
+    files = count_lines(root)
+    total_lines = sum(item.lines for item in files)
+
+    if args.verbose:
+        for index, item in enumerate(files):
+            print(f"{index}: {item.path}: {item.lines} lines")
+
+    dump_handle: TextIO | None = None
+    dump_path: Path | None = None
+
+    if args.dump_to_file:
+        dump_path, dump_handle = create_dump_file(root / "dumps")
+        print(f"dumping to {dump_path}")
+
+    def emit(text: str) -> None:
+        print(text)
+        if dump_handle is not None:
+            dump_handle.write(text + "\n")
+
+    try:
+        emit("-----------------------------------------")
+        emit(f"total lines: {total_lines} in {len(files)} files.")
+        emit("")
+        emit("Top 10 files by line count:")
+
+        for index, item in enumerate(files[:10]):
+            emit(f"{index}: {item.path}: {item.lines} lines")
+
+        print("")
+    finally:
+        if dump_handle is not None:
+            dump_handle.close()
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
