@@ -33,13 +33,13 @@ Interface strings live in `app/locales/en.php` and `app/locales/pl.php`. English
 The runtime loads the signed-in member's locale, then the guest `bb_locale` cookie, then the site
 default from Admin → Settings, then English.
 
-Templates use `{t:key}` placeholders, `{locale}` and `{direction}` on the document element. Pages
-and widgets use `Translator::Get()` or `Translator::Choice()` for dynamic strings and plurals.
+Templates use `{t:key}` placeholders and `{locale}` on the document element. Pages and widgets
+use `Translator::Get()` or `Translator::Choice()` for dynamic strings and plurals.
 Emails use the recipient's locale when set, otherwise the site default.
 
 Members choose a language in account settings; guests use the footer language switcher at
 `locale/<code>`. Adding a locale means adding a file to `app/locales/` and registering its label
-and direction in `app/Classes/Translator.php`.
+in `app/Classes/Translator.php`.
 
 English and Polish currently cover the public forum, authentication, account settings, search,
 posting/editing, reports, notifications, emails, relative and timezone-aware dates, JavaScript messages, and the admin

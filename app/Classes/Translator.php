@@ -12,8 +12,8 @@ class Translator
     public const COOKIE = 'bb_locale';
 
     private const LOCALES = [
-        'en' => ['label' => 'English', 'direction' => 'ltr'],
-        'pl' => ['label' => 'Polski', 'direction' => 'ltr'],
+        'en' => ['label' => 'English'],
+        'pl' => ['label' => 'Polski'],
     ];
 
     private static string $locale = 'en';
@@ -32,11 +32,6 @@ class Translator
     public static function Locale(): string
     {
         return self::$locale;
-    }
-
-    public static function Direction(): string
-    {
-        return self::LOCALES[self::$locale]['direction'] ?? 'ltr';
     }
 
     /**

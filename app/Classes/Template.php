@@ -98,7 +98,6 @@ class Template
         // template load and escaped because locale files are trusted but may
         // still contain characters that are unsafe in HTML or attributes.
         $content = str_replace('{locale}', self::Escape(Translator::Locale()), $content);
-        $content = str_replace('{direction}', self::Escape(Translator::Direction()), $content);
         $content = preg_replace_callback('/\{t:([a-zA-Z0-9_.\-]+)\}/', static function (array $match): string {
             return self::Escape(Translator::Get($match[1]));
         }, $content) ?? $content;

@@ -392,7 +392,6 @@ Items marked **good first issue** are small and self-contained.
 - [x] Add the external login-provider API (`login.providers`, `bit_login_links`, account linking
   rules) shared OAuth2 flow
   (`OAuthLogin`), and the Social Login mod with Discord, Google, and GitHub (OAuth2 with PKCE).
-- [ ] Web push/email notification channel.
 
 ### Themes and UX
 
@@ -427,8 +426,8 @@ Items marked **good first issue** are small and self-contained.
   Added admin prefixes/themes/chart empty states, an inline admin page error state, a retryable
   notification error state, a consistent 404 page, and a no-members index guard.
 - [x] Add English/Polish locale files, a dependency-free translator, `{t:key}` template support,
-  `{locale}`/`{direction}` document attributes, member and site locale storage, account and footer
-  language switchers, and locale-aware activation/password-reset emails.
+  `{locale}` document attributes, member and site locale storage, account and footer language
+  switchers, and locale-aware activation/password-reset emails.
 - [x] Translate shared chrome, authentication pages, account settings, the admin shell, admin
   navigation, dashboard, settings forms, categories, forums, prefixes, users, bans, themes, and
   audit controls.
@@ -445,7 +444,6 @@ Items marked **good first issue** are small and self-contained.
   user, ban, prefix, thread, post, report, and settings actions.
 - [x] Localize API validation and success responses for settings, avatars, attachments,
   registration, mail, and prefixes.
-- [ ] Add RTL layout support.
 
 ---
 

@@ -1127,10 +1127,6 @@ textarea[disabled] {
     --box-shadow: 0 0 0 var(--outline-width) var(--form-element-invalid-focus-color) !important
 }
 
-[dir=rtl] :where(input, select, textarea):not([type=checkbox], [type=radio]):is([aria-invalid], [aria-invalid=true], [aria-invalid=false]) {
-    background-position: center left .75rem
-}
-
 input::-webkit-input-placeholder,
 input::placeholder,
 select:invalid,
@@ -1162,10 +1158,6 @@ select:not([multiple], [size]) {
     background-position: center right .75rem;
     background-size: 1rem auto;
     background-repeat: no-repeat
-}
-
-[dir=rtl] select:not([multiple], [size]) {
-    background-position: center left .75rem
 }
 
 :where(input, select, textarea)+small {
@@ -1349,10 +1341,6 @@ input:not([type=checkbox], [type=radio], [type=range], [type=file])[type=time] {
     margin-right: calc(var(--icon-width) * -1);
     margin-left: var(--icon-position);
     opacity: 0
-}
-
-[dir=rtl] :is([type=date], [type=datetime-local], [type=month], [type=time], [type=week]) {
-    text-align: right
 }
 
 @-moz-document url-prefix() {
@@ -1591,14 +1579,6 @@ input:not([type=checkbox], [type=radio], [type=range], [type=file])[type=search]
     display: none
 }
 
-[dir=rtl] :where(input):not([type=checkbox], [type=radio], [type=range], [type=file])[type=search] {
-    background-position: center right 1.125rem
-}
-
-[dir=rtl] :where(input):not([type=checkbox], [type=radio], [type=range], [type=file])[type=search][aria-invalid] {
-    background-position: center right 1.125rem, center left .75rem
-}
-
 :where(table) {
     width: 100%;
     border-collapse: collapse;
@@ -1786,15 +1766,6 @@ details[open]>summary:not([role]):not(:focus) {
 
 details[open]>summary::after {
     transform: rotate(0)
-}
-
-[dir=rtl] details summary {
-    text-align: right
-}
-
-[dir=rtl] details summary::after {
-    float: left;
-    background-position: left center
 }
 
 article {
@@ -2010,10 +1981,6 @@ aside li [role=button] {
     margin: inherit
 }
 
-[dir=rtl] nav[aria-label=breadcrumb] ul li:not(:last-child) ::after {
-    content: "\\"
-}
-
 progress {
     display: inline-block;
     vertical-align: baseline
@@ -2059,12 +2026,6 @@ progress::-moz-progress-bar {
 
     progress:indeterminate::-moz-progress-bar {
         background-color: transparent
-    }
-}
-
-@media (prefers-reduced-motion:no-preference) {
-    [dir=rtl] progress:indeterminate {
-        animation-direction: reverse
     }
 }
 
@@ -2624,10 +2585,6 @@ select,
 summary,
 textarea {
     -ms-touch-action: manipulation
-}
-
-[dir=rtl] {
-    direction: rtl
 }
 
 @media (prefers-reduced-motion:reduce) {

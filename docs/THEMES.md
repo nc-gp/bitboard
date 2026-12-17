@@ -34,7 +34,6 @@ Global placeholders:
 - `{theme_url}` — active theme asset URL
 - `{admin_url}` — configured admin panel URL
 - `{locale}` — current locale code
-- `{direction}` — `ltr` or `rtl`
 - `{csrf_token}` — session CSRF token
 - `{t:key}` — translated string from `app/locales/`
 - `{mod:<slug>.<name>}` — value exposed by an enabled mod
@@ -52,7 +51,7 @@ is trusted mod HTML, and unknown placeholders are left untouched. See
 ## Template variable reference
 
 Generated from the bundled default theme. Translation placeholders (`{t:...}`), `{mod:...}`,
-`{locale}`, `{direction}`, and shared URL variables are omitted here.
+`{locale}` and shared URL variables are omitted here.
 
 | Template | Variables |
 | --- | --- |
