@@ -1,8 +1,8 @@
 # BitBoard TODO
 
-Prioritized backlog for BitBoard. This list is based on a review of the current `main`
-branch. Items are ordered by risk and dependency: finish **P0** before exposing the forum to
-real users, then work through **P1** and **P2**.
+Backlog and completed work record for BitBoard. All P0-P3 items and the release gate below were
+completed for the `v0.1.0` release. Remaining deferred hardening recommendations live in
+[docs/SECURITY.md](docs/SECURITY.md#residual-hardening-recommendations).
 
 Legend: `P0` blocker/security · `P1` correctness · `P2` features · `P3` developer experience.
 Items marked **good first issue** are small and self-contained.
@@ -523,9 +523,9 @@ work is finished.
 
 ---
 
-## Suggested release gate
+## Release gate (completed for v0.1.0)
 
-Before calling a release "stable":
+Completed before tagging `v0.1.0`; re-verify these items for future releases:
 
 - [x] All P0 items closed, with manual security review of login and admin API
   (see `docs/SECURITY.md`).

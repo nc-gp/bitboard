@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/PHP-8.0%2B-blue" alt="PHP 8.0+" />
   <img src="https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB%20%2F%20SQLite-orange" alt="MySQL / MariaDB / SQLite" />
   <img src="https://img.shields.io/badge/Dependencies-none-brightgreen" alt="No dependencies" />
-  <img src="https://img.shields.io/badge/Status-early%20development-red" alt="Early development" />
+  <img src="https://img.shields.io/badge/Status-v0.1.0%20early%20development-red" alt="Status: v0.1.0 early development" />
   <img src="https://github.com/nc-gp/bitboard/actions/workflows/ci.yml/badge.svg" alt="CI" />
 </div>
 
@@ -23,8 +23,10 @@
   </small>
 </p>
 
-> **BitBoard is in early development.** It is not production-ready yet. Expect unfinished
-> features, breaking changes, and missing hardening. See [TODO.md](TODO.md) for the backlog.
+> **BitBoard is in early development.** `v0.1.0` passes the release gate (CI across PHP 8.0-8.3
+> and MySQL/MariaDB/SQLite, fresh install and upgrade coverage on Linux and Windows, and a security
+> review), but the project is not production-ready yet. Expect unfinished features, breaking
+> changes, and deferred hardening; see [TODO.md](TODO.md) and [docs/SECURITY.md](docs/SECURITY.md).
 
 <p align="center">
   <a href="#screenshots">Screenshots</a> •
@@ -117,8 +119,12 @@ for details.
 
 ## Security
 
-BitBoard is **not production-ready**. Do not expose it to untrusted users until the release gate in
-[TODO.md](TODO.md) is complete. Report security issues privately through
+BitBoard **v0.1.0** passed the release gate tracked in [TODO.md](TODO.md): the CI matrix covers
+PHP 8.0-8.3 with MySQL/MariaDB/SQLite, fresh installs and upgrade migrations were verified on
+Linux and Windows, and login/admin API paths received a manual security review. The project is
+still early development and **not production-ready**; the remaining hardening recommendations are
+listed in [docs/SECURITY.md](docs/SECURITY.md#residual-hardening-recommendations). Report security
+issues privately through
 [GitHub Security Advisories](https://github.com/nc-gp/bitboard/security/advisories/new).
 
 ## Credits
