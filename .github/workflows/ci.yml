@@ -42,6 +42,7 @@ jobs:
           php tests/pagination.php
           php tests/security.php
           php tests/mods_api.php
+          php tests/migration_upgrade.php
 
       - name: Run SQLite installer flow
         run: |
@@ -198,6 +199,12 @@ jobs:
             php $test
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+
+      - name: Run SQLite upgrade migration test
+        shell: pwsh
+        run: |
+          php tests/migration_upgrade.php
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run SQLite installer flow
         shell: pwsh

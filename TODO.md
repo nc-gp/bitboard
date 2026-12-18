@@ -533,10 +533,8 @@ Before calling a release "stable":
   reports, and moderation verified end-to-end on an isolated install.
 - [x] Automated tests pass on PHP 8.0, 8.1, 8.2, and 8.3 with MySQL, MariaDB, and SQLite
   via `.github/workflows/ci.yml`.
-- [ ] Fresh install and upgrade migration both verified on Linux and Windows.
-  - [x] Linux fresh installs and migration coverage (CI).
-  - [x] Windows fresh SQLite install (CI).
-  - [ ] Windows upgrade migration coverage.
+- [x] Fresh install and upgrade migration both verified on Linux and Windows (Linux:
+  MySQL/MariaDB/SQLite; Windows: SQLite fresh install and upgrade migration via CI).
 - [x] No PHP warnings/notices with `error_reporting(E_ALL)` across public pages, admin pages,
   key POST flows, and the installer/upgrade checks on PHP 8.2.
 - [x] README and installation guide match the shipped behavior, including first-admin verification

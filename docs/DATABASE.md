@@ -184,6 +184,7 @@ php tests/database_schema.php
 php tests/timezone.php
 php tests/portable_flows.php
 php tests/install_config.php
+php tests/migration_upgrade.php
 php tests/installer_flow.php all examples
 ```
 
