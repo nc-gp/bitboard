@@ -282,7 +282,8 @@ $sourceConfig = [
     'pass' => (string) ($config['pass'] ?? ''),
     'name' => (string) ($config['name'] ?? 'bitboard'),
 ];
-mysqli_report(MYSQLI_REPORT_OFF);
+if (function_exists('mysqli_report'))
+    mysqli_report(MYSQLI_REPORT_OFF);
 $mysqlName = 'bb_install_test_' . $suffix;
 
 if ($driver === 'mysql')

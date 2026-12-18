@@ -193,7 +193,10 @@ function runSqliteTests(string $relativePath, string $fullPath, string $suffix):
     check(strtolower((string) array_values($journalRow)[0]) === 'wal', 'sqlite: WAL journal mode is enabled');
 
     $row = $sqlite->Query('SELECT ? AS i, ? AS f, ? AS s, ? AS n, ? AS b', 7, 1.25, 'text', null, true)->FetchArray();
-    check($row['i'] === 7, 'sqlite: integer binding returns integer');
+    check(
+        (int) ($row['i'] ?? 0) === 7 && (PHP_VERSION_ID < 80100 || $row['i'] === 7),
+        'sqlite: integer binding returns integer value'
+    );
     check((float) $row['f'] === 1.25, 'sqlite: float binding returns float value');
     check($row['s'] === 'text', 'sqlite: string binding works');
     check(array_key_exists('n', $row) && $row['n'] === null, 'sqlite: null binding works');

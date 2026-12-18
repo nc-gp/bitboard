@@ -18,7 +18,7 @@
 <p align="center">
   <small>
     <!-- line-count:start -->
-    46,470 lines of code across 516 files
+    46,474 lines of code across 516 files
     <!-- line-count:end -->
   </small>
 </p>
