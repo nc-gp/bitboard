@@ -561,6 +561,37 @@ try
     $apiCsrf = extractCsrf($res['body']);
     check($res['status'] === 200 && $apiCsrf !== '', $driver . ' security: admin page exposes CSRF token for API checks');
 
+    // Admin panel sections render through the section classes without PHP errors.
+    $adminSections = [
+        'admin' => 'home',
+        'admin/settings' => 'settings',
+        'admin/categories' => 'categories',
+        'admin/forums' => 'forums',
+        'admin/prefixes' => 'prefixes',
+        'admin/ranks' => 'ranks',
+        'admin/users' => 'users',
+        'admin/bans' => 'bans',
+        'admin/audit' => 'audit',
+        'admin/themes' => 'themes',
+        'admin/mods' => 'mods',
+    ];
+
+    foreach ($adminSections as $adminRoute => $templateMarker)
+    {
+        $res = curlRequest('GET', $baseUrl . $adminRoute, $jar);
+        $hasErrors = preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) === 1;
+        check(
+            $res['status'] === 200 && !$hasErrors && str_contains($res['body'], '<!-- start: ' . $templateMarker . ' -->'),
+            $driver . ' admin: ' . $adminRoute . ' renders without PHP errors'
+        );
+    }
+
+    $res = curlRequest('GET', $baseUrl . 'admin/audit/export', $jar);
+    check(
+        $res['status'] === 200 && stripos($res['headers'], 'Content-Type: text/csv') !== false && str_contains($res['body'], 'ID,Created'),
+        $driver . ' admin: audit export returns CSV'
+    );
+
     $securityDb = App\Classes\Database::FromConfig($testConfig);
 
     $settingsRow = $securityDb->Query("SELECT * FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
@@ -643,6 +674,32 @@ try
     ], false);
     $categoryCountAfter = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_categories')->FetchArray()['total'] ?? 0);
     check($categoryCountAfter === $categoryCountBefore, $driver . ' security: blocked category POST does not create a category');
+
+    // Admin section POST handling still works after the refactor.
+    $res = curlRequest('POST', $baseUrl . 'admin/categories', $jar, [
+        'csrf_token' => $apiCsrf,
+        'action' => 'create',
+        'category_name' => 'Admin section test',
+        'category_desc' => 'Created by installer flow',
+        'category_icon' => 'folder',
+        'category_position' => '90',
+    ], false);
+    check(in_array($res['status'], [302, 303], true), $driver . ' admin: category create redirects');
+    $createdCategory = $securityDb->Query('SELECT id FROM bit_categories WHERE category_name = ? LIMIT 1', 'Admin section test')->FetchArray();
+    check(!empty($createdCategory), $driver . ' admin: category create stores the category');
+
+    if (!empty($createdCategory))
+    {
+        $res = curlRequest('POST', $baseUrl . 'admin/categories', $jar, [
+            'csrf_token' => $apiCsrf,
+            'action' => 'delete',
+            'category_id' => (int) $createdCategory['id'],
+        ], false);
+        check(in_array($res['status'], [302, 303], true), $driver . ' admin: category delete redirects');
+        $deletedCategory = $securityDb->Query('SELECT id FROM bit_categories WHERE id = ? LIMIT 1', (int) $createdCategory['id'])->FetchArray();
+        check(empty($deletedCategory), $driver . ' admin: category delete removes the category');
+    }
+
     @unlink($limitedJar);
     $securityDb->Close();
 

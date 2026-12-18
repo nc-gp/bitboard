@@ -493,6 +493,9 @@ work is finished.
   comment on both drivers.
 - [x] Add a `Struct` base class that casts values to declared property types. Input-shaped
   structs reject unknown keys; database-hydrated structs ignore extra columns.
+- [x] Split `AdminPage.php` into a thin dispatcher and section classes under
+  `app/forum/pages/Admin/`. The installer flow now covers admin section rendering, category
+  create/delete, and audit CSV export.
 
 ### Repository hygiene
 
