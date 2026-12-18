@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB%20%2F%20SQLite-orange" alt="MySQL / MariaDB / SQLite" />
   <img src="https://img.shields.io/badge/Dependencies-none-brightgreen" alt="No dependencies" />
   <img src="https://img.shields.io/badge/Status-early%20development-red" alt="Early development" />
+  <img src="https://github.com/nc-gp/bitboard/actions/workflows/ci.yml/badge.svg" alt="CI" />
 </div>
 
 <h4 align="center">A lightweight, self-hosted forum engine in plain PHP.</h4>
@@ -17,7 +18,7 @@
 <p align="center">
   <small>
     <!-- line-count:start -->
-    46,462 lines of code across 516 files
+    46,470 lines of code across 516 files
     <!-- line-count:end -->
   </small>
 </p>

@@ -1,0 +1,206 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }} (standalone + SQLite)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.1', '8.2', '8.3']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, fileinfo, curl, pdo_sqlite, mysqli
+          coverage: none
+
+      - name: Lint PHP
+        run: find app Api tests tools -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Run standalone tests
+        run: |
+          php tests/install_config.php
+          php tests/pagination.php
+          php tests/security.php
+          php tests/mods_api.php
+
+      - name: Run SQLite installer flow
+        run: |
+          php tests/installer_flow.php sqlite examples
+          php tests/installer_flow.php sqlite noexamples
+
+  mysql:
+    name: PHP ${{ matrix.php }} (MySQL + SQLite)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.1', '8.2', '8.3']
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: bitboard
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, fileinfo, curl, pdo_sqlite, mysqli
+          coverage: none
+
+      - name: Write test configuration
+        run: |
+          cat > app/config.php <<'PHP'
+          <?php
+          $config['host'] = '127.0.0.1';
+          $config['user'] = 'root';
+          $config['pass'] = 'root';
+          $config['name'] = 'bitboard';
+          ?>
+          PHP
+
+      - name: Run database tests
+        run: |
+          php tests/database_driver.php
+          php tests/database_schema.php
+          php tests/timezone.php
+          php tests/portable_flows.php
+
+      - name: Run full installer flow
+        run: php tests/installer_flow.php all examples
+        env:
+          BB_TEST_MYSQL_HOST: 127.0.0.1
+          BB_TEST_MYSQL_USER: root
+          BB_TEST_MYSQL_PASS: root
+
+  mariadb:
+    name: PHP ${{ matrix.php }} (MariaDB + SQLite)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.1', '8.2', '8.3']
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_ROOT_HOST: '%'
+          MARIADB_DATABASE: bitboard
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, fileinfo, curl, pdo_sqlite, mysqli
+          coverage: none
+
+      - name: Write test configuration
+        run: |
+          cat > app/config.php <<'PHP'
+          <?php
+          $config['host'] = '127.0.0.1';
+          $config['user'] = 'root';
+          $config['pass'] = 'root';
+          $config['name'] = 'bitboard';
+          ?>
+          PHP
+
+      - name: Run database tests
+        run: |
+          php tests/database_driver.php
+          php tests/database_schema.php
+          php tests/timezone.php
+          php tests/portable_flows.php
+
+      - name: Run full installer flow
+        run: php tests/installer_flow.php all examples
+        env:
+          BB_TEST_MYSQL_HOST: 127.0.0.1
+          BB_TEST_MYSQL_USER: root
+          BB_TEST_MYSQL_PASS: root
+
+  windows:
+    name: PHP 8.2 (Windows + SQLite)
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, fileinfo, curl, pdo_sqlite
+          coverage: none
+
+      - name: Lint PHP
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem app, Api, tests, tools -Recurse -Filter *.php | ForEach-Object {
+            $output = php -l $_.FullName 2>&1
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host ($output -join [Environment]::NewLine)
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Run standalone tests
+        shell: pwsh
+        run: |
+          foreach ($test in @('tests/install_config.php', 'tests/pagination.php', 'tests/security.php', 'tests/mods_api.php')) {
+            php $test
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Run SQLite installer flow
+        shell: pwsh
+        run: |
+          php tests/installer_flow.php sqlite examples
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

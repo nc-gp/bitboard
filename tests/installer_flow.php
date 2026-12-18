@@ -47,7 +47,7 @@ function check(bool $condition, string $message): void
 
 function copyProject(string $source, string $dest): void
 {
-    $skip = ['.git', 'dumps', 'tests', 'docs', 'README.md', 'TODO.md', 'cntlines.py', 'ELEMENTS.html', 'LICENSE', 'install-preview.php'];
+    $skip = ['.git', '.github', 'dumps', 'tests', 'docs', 'README.md', 'TODO.md', 'cntlines.py', 'ELEMENTS.html', 'LICENSE', 'install-preview.php'];
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
         RecursiveIteratorIterator::SELF_FIRST
@@ -329,8 +329,12 @@ PHP);
 $port = findFreePort();
 $baseUrl = 'http://127.0.0.1:' . $port . '/';
 $serverLog = $copy . DIRECTORY_SEPARATOR . 'server.log';
-$cmd = escapeshellarg(PHP_BINARY) . ' -S 127.0.0.1:' . $port . ' -t ' . escapeshellarg($copy) . ' ' . escapeshellarg($router);
-$proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['file', $serverLog, 'a'], 2 => ['file', $serverLog, 'a']], $pipes, $copy);
+$proc = proc_open(
+    [PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $copy, $router],
+    [0 => ['pipe', 'r'], 1 => ['file', $serverLog, 'a'], 2 => ['file', $serverLog, 'a']],
+    $pipes,
+    $copy
+);
 if (!is_resource($proc))
     throw new RuntimeException('Unable to start server');
 
@@ -342,7 +346,11 @@ for ($i = 0; $i < 80; $i++)
     usleep(100000);
 }
 if (!$ready)
+{
+    @proc_terminate($proc, 9);
+    @proc_close($proc);
     throw new RuntimeException('Server not ready: ' . @file_get_contents($serverLog));
+}
 
 $jar = $work . DIRECTORY_SEPARATOR . 'cookies.txt';
 

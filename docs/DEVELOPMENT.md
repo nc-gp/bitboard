@@ -77,6 +77,9 @@ php tests/mods_api.php
 php tests/installer_flow.php [sqlite|mysql|all] [examples|noexamples]
 ```
 
+CI runs `.github/workflows/ci.yml` across PHP 8.0-8.3 with MySQL, MariaDB, and SQLite on
+Linux, plus a Windows SQLite installer-flow job.
+
 The database tests use the local `app/config.php` MySQL connection and temporary SQLite files
 under `app/storage/`. `tests/installer_flow.php` copies the project to a temporary directory,
 starts PHP's built-in server, and exercises fresh MySQL/SQLite installs, query-count debug
