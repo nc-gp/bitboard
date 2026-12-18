@@ -504,6 +504,8 @@ work is finished.
   with `python cntlines.py -m`; detailed guides live in `docs/`.
 - [x] Add `.github/workflows/ci.yml` covering PHP 8.0-8.3, MySQL/MariaDB/SQLite, and a
   Windows SQLite installer-flow job.
+- [x] Simplify `docs/DATABASE.md` into a current database reference; removed historical
+  step-plan and checklist sections.
 
 ---
 

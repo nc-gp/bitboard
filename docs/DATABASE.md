@@ -1,28 +1,26 @@
-# Database Drivers Plan (MySQL + SQLite)
+# Database Reference
 
-This plan covers adding SQLite support without breaking existing MySQL/MariaDB
-installations. The project stays dependency-free: plain PHP, no Composer, no
-query builder package, no external database abstraction library.
-
-## Scope and decisions
-
-- Supported drivers:
-  - `mysql` - existing MySQL/MariaDB support.
-  - `sqlite` - file-based SQLite database through `pdo_sqlite`.
-- Only these two drivers are targeted. We do not build a generic cross-database
-  query builder or a PostgreSQL abstraction ahead of time.
-- Existing installs without a `driver` value in `app/config.php` keep using
-  MySQL automatically.
-- SQLite database files live under `app/storage/` (outside the public web
-  root; `/app` is already blocked by web-server rules). The default installer
-  path is `app/storage/bitboard.sqlite`.
-- Work happens on feature branches and is merged to `main` only after the
-  checklist for the current step passes.
+BitBoard supports MySQL/MariaDB and SQLite through one dependency-free
+`Database` facade. The project does not use Composer, a query builder, or an
+external database abstraction package.
 
 ## Architecture
 
-Keep `App\Classes\Database` as the public facade so controllers, pages,
-widgets, mods, and tools keep calling the same methods:
+```text
+app/Classes/Database.php                     public facade
+app/Classes/Database/DriverInterface.php     driver contract
+app/Classes/Database/ResultInterface.php     query result contract
+app/Classes/Database/MySqlDriver.php         MySQLi implementation
+app/Classes/Database/MySqlResult.php         MySQLi result implementation
+app/Classes/Database/SqliteDriver.php        PDO SQLite implementation
+app/Classes/Database/SqliteResult.php        SQLite result implementation
+app/Classes/Schema.php                       shared MySQL/SQLite schema definitions
+app/Classes/Migrator.php                     numbered migration runner
+app/Classes/Install/ConfigWriter.php         installer config writer
+app/migrations/001_initial_schema.php        baseline schema migration
+```
+
+Controllers, pages, widgets, mods, and tools keep calling the same facade:
 
 ```php
 $db->Query(...)
@@ -43,380 +41,151 @@ $db->LockClause()
 $db->Upsert(...)
 ```
 
-Inside the facade, delegate to a driver:
+The facade keeps one active result at a time: starting a new `Query()` closes
+the previous result, fetching or `Close()` closes the result, and using a
+closed result throws `DatabaseException('No active query result. Run Query()
+before fetching rows.')`. `Database::$query_count` increments only after a
+successful query execution.
 
-```text
-app/Classes/Database.php                    facade
-app/Classes/Database/DriverInterface.php    shared driver contract
-app/Classes/Database/ResultInterface.php    shared query result contract
-app/Classes/Database/MySqlDriver.php        MySQLi implementation
-app/Classes/Database/MySqlResult.php        MySQLi result implementation
-app/Classes/Database/SqliteDriver.php       SQLite PDO implementation
-app/Classes/Database/SqliteResult.php       SQLite result implementation
-app/Classes/Schema.php                      central MySQL/SQLite schema renderer
-app/Classes/Install/ConfigWriter.php        installer app/config.php writer
-app/migrations/001_initial_schema.php        squashed baseline schema migration
-```
+`Database::Driver()` returns `mysql` or `sqlite`. `Database::FromConfig()` is
+the normal connection factory; a missing or empty `driver` key defaults to
+`mysql`. The legacy `new Database($host, $user, $pass, $charset)` constructor
+remains available for MySQL.
 
-The facade owns the single active result lifecycle:
+## Configuration
 
-- Starting a new `Query()` closes the previous result before preparing the new
-  statement.
-- Fetching/closing a result marks it closed; using that result again throws the
-  same "No active query result" `DatabaseException` as before.
-- `query_count` is tracked on the facade and increments only after a query
-  executes successfully.
-- `Database::FromConfig(array $config)` creates and selects the configured
-  driver. Legacy `new Database($host, $user, $pass, $charset)` remains
-  supported for MySQL during the transition.
-- The facade exposes `Driver(): string` returning `mysql` or `sqlite`.
-- Metadata helpers close any active facade result before inspecting the
-  database.
-
-## Common result and error interface
-
-Both drivers implement the same contracts.
-
-### Result contract - `ResultInterface`
-
-Methods:
+MySQL/MariaDB:
 
 ```php
-public function FetchAll(?callable $callback = null): array;
-public function FetchArray(): array;
-public function NumRows(): int;
-public function AffectedRows(): int;
-public function Close(): void;
+$config['host'] = 'localhost';
+$config['user'] = 'bitboard';
+$config['pass'] = 'change-me';
+$config['name'] = 'bitboard';
 ```
 
-Rules:
-
-- Same row-array semantics as the current MySQLi implementation.
-- `FetchAll($callback)` preserves the existing callback/break behavior.
-- `NumRows()` and `AffectedRows()` return the same values as today for MySQL.
-- A result is single-use: after `FetchArray()`, `FetchAll()`, or `Close()`,
-  further fetching on that result throws
-  `DatabaseException('No active query result. Run Query() before fetching rows.')`.
-- `Close()` is idempotent and must release native resources.
-- `Query()` failures leave no stale active result behind.
-
-### Error contract - `DatabaseException`
-
-- Both drivers throw only `App\Classes\DatabaseException` (wrapping native
-  MySQLi/PDO errors with message, integer code, and previous exception) for
-  connection, database selection, prepare, execute, and driver setup failures.
-- Native `mysqli_sql_exception`, `PDOException`, or driver warnings must not
-  leak out to callers.
-- A failed query resets result state so a later query can run normally.
-- Transaction methods keep their boolean return behavior; no driver-specific
-  transaction exception escapes.
-
-## SQLite configuration and metadata helpers
-
-`Database::FromConfig()` accepts SQLite with:
+SQLite:
 
 ```php
 $config['driver'] = 'sqlite';
 $config['path'] = 'app/storage/bitboard.sqlite';
 ```
 
-- Relative paths resolve from the project root; absolute paths are accepted.
-- The configuration path must resolve inside `app/storage/` and the parent
-  directory must already exist. `SqliteDriver` itself also accepts an absolute
-  or project-relative path or `:memory:` for direct use and tests.
-- The installer writes SQLite `path` values project-relative when possible so
-  deployments stay movable. It creates a missing database file, rejects an
-  existing non-empty file, and removes a newly created file if setup fails.
-- Opening a file-backed connection enables `PRAGMA foreign_keys = ON`, a
-  `PRAGMA busy_timeout` of 5000 ms (configurable on the driver constructor),
-  and `PRAGMA journal_mode = WAL`.
-- Metadata helpers are exposed on both the facade and `DriverInterface`:
-  `TableExists($table)`, `ColumnExists($table, $column)`,
-  `IndexExists($table, $index)`, and `ConstraintExists($table, $constraint)`.
-  MySQL reads `information_schema`; SQLite reads `sqlite_master` and
-  `pragma_table_info`, with named constraints detected from the stored
-  `CREATE TABLE` SQL (`PRIMARY` is special-cased).
+- `Database::ConfiguredDriver($config)` resolves and validates the driver name.
+- `Database::SqlitePath($config)` resolves relative SQLite paths from the
+  project root and accepts absolute paths only when the final file resolves
+  inside `app/storage/`.
+- The parent directory must already exist. The installer creates missing
+  SQLite files, rejects existing non-empty files, and deletes newly created
+  files if setup fails.
+- `ConfigWriter` stores SQLite paths project-relative when possible; MySQL
+  configs omit a `driver` key for backwards compatibility.
+- SQLite connections enable `PRAGMA foreign_keys = ON`, `journal_mode = WAL`,
+  and a configurable `busy_timeout` (5000 ms by default).
+- MySQL connections use UTF-8 (`utf8`/`utf8mb4` as configured by the caller)
+  and pin each session to UTC with `SET time_zone = '+00:00'`.
+
+## Result and error contracts
+
+Both drivers return `ResultInterface` results with the same row-array
+semantics as MySQLi:
+
+- `FetchArray()` returns the last/last-remaining row array, or `[]` when empty.
+- `FetchAll()` returns all rows; an optional callback can early-break by
+  returning `'break'`.
+- `NumRows()` reports buffered rows; `AffectedRows()` reports affected rows.
+- `Close()` is idempotent and releases native resources.
+- Native MySQLi errors and PDO exceptions are wrapped in
+  `App\Classes\DatabaseException`, preserving the driver error code and
+  previous exception. Failed queries leave no stale active result.
 
 ## Portable SQL helpers
 
-- `Database::LockClause()` returns `' FOR UPDATE'` on MySQL and an empty
-  string on SQLite, where writers are serialized without row-lock clauses.
+- `Database::LockClause()` returns `' FOR UPDATE'` on MySQL and `''` on SQLite.
 - `Database::Upsert()` renders MySQL `ON DUPLICATE KEY UPDATE` and SQLite
-  `ON CONFLICT (...) DO UPDATE` / `DO NOTHING` statements from one shared
-  column/expression/parameter description.
-- Shared queries use `LIMIT ? OFFSET ?`, omit auto-increment `id` columns on
-  inserts, bind UTC cutoff timestamps instead of `NOW()`/`DATE_SUB(... INTERVAL)`,
-  and use correlated subqueries instead of MySQL multi-table `UPDATE ... JOIN`.
-- Login/registration throttles use metadata helpers instead of `SHOW TABLES`.
-- Search uses MySQL `MATCH ... AGAINST` when FULLTEXT indexes exist on MySQL
-  and falls back to `LIKE ... ESCAPE '!'` on SQLite or when FULLTEXT is
-  unavailable.
-- Current schema definitions omit implicit `ON UPDATE CURRENT_TIMESTAMP`
-  attributes on both drivers. Application edits update edited timestamps
-  explicitly in UTC; other row updates do not rewrite edited timestamps.
+  `ON CONFLICT (...) DO UPDATE` / `DO NOTHING`.
+- Shared queries use `LIMIT ? OFFSET ?`, omit auto-increment ids on inserts,
+  bind UTC timestamps instead of `NOW()` / `INTERVAL`, and use correlated
+  subqueries instead of MySQL multi-table `UPDATE ... JOIN`.
+- Search keeps MySQL `FULLTEXT` when available and uses a portable
+  `LIKE ... ESCAPE '!'` fallback on SQLite or when FULLTEXT is unavailable.
+- Metadata helpers use `information_schema` on MySQL and `sqlite_master` /
+  `pragma_table_info` on SQLite.
+
+## Schema
+
+`app/Classes/Schema.php` is the single source of table definitions for all 26
+core tables, including `bit_settings` and `bit_migrations`. Every
+`CreateTable()` method delegates to `Schema::CreateTable()`.
+
+- Logical definitions cover columns, defaults, primary keys, indexes,
+  foreign keys, and checks for both drivers.
+- MySQL renders `CREATE TABLE IF NOT EXISTS ... ENGINE=InnoDB`; SQLite renders
+  equivalent `CREATE TABLE IF NOT EXISTS` statements and indexes.
+- Core timestamp columns use `TIMESTAMP` on MySQL (stored internally in UTC)
+  and `TEXT` UTC values in `Y-m-d H:i:s` format on SQLite. No `DATETIME`
+  columns or SQLite localtime functions are used.
+- The bundled chat mod tables (`bit_mod_chat_messages` and
+  `bit_mod_chat_typing`) are defined in `Schema` for mod migrations, but are
+  not part of the core table list or baseline.
+
+## Migrations
+
+`app/migrations/001_initial_schema.php` is the squashed baseline. It calls
+`Schema::CreateCurrentSchema()` idempotently and is recorded as version `1` in
+`bit_migrations` on fresh installs.
+
+- Future migrations continue sequentially from `002`.
+- Each migration file returns `version`, `name`, and an `up` callable; versions
+  must match filenames and stay sequential.
+- Migrations run on both drivers in order and are recorded only after the
+  callback succeeds.
+- SQLite migration locking uses `BEGIN IMMEDIATE` with commit/rollback; MySQL
+  uses `GET_LOCK` / `RELEASE_LOCK`.
+- `Migrator::Status($db)` lists applied and pending versions.
+- Development databases created before the pre-release squash should be
+  reset/reinstalled instead of upgraded across the reset numbering.
+
+Every new migration must:
+
+1. Be idempotent and safe to retry.
+2. Support both `mysql` and `sqlite` explicitly or use shared helpers.
+3. Avoid unguarded MySQL-only DDL/DML (`AUTO_INCREMENT`, `AFTER`, `MODIFY`,
+   `FULLTEXT`, `ON DUPLICATE KEY`, `NOW() - INTERVAL`, etc.).
+4. Work on both fresh installs and upgrades.
+5. Have a documented backup/rollback expectation for destructive changes.
+
+## UTC timestamps
+
+All stored timestamps are UTC. `Timezone` uses UTC for storage and converts
+values for display in the site or member timezone.
+
+Helpers: `Timezone::StorageNow()`, `StorageTimestamp()`, `StorageDateTime()`,
+`ToStorage()`, `DateTime()`, `RelativeTime`, feeds, and sitemaps.
 
 ## Installer, CLI tools, and bundled mods
 
-- Installer Step 2 reports both MySQLi and PDO SQLite requirements and requires
-  PHP 8.0 plus at least one database extension. Step 3 renders a driver selector
-  with MySQL connection fields or a SQLite file path, validates the selected
-  extension and path on the server, and continues to use
-  `Database::FromConfig()` in steps 4 and 5.
-- `app/Classes/Install/ConfigWriter.php` writes `app/config.php`: MySQL keeps
-  the legacy keys without a `driver` value, while SQLite writes
-  `driver = 'sqlite'` and a validated project-relative or absolute `path`.
-- `tools/bitboard.php` uses `Database::ConfiguredDriver()`/`SqlitePath()` and
-  the `Database` facade. `health` checks the configured connection, core tables
-  via `Schema::TableNames()`, required columns, and SQLite foreign-key/WAL
-  settings. MySQL backup/restore keeps SQL dumps; SQLite backup uses
-  `VACUUM INTO` snapshots and restore validates the header and
-  `PRAGMA integrity_check`, refuses non-empty targets unless `--force`, and
-  removes stale `-wal`/`-shm`/`-journal` sidecars.
-- `Schema` also defines the chat mod tables (`bit_mod_chat_messages` and
-  `bit_mod_chat_typing`) without adding them to the core schema list. Chat
-  migrations 1 and 2 create them through `Schema::CreateTable()`, and migration 3
-  removes the legacy MySQL implicit `ON UPDATE CURRENT_TIMESTAMP` attribute from
-  `bit_mod_chat_typing.updated_at` on existing installs. Chat queries use
-  `Database::Upsert()` and UTC storage helpers; social-login uses the shared
-  provider/account tables and is verified on both drivers.
+- Installer steps 2 and 3 report and validate MySQLi/PDO SQLite requirements
+  and driver-specific connection fields or SQLite path.
+- Installer steps 4 and 5 use `Database::FromConfig()`.
+- `tools/bitboard.php` supports `health`, `mods`, `backup`, and `restore` for
+  both drivers. MySQL backups are SQL dumps; SQLite backups use `VACUUM INTO`
+  snapshots. Restore verifies headers/integrity, protects non-empty databases
+  unless `--force`, and removes stale SQLite sidecars.
+- Bundled chat migrations create their tables through `Schema::CreateTable()`;
+  chat migration 3 removes legacy MySQL implicit `ON UPDATE CURRENT_TIMESTAMP`
+  behavior on existing installs. Chat queries use `Database::Upsert()` and UTC
+  storage helpers. Social login uses the shared account/provider tables.
 
-## UTC timestamp handling
+## Tests
 
-UTC storage is enforced for both drivers:
+```bash
+php tests/database_driver.php
+php tests/database_schema.php
+php tests/timezone.php
+php tests/portable_flows.php
+php tests/install_config.php
+php tests/installer_flow.php all examples
+```
 
-- All stored timestamps are UTC.
-- `Timezone` always uses `UTC` as its storage timezone and converts stored
-  values to the configured site/member display timezone. Helpers used for
-  writes and comparisons: `Timezone::StorageNow()`, `StorageTimestamp()`,
-  `StorageDateTime()`, and `ToStorage()`. Display formatting continues through
-  `Timezone::DateTime()`, `RelativeTime`, feeds, and sitemaps.
-- MySQL driver pins every connection session with
-  `SET time_zone = '+00:00'`. PHP-generated timestamps for database writes use
-  the UTC storage helpers.
-- SQLite stores timestamps as `TEXT` values in the documented `Y-m-d H:i:s`
-  UTC format. Defaults use SQLite `CURRENT_TIMESTAMP` (UTC), and no SQLite
-  localtime functions are used.
-- Core timestamp columns were audited: the schema uses MySQL `TIMESTAMP`
-  columns (no `DATETIME` columns). `TIMESTAMP` values are stored internally in
-  UTC by MySQL, so pinning the session to UTC reads them correctly without
-  rewriting existing data.
-- Pre-release migration history was squashed into `001_initial_schema.php`;
-  the old UTC-conversion migration is no longer needed for new installs.
-  Fresh databases store UTC from the start on both drivers.
-- Timestamp conversion/display tests live in `tests/timezone.php` (offsets,
-  DST transitions, PHP-default independence, MySQL session UTC) and
-  `tests/database_schema.php` (schema timestamp types and SQLite UTC defaults).
-
-## Handling all `CreateTable()` methods
-
-The codebase has 21 table-creation methods across controllers/classes plus
-installer inline DDL and `Migrator::CreateTable()`:
-
-- `AccountController::CreateTable()`
-- `AttachmentController::CreateTable()`
-- `AuditController::CreateTable()`
-- `BanController::CreateTable()`
-- `CategoryController::CreateTable()`
-- `ForumController::CreateTable()`
-- `ForumSubscriptionController::CreateTable()`
-- `MailController::CreateTable()`
-- `NotificationController::CreateTable()`
-- `PostController::CreateTable()`
-- `PrefixController::CreateTable()`
-- `RankController::CreateTable()`
-- `RegistrationController::CreateTable()`
-- `ReportController::CreateTable()`
-- `SubForumController::CreateTable()`
-- `SubscriptionController::CreateTable()`
-- `ThreadController::CreateTable()`
-- `ThreadReadController::CreateTable()`
-- `LoginProviders::CreateTable()`
-- `LoginThrottle::CreateTable()`
-- `Migrator::CreateTable()` (internal migration table)
-
-Implemented in `app/Classes/Schema.php`:
-
-- All 21 `CreateTable()` methods keep their public names/signatures and
-  delegate to `Schema::CreateTable()`; the installer `bit_settings` schema and
-  `Migrator`'s `bit_migrations` table use the same central renderer.
-- The schema class renders complete current logical definitions for MySQL and
-  SQLite: columns/defaults, primary keys, unique/regular/fulltext indexes,
-  named foreign keys, and checks.
-- Fresh installs create the complete current core schema (26 tables including
-  `bit_settings` and `bit_migrations`) on both drivers. Migration
-  `001_initial_schema.php` idempotently ensures that same schema and records
-  the version 1 baseline.
-- `tests/database_schema.php` verifies every `CreateTable()` method on both
-  drivers, the baseline migration, a temporary follow-up migration, SQLite
-  foreign key cascades, explicit timestamp updates, and SQLite UTC defaults.
-- The bundled chat mod tables are registered in `Schema::Tables()` for its
-  migrations, but remain outside `Schema::TableNames()` and the core baseline so
-  they are only created when the mod is enabled.
-
-## Future migration rule
-
-- Pre-release migration history was squashed into `001_initial_schema.php`,
-  which creates the complete current schema through
-  `Schema::CreateCurrentSchema()`. Development databases created before the
-  squash should be reset/reinstalled instead of upgraded across the reset
-  numbering.
-- Migrations run in sequential order on both drivers; the next new migration
-  after the baseline is `002`. There is no SQLite-specific baseline or frozen
-  legacy migration set.
-- On SQLite, the migration lock uses a `BEGIN IMMEDIATE` transaction that is
-  committed on success and rolled back on failure; MySQL keeps
-  `GET_LOCK`/`RELEASE_LOCK`. Migration recording uses a driver-specific
-  upsert and UTC `applied_at` values.
-- Every new migration added after the baseline must:
-  1. Be idempotent and safe to retry.
-  2. Support both `mysql` and `sqlite` explicitly, either by branching on
-     `$db->Driver()` or by using shared driver helpers.
-  3. Avoid unguarded MySQL-only DDL/DML (`AUTO_INCREMENT`, `AFTER`,
-     `MODIFY`, `FULLTEXT`, `ON DUPLICATE KEY`, `NOW() - INTERVAL`, etc.).
-  4. Work on both a fresh install and an upgrade from the previous version.
-  5. Keep recording versions only after the callback succeeds.
-- Migrations are tested on both drivers and should have a documented rollback
-  or backup expectation for destructive changes.
-
-## Step plan
-
-1. **Step 1 - Driver facade and MySQL driver extraction** *(completed)*
-   - Add `DriverInterface`, `ResultInterface`, `MySqlDriver`,
-     `MySqlResult`.
-   - Turn `Database` into the facade; keep its public API and MySQL behavior
-     unchanged.
-   - Add `Database::FromConfig()` with default `mysql` when `driver` is
-     absent; reject unsupported drivers with `DatabaseException`.
-   - Update application/API bootstrap (and safe installer steps) to use the
-     factory.
-   - Add MySQL driver regression tests (`php tests/database_driver.php`) and
-     this plan document.
-
-2. **Step 2 - SQLite PDO driver and result/error parity** *(completed)*
-   - Implement `SqliteDriver` / `SqliteResult` with PDO SQLite and
-     `PRAGMA foreign_keys = ON`, `journal_mode = WAL`, and a configurable
-     `busy_timeout` (5000 ms default).
-   - Add SQLite `Database::FromConfig()` support using a `path` under
-     `app/storage/`, and parity for the facade result/error contract.
-   - Add `TableExists()`, `ColumnExists()`, `IndexExists()`, and
-     `ConstraintExists()` on the facade and both drivers.
-   - Extend `tests/database_driver.php` to run shared contract checks on MySQL
-     and SQLite, plus metadata, WAL concurrency, and busy-timeout tests.
-
-3. **Step 3 - Driver-aware schema, `CreateTable()`, and UTC timestamps** *(completed on this branch)*
-   - Add `app/Classes/Schema.php` and route every `CreateTable()`, installer
-     `bit_settings`, and `bit_migrations` schema through it with complete
-     logical MySQL/SQLite definitions.
-   - Add SQLite transaction-based migration lock and driver-aware migration
-     metadata/upsert helpers (pre-release history was later squashed into
-     `001_initial_schema.php`).
-   - Pin MySQL sessions to UTC, make `Timezone` storage always UTC, and update
-     application timestamp writes/comparisons to UTC helpers.
-   - Add `tests/timezone.php` and `tests/database_schema.php`; stop after
-     Step 3 (portable shared SQL and endpoint verification remain Step 4).
-
-4. **Step 4 - Portable SQL pass and full endpoint verification** *(completed on this branch)*
-   - Add `Database::LockClause()` and `Database::Upsert()`, normalize
-     `LIMIT ? OFFSET ?`, replace MySQL-only `NOW()`/`DATE_SUB(... INTERVAL)` and
-     `SHOW TABLES` usage in core paths, omit auto-increment ids on inserts, and
-     replace multi-table `UPDATE ... JOIN` with correlated subqueries.
-   - Search keeps MySQL FULLTEXT when available and uses portable
-     `LIKE ... ESCAPE '!'` on SQLite; thread/post edits write UTC timestamps
-     explicitly.
-   - Add `tests/portable_flows.php` and make edited timestamps explicit in UTC
-     (pre-release timestamp cleanup was later folded into the squashed
-     baseline). Verify real HTTP flows on isolated MySQL and SQLite sites
-     (home, login/logout, registration/activation, search, thread reply, admin
-     pages, settings API, feed, sitemap) with no PHP errors.
-
-5. **Step 5 - Installer, tools, bundled mods, and docs** *(completed on this branch)*
-   - Installer Step 2 reports MySQLi and PDO SQLite, Step 3 adds the driver
-     selector with server-side validation, and `ConfigWriter` writes
-     driver-specific `app/config.php` files. Steps 4 and 5 use
-     `Database::FromConfig()`.
-   - `tools/bitboard.php` has driver-aware `health`, MySQL SQL-dump
-     backup/restore, and SQLite snapshot backup/restore with integrity and
-     non-empty-target/`--force` protections.
-   - Bundled chat tables live in `Schema`; chat migrations 1/2 use
-     `Schema::CreateTable()`, migration 3 removes legacy MySQL implicit
-     `ON UPDATE` behavior, and chat SQL uses portable upserts and UTC bindings.
-     Social-login is verified on both drivers.
-   - README, TODO, and docs/MODS match the shipped driver behavior. Verified with
-     `php -l`, all test scripts (including `tests/install_config.php`), fresh
-     HTTP installer flows on isolated MySQL and SQLite sites, driver-aware tools
-     health/backup/restore, bundled mod enable/boot/migrate and endpoints, local
-     `tools/bitboard.php health`/`mods`, local HTTP smoke, and `git diff --check`.
-
-## Test checklist after each step
-
-### Common checklist for every step
-
-- [ ] `php -l` passes on every changed/new PHP file.
-- [ ] `php tests/mods_api.php` passes.
-- [ ] Relevant new/extended test script passes.
-- [ ] `php tools/bitboard.php health` passes on the local MySQL install.
-- [ ] `php tools/bitboard.php mods` reports no unexpected failure.
-- [ ] `http://localhost/` returns HTTP 200 and a key page (thread/forum/admin
-      where applicable) renders without errors.
-- [ ] `git diff --check` is clean and the working tree is committed on the
-      feature branch.
-- [ ] No destructive database/data changes without a backup and verification.
-
-### Step 1 specific checklist
-
-- [ ] `Database::FromConfig()` works with existing config (no `driver` key)
-      and explicit `driver = mysql`.
-- [ ] Unsupported driver and missing MySQL config values throw
-      `DatabaseException`.
-- [ ] Legacy `new Database(host, user, pass)` + `SelectDatabase()` still works.
-- [ ] Query binding works with both variadic parameters and array parameters.
-- [ ] `FetchArray()`, `FetchAll()`, callback break behavior, `NumRows()`,
-      `AffectedRows()`, and `LastInsertID()` match prior behavior.
-- [ ] Transactions commit and roll back correctly.
-- [ ] `query_count` increments per successful query.
-- [ ] Closed-result reuse and query errors throw `DatabaseException` with the
-      expected messages; a later query still works after an error.
-- [ ] Existing MySQL site/API behavior is unchanged (no SQL semantics changed
-      in this step).
-
-### Step 2 specific checklist
-
-- [ ] SQLite connection creates/opens a file under `app/storage/` with
-      foreign keys, WAL, and busy timeout enabled.
-- [ ] Same result/error API tests pass on MySQL and SQLite.
-- [ ] Table/column/index/constraint metadata helpers pass on both drivers.
-- [ ] Concurrent-ish read/write smoke test and transaction rollback work.
-- [ ] Failed SQL resets state and does not leak PDO exceptions.
-
-### Step 3 specific checklist
-
-- [ ] Every `CreateTable()` method and installer schema path creates the full
-      current schema on both drivers.
-- [ ] Fresh install records the squashed baseline migration (`001`); a new
-      test migration runs once on both drivers and is skipped on rerun.
-- [ ] A new test migration runs once on both drivers and is skipped on rerun.
-- [ ] UTC storage and display conversion tests pass around non-UTC offsets/DST.
-- [ ] Foreign keys/cascade behavior verified on SQLite.
-
-### Step 4 specific checklist
-
-- [ ] All core public/API/admin flows pass on both MySQL and SQLite:
-      install/seed, register/login/logout, thread/post/reply/edit/delete,
-      reactions, notifications, search, reports, moderation, settings,
-      attachments metadata, themes, mods API.
-- [ ] Search works on SQLite via fallback (or FTS5 if added) and still uses
-      FULLTEXT on MySQL where supported.
-- [ ] No `LIMIT ?, ?`, `FOR UPDATE`, `ON DUPLICATE KEY`, `NOW() - INTERVAL`,
-      or unguarded MySQL DDL remains in shared code paths.
-- [ ] Query-count and pagination checks pass on both drivers.
-
-### Step 5 specific checklist
-
-- [ ] Installer can complete a fresh MySQL install and a fresh SQLite install
-      with driver-specific fields/config writing.
-- [ ] SQLite file path validation/writability and existing-file handling are
-      safe; config default remains MySQL-compatible.
-- [ ] `health`, `backup`, and `restore` work for both drivers.
-- [ ] Bundled chat and social-login mods install/enable/migrate on both drivers.
-- [ ] README/docs/TODO match shipped behavior; final branch review complete
-      before merge to `main`.
+CI (`.github/workflows/ci.yml`) runs PHP 8.0-8.3 with MySQL, MariaDB, and
+SQLite on Ubuntu, plus a Windows SQLite installer-flow job.
