@@ -30,7 +30,7 @@ class LikePage extends PageBase implements PageInterface
     {
         parent::__construct($db, $data);
         $this->forumDesc = 'Like';
-        $this->isAjax = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
+        $this->isAjax = Request::IsAjax();
 
         $this->UrlHandler();
     }

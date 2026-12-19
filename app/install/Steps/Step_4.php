@@ -2,6 +2,7 @@
 
 namespace App\Install\Steps;
 
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Install\StepBase;
@@ -26,10 +27,12 @@ class Step_4 extends StepBase implements StepInterface
         self::$step = 4;
         self::$template = new Template('./app/install/templates/', '4', true);
 
-        if(isset($_SESSION['bb-info-account']))
+        $info = SessionManager::GetInformation('account');
+
+        if ($info !== null)
         {
             $err = new Template('./app/install/templates/other/', 'error', true);
-            $err->AddJsEntry('{error}', $_SESSION['bb-info-account']['msg']);
+            $err->AddJsEntry('{error}', $info['msg'] ?? '');
             $err->Replace();
 
             self::$error = $err->template;
@@ -44,7 +47,7 @@ class Step_4 extends StepBase implements StepInterface
 
     public static function Handler()
     {
-        $username = isset($_POST['username']) ? $_POST['username'] : '';
+        $username = Request::RawPost('username');
 
         if(!UsernameUtils::Validate($username))
         {
@@ -52,7 +55,7 @@ class Step_4 extends StepBase implements StepInterface
             return;
         }
 
-        $email = isset($_POST['email']) ? $_POST['email'] : '';
+        $email = Request::RawPost('email');
 
         if(!EmailUtils::Validate($email))
         {
@@ -60,7 +63,7 @@ class Step_4 extends StepBase implements StepInterface
             return;
         }
 
-        $password = isset($_POST['password']) ? $_POST['password'] : '';
+        $password = Request::RawPost('password');
 
         if (!PasswordUtils::CheckLength($password))
         {
@@ -98,9 +101,9 @@ class Step_4 extends StepBase implements StepInterface
 
             AccountController::Create(
                 $NewUserDatabase,
-                $_POST['username'],
-                PasswordUtils::GetHash($_POST['password']),
-                $_POST['email'],
+                $username,
+                PasswordUtils::GetHash($password),
+                $email,
                 $adminRankID
             );
 

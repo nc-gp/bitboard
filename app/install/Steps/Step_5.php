@@ -4,6 +4,7 @@ namespace App\Install\Steps;
 
 use Exception;
 
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\AdminPath;
@@ -22,10 +23,12 @@ class Step_5 extends StepBase implements StepInterface
         self::$step = 5;
         self::$template = new Template('./app/install/templates/', '5', true);
 
-        if(isset($_SESSION['bb-info-forum']))
+        $info = SessionManager::GetInformation('forum');
+
+        if ($info !== null)
         {
             $err = new Template('./app/install/templates/other/', 'error', true);
-            $err->AddJsEntry('{error}', $_SESSION['bb-info-forum']['msg']);
+            $err->AddJsEntry('{error}', $info['msg'] ?? '');
             $err->Replace();
 
             self::$error = $err->template;
@@ -40,7 +43,7 @@ class Step_5 extends StepBase implements StepInterface
 
     public static function Handler()
     {
-        $forumName = isset($_POST['name']) && is_string($_POST['name']) ? trim($_POST['name']) : '';
+        $forumName = Request::Post('name');
 
         if($forumName === '')
         {
@@ -60,7 +63,7 @@ class Step_5 extends StepBase implements StepInterface
             return;
         }
 
-        $forumDesc = isset($_POST['description']) && is_string($_POST['description']) ? trim($_POST['description']) : '';
+        $forumDesc = Request::Post('description');
 
         if($forumDesc === '')
         {
@@ -80,9 +83,7 @@ class Step_5 extends StepBase implements StepInterface
             return;
         }
 
-        $adminPath = isset($_POST['admin_path']) && is_string($_POST['admin_path'])
-            ? AdminPath::Normalize($_POST['admin_path'])
-            : '';
+        $adminPath = Request::HasPost('admin_path') ? AdminPath::Normalize(Request::Post('admin_path')) : '';
 
         if(!AdminPath::IsValid($adminPath))
         {
@@ -90,7 +91,7 @@ class Step_5 extends StepBase implements StepInterface
             return;
         }
 
-        $includeExamples = isset($_POST['example_content']) && $_POST['example_content'] === '1';
+        $includeExamples = Request::RawPost('example_content') === '1';
 
         require_once './app/config.php';
 

@@ -64,11 +64,13 @@ class AdminPage extends PageBase implements PageInterface
 
     private function CheckError()
     {
-        if(!isset($_SESSION['bb-info-settings']) || !is_array($_SESSION['bb-info-settings']))
+        $info = SessionManager::GetInformation('settings');
+
+        if ($info === null)
             return;
 
-        $message = $_SESSION['bb-info-settings']['msg'] ?? '';
-        $rgb = $_SESSION['bb-info-settings']['rgb'] ?? '255, 53, 53';
+        $message = $info['msg'] ?? '';
+        $rgb = $info['rgb'] ?? '255, 53, 53';
         $errorTemplate = new NotifyWidget($message, $rgb);
         $this->context->SetErrorHtml($errorTemplate->template);
 

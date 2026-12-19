@@ -83,7 +83,7 @@ class ThemeController
 
     public static function PreviewTheme(): string
     {
-        $preview = $_SESSION['bb_preview_theme'] ?? '';
+        $preview = SessionManager::Get('bb_preview_theme', '');
 
         return is_string($preview) && self::Exists($preview) ? $preview : '';
     }
@@ -93,13 +93,13 @@ class ThemeController
         if (!self::Exists($slug))
             return false;
 
-        $_SESSION['bb_preview_theme'] = $slug;
+        SessionManager::Put('bb_preview_theme', $slug);
         return true;
     }
 
     public static function ClearPreview(): void
     {
-        unset($_SESSION['bb_preview_theme']);
+        SessionManager::Forget('bb_preview_theme');
     }
 
     /**
@@ -296,7 +296,7 @@ class ThemeController
     /**
      * Handle a browser upload and install the archive.
      *
-     * @param array $file One entry from $_FILES.
+     * @param array $file One uploaded file entry.
      *
      * @return array{ok: bool, message: string}
      */

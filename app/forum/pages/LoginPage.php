@@ -50,7 +50,7 @@ class LoginPage extends PageBase implements PageInterface
         $login = Request::Post('username');
         $password = Request::RawPost('password');
 
-        $throttle = new LoginThrottle($this->database, $login, (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+        $throttle = new LoginThrottle($this->database, $login, Request::Ip());
 
         if($throttle->IsIpBlocked())
         {
@@ -109,11 +109,13 @@ class LoginPage extends PageBase implements PageInterface
 
     private function CheckError()
     {
-        if(!isset($_SESSION['bb-info-login']['msg']))
+        $info = SessionManager::GetInformation('login');
+
+        if ($info === null || !isset($info['msg']))
             return;
-        
+
         $errorTemplate = new Template('login', 'error');
-        $errorTemplate->AddJsEntry('{error}', $_SESSION['bb-info-login']['msg']);
+        $errorTemplate->AddJsEntry('{error}', $info['msg']);
         $errorTemplate->Replace();
 
         $this->error = $errorTemplate->template;

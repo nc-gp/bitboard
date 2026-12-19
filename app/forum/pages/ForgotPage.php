@@ -73,11 +73,13 @@ class ForgotPage extends PageBase implements PageInterface
 
     private function CheckError(): void
     {
-        if (!isset($_SESSION['bb-info-forgot']['msg']))
+        $info = SessionManager::GetInformation('forgot');
+
+        if ($info === null || !isset($info['msg']))
             return;
 
-        $message = $_SESSION['bb-info-forgot']['msg'];
-        $rgb = $_SESSION['bb-info-forgot']['rgb'] ?? '255, 53, 53';
+        $message = $info['msg'];
+        $rgb = $info['rgb'] ?? '255, 53, 53';
         $this->error = (new NotifyWidget($message, $rgb))->template;
         SessionManager::RemoveInformation('forgot');
     }

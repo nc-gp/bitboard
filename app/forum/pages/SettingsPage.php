@@ -94,7 +94,7 @@ class SettingsPage extends PageBase implements PageInterface
         $avatarName = null;
         $oldAvatar = (string) (SessionManager::UserValue('avatar') ?? 'default.webp');
         $removeAvatar = Request::HasPost('remove_avatar');
-        $file = $_FILES['avatar'] ?? null;
+        $file = Request::File('avatar');
 
         $avatarUploads = (bool) ($this->forumData->avatar_uploads ?? true);
         $avatarMaxSize = max(1, (int) ($this->forumData->avatar_max_size ?? 2048));
@@ -337,11 +337,13 @@ class SettingsPage extends PageBase implements PageInterface
 
     private function CheckError(): void
     {
-        if (!isset($_SESSION['bb-info-account']['msg']))
+        $info = SessionManager::GetInformation('account');
+
+        if ($info === null || !isset($info['msg']))
             return;
 
-        $message = $_SESSION['bb-info-account']['msg'];
-        $rgb = $_SESSION['bb-info-account']['rgb'] ?? '255, 53, 53';
+        $message = $info['msg'];
+        $rgb = $info['rgb'] ?? '255, 53, 53';
         $notify = new NotifyWidget($message, $rgb);
         $this->error = $notify->template;
         SessionManager::RemoveInformation('account');

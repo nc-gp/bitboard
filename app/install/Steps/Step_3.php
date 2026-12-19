@@ -2,6 +2,7 @@
 
 namespace App\Install\Steps;
 
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
 use App\Classes\Install\StepBase;
@@ -47,10 +48,12 @@ class Step_3 extends StepBase implements StepInterface
         self::$step = 3;
         self::$template = new Template('./app/install/templates/', '3', true);
 
-        if(isset($_SESSION['bb-info-mysql']))
+        $info = SessionManager::GetInformation('mysql');
+
+        if ($info !== null)
         {
             $err = new Template('./app/install/templates/other/', 'error', true);
-            $err->AddJsEntry('{error}', $_SESSION['bb-info-mysql']['msg']);
+            $err->AddJsEntry('{error}', $info['msg'] ?? '');
             $err->Replace();
 
             self::$error = $err->template;
@@ -65,9 +68,7 @@ class Step_3 extends StepBase implements StepInterface
 
     public static function Handler()
     {
-        $driver = isset($_POST['driver']) && is_string($_POST['driver'])
-            ? strtolower(trim($_POST['driver']))
-            : 'mysql';
+        $driver = strtolower(Request::Post('driver', 'mysql'));
 
         if (!in_array($driver, ['mysql', 'sqlite'], true))
         {
@@ -93,10 +94,10 @@ class Step_3 extends StepBase implements StepInterface
 
         if ($driver === 'mysql')
         {
-            $host = isset($_POST['host']) && is_string($_POST['host']) ? trim($_POST['host']) : '';
-            $name = isset($_POST['name']) && is_string($_POST['name']) ? trim($_POST['name']) : '';
-            $username = isset($_POST['username']) && is_string($_POST['username']) ? trim($_POST['username']) : '';
-            $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+            $host = Request::Post('host');
+            $name = Request::Post('name');
+            $username = Request::Post('username');
+            $password = Request::RawPost('password');
 
             if($host === '')
             {
@@ -131,7 +132,7 @@ class Step_3 extends StepBase implements StepInterface
         }
         else
         {
-            $pathInput = isset($_POST['path']) && is_string($_POST['path']) ? trim($_POST['path']) : '';
+            $pathInput = Request::Post('path');
 
             if ($pathInput === '')
             {

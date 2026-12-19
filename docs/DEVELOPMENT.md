@@ -50,6 +50,11 @@ added. Custom/test themes are intentionally left to theme authors.
 JavaScript reads a generated `window.BB_I18N` object emitted with the footer scripts. Add keys to
 `Translator::Js()` when a script needs a new translated string.
 
+HTTP and session input goes through `App\Classes\Request` and `App\Classes\SessionManager`
+(`Request::Query()`, `Request::Post()`, `Request::File()`, `Request::Ip()`, `SessionManager::Get()`,
+`SessionManager::GetInformation()`, etc.) instead of reading superglobals directly. Only those
+adapter classes, `UrlManager`, and `Log` read the PHP superglobals themselves.
+
 ## Line count
 
 `cntlines.py` counts non-empty code lines in PHP, CSS, JavaScript, and HTML files:

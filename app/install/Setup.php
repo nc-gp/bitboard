@@ -4,6 +4,7 @@ namespace App\Install;
 
 use App\Classes\UrlManager;
 use App\Classes\File;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 
 class Setup
@@ -30,15 +31,15 @@ class Setup
         $currentStep = $this->step->data === -1 ? 1 : (int) $this->step->data;
         $this->currentStep = ($currentStep >= 1 && $currentStep <= self::TOTAL_STEPS) ? $currentStep : 1;
 
-        if(isset($_POST['step']))
+        if (Request::HasPost('step'))
         {
             $this->ExecuteStepHandler();
             UrlManager::Redirect(UrlManager::GetPath());
         }
 
-        if(isset($_SESSION['next'])) // hmm..
+        if (SessionManager::Has('next'))
         {
-            unset($_SESSION['next']);
+            SessionManager::Forget('next');
             session_write_close();
             $this->UpdateStep();
         }
@@ -48,7 +49,7 @@ class Setup
 
     private function UrlHandler()
     {
-        if(isset($_GET['action']))
+        if (Request::HasQuery('action'))
             UrlManager::Redirect(UrlManager::GetPath());
     }
 
@@ -71,7 +72,7 @@ class Setup
 
     private function ExecuteStepHandler()
     {
-        $postedStep = filter_var($_POST['step'] ?? null, FILTER_VALIDATE_INT);
+        $postedStep = filter_var(Request::RawPost('step'), FILTER_VALIDATE_INT);
 
         if ($postedStep === false || $postedStep < 1 || $postedStep > self::TOTAL_STEPS || $postedStep !== $this->currentStep)
         {
@@ -79,7 +80,7 @@ class Setup
             exit;
         }
 
-        if (!SessionManager::ValidateCsrfToken($_POST['csrf_token'] ?? null))
+        if (!SessionManager::ValidateCsrfToken(Request::RawPost('csrf_token')))
         {
             http_response_code(403);
             exit;

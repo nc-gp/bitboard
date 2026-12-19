@@ -32,7 +32,7 @@ class SessionManager
             return;
         }
 
-        $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        $secure = Request::IsSecure();
 
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
@@ -143,6 +143,39 @@ class SessionManager
             return $default;
 
         return $user->{$property};
+    }
+
+    /**
+     * Read an arbitrary value from the session without exposing its shape.
+     */
+    public static function Get(string $key, mixed $default = null): mixed
+    {
+        return $_SESSION[$key] ?? $default;
+    }
+
+    /**
+     * Store an arbitrary value in the session.
+     */
+    public static function Put(string $key, mixed $value): void
+    {
+        $_SESSION[$key] = $value;
+    }
+
+    /**
+     * Whether a session value exists and is not null.
+     */
+    public static function Has(string $key): bool
+    {
+        return isset($_SESSION[$key]);
+    }
+
+    /**
+     * Remove one or more values from the session.
+     */
+    public static function Forget(string ...$keys): void
+    {
+        foreach ($keys as $key)
+            unset($_SESSION[$key]);
     }
 
     /**
@@ -303,6 +336,18 @@ class SessionManager
 
         if($instantSave)
             session_write_close();
+    }
+
+    /**
+     * Read flash information of a specific type, or null when absent.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function GetInformation(string $informationType): ?array
+    {
+        $info = $_SESSION['bb-info-' . $informationType] ?? null;
+
+        return is_array($info) ? $info : null;
     }
 
     /**

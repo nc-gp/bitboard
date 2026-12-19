@@ -19,6 +19,24 @@ final class Request
         return is_string($method) ? strtoupper($method) : 'GET';
     }
 
+    /**
+     * Whether the current request uses HTTPS.
+     */
+    public static function IsSecure(): bool
+    {
+        return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    }
+
+    /**
+     * Client IP address from the request, or an empty string when unavailable.
+     */
+    public static function Ip(): string
+    {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+
+        return is_string($ip) ? $ip : '';
+    }
+
     public static function IsPost(): bool
     {
         return self::Method() === 'POST';
@@ -32,6 +50,21 @@ final class Request
         $value = $_GET[$key] ?? $_POST[$key] ?? null;
 
         return is_string($value) ? trim($value) : $default;
+    }
+
+    /**
+     * Read a raw query-string value without trimming.
+     */
+    public static function Query(string $key, string $default = ''): string
+    {
+        $value = $_GET[$key] ?? null;
+
+        return is_string($value) ? $value : $default;
+    }
+
+    public static function HasQuery(string $key): bool
+    {
+        return isset($_GET[$key]);
     }
 
     /**
@@ -100,6 +133,18 @@ final class Request
         $value = $_COOKIE[$key] ?? null;
 
         return is_string($value) ? $value : $default;
+    }
+
+    /**
+     * One uploaded file entry from the request, or null when absent or malformed.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function File(string $key): ?array
+    {
+        $value = $_FILES[$key] ?? null;
+
+        return is_array($value) ? $value : null;
     }
 
     /**

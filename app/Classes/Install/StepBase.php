@@ -74,6 +74,6 @@ class StepBase
 
     protected static function Handler()
     {
-        $_SESSION['next'] = true;
+        SessionManager::Put('next', true);
     }
 }

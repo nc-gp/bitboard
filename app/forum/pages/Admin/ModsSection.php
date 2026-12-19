@@ -61,7 +61,7 @@ class ModsSection extends AdminSection
 
         if ($action === 'install')
         {
-            $file = isset($_FILES['mod_zip']) && is_array($_FILES['mod_zip']) ? $_FILES['mod_zip'] : [];
+            $file = Request::File('mod_zip') ?? [];
             $result = ModController::Install($file);
         }
         elseif ($action === 'create')
@@ -75,7 +75,7 @@ class ModsSection extends AdminSection
         }
         elseif ($action === 'upgrade')
         {
-            $file = isset($_FILES['mod_zip']) && is_array($_FILES['mod_zip']) ? $_FILES['mod_zip'] : [];
+            $file = Request::File('mod_zip') ?? [];
             $result = ModController::Upgrade($slug, $file);
         }
         elseif ($action === 'settings')

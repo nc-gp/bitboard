@@ -122,7 +122,7 @@ class UrlManager
         if (self::$baseUrl !== null)
             return self::$baseUrl;
 
-        $protocol = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://';
+        $protocol = Request::IsSecure() ? 'https://' : 'http://';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 
         // The Host header is client-controlled. Keep only characters that are valid

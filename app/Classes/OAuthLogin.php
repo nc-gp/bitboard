@@ -73,13 +73,13 @@ final class OAuthLogin
             $state = self::Base64Url(random_bytes(32));
             $verifier = self::Base64Url(random_bytes(48));
 
-            $_SESSION[$sessionKey] = [
+            SessionManager::Put($sessionKey, [
                 'state' => $state,
                 'verifier' => $verifier,
                 'intent' => $intent,
                 'user_id' => $intent === 'link' ? SessionManager::UserId() : 0,
                 'created' => time(),
-            ];
+            ]);
 
             $mod->redirect((string) $config['authorize_url'] . '?' . http_build_query([
                 'response_type' => 'code',
@@ -133,12 +133,12 @@ final class OAuthLogin
             $mod, $config, $provider, $name, $sessionKey, $userReader, $key,
             $clientId, $clientSecret, $redirectUri, $fail
         ): void {
-            $flow = $_SESSION[$sessionKey] ?? null;
-            unset($_SESSION[$sessionKey]);
+            $flow = SessionManager::Get($sessionKey);
+            SessionManager::Forget($sessionKey);
 
             $intent = is_array($flow) && ($flow['intent'] ?? '') === 'link' ? 'link' : 'login';
             $page = $intent === 'link' ? 'account' : 'login';
-            $state = isset($_GET['state']) && is_string($_GET['state']) ? $_GET['state'] : '';
+            $state = Request::Query('state');
 
             if (!is_array($flow) || $state === '' || !hash_equals((string) ($flow['state'] ?? ''), $state)
                 || time() - (int) ($flow['created'] ?? 0) > self::STATE_LIFETIME)
@@ -146,10 +146,10 @@ final class OAuthLogin
                 $fail($page, Translator::Get('oauth.expired'));
             }
 
-            if (isset($_GET['error']))
+            if (Request::HasQuery('error'))
                 $fail($page, Translator::Get('oauth.cancelled', ['provider' => $name]));
 
-            $code = isset($_GET['code']) && is_string($_GET['code']) ? $_GET['code'] : '';
+            $code = Request::Query('code');
 
             if ($code === '' || strlen($code) > 1024)
                 $fail($page, Translator::Get('oauth.failed', ['provider' => $name]));

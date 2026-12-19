@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Classes\EmailUtils;
+use App\Classes\Request;
+use App\Classes\SessionManager;
 use App\Classes\UrlManager;
 
 require_once dirname(__DIR__) . '/auto_loader.php';
@@ -75,6 +77,38 @@ finally
 }
 
 check(UrlManager::GetPath() === 'http://request.example/', 'url: clearing base URL restores request-derived path');
+
+// Request and session wrappers keep HTTP and session input centralized.
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+$_SERVER['HTTPS'] = 'on';
+$_SERVER['HTTP_REFERER'] = 'https://forum.example.com/thread/1';
+$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
+$_GET = ['raw' => '  value  ', 'flag' => ''];
+$_POST = ['title' => '  hello  ', 'secret' => '  keep  '];
+$_COOKIE = ['bb_locale' => 'pl'];
+$_FILES = ['upload' => ['name' => 'a.txt', 'size' => 1]];
+
+check(Request::Ip() === '203.0.113.9', 'request: client IP is exposed');
+check(Request::IsSecure(), 'request: HTTPS flag is detected');
+check(Request::Query('raw') === '  value  ', 'request: query values stay raw');
+check(Request::HasQuery('flag') && !Request::HasQuery('missing'), 'request: query presence is detected');
+check(Request::Post('title') === 'hello', 'request: form values are trimmed');
+check(Request::RawPost('secret') === '  keep  ', 'request: raw form values are preserved');
+check(Request::File('upload')['name'] === 'a.txt' && Request::File('missing') === null, 'request: uploaded files are read safely');
+check(Request::Cookie('bb_locale') === 'pl', 'request: cookies are read safely');
+check(Request::Header('Referer') === 'https://forum.example.com/thread/1', 'request: headers are read safely');
+check(Request::IsAjax(), 'request: AJAX header detection works');
+
+$_SESSION = [];
+SessionManager::Put('probe', ['value' => 42]);
+check(SessionManager::Has('probe') && SessionManager::Get('probe')['value'] === 42, 'session: values can be stored and read');
+SessionManager::Forget('probe');
+check(!SessionManager::Has('probe') && SessionManager::Get('probe', 'fallback') === 'fallback', 'session: values can be forgotten');
+SessionManager::AddInformation('probe', 'Saved', false, '1, 2, 3');
+$probeInfo = SessionManager::GetInformation('probe');
+check($probeInfo !== null && ($probeInfo['msg'] ?? '') === 'Saved' && ($probeInfo['rgb'] ?? '') === '1, 2, 3', 'session: flash information is readable');
+SessionManager::RemoveInformation('probe');
+check(SessionManager::GetInformation('probe') === null, 'session: removed flash information is gone');
 
 if ($failed > 0)
 {

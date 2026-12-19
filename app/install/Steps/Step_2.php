@@ -36,10 +36,12 @@ class Step_2 extends StepBase implements StepInterface
         self::$template->AddEntry("{mysql}", $mysqlTemplate->template);
         self::$template->AddEntry("{sqlite}", $sqliteTemplate->template);
 
-        if(isset($_SESSION['bb-info-mysql']))
+        $info = SessionManager::GetInformation('mysql');
+
+        if ($info !== null)
         {
             $err = new Template('./app/install/templates/other/', 'error', true);
-            $err->AddJsEntry('{error}', $_SESSION['bb-info-mysql']['msg']);
+            $err->AddJsEntry('{error}', $info['msg'] ?? '');
             $err->Replace();
 
             self::$error = $err->template;

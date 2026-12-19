@@ -64,10 +64,10 @@ class RegisterPage extends PageBase implements PageInterface
 
         $honeypot = Request::Post('bb_website');
         $nonce = Request::RawPost('form_nonce');
-        $expectedNonce = $_SESSION['bb_register_nonce'] ?? '';
-        $startedAt = isset($_SESSION['bb_register_started']) ? (int) $_SESSION['bb_register_started'] : 0;
+        $expectedNonce = SessionManager::Get('bb_register_nonce', '');
+        $startedAt = (int) SessionManager::Get('bb_register_started', 0);
 
-        unset($_SESSION['bb_register_nonce'], $_SESSION['bb_register_started']);
+        SessionManager::Forget('bb_register_nonce', 'bb_register_started');
 
         if ($honeypot !== '')
             $this->Fail(Translator::Get('auth.registration_failed'));
@@ -80,9 +80,7 @@ class RegisterPage extends PageBase implements PageInterface
         if ($minimumDelay > 0 && (time() - $startedAt) < $minimumDelay)
             $this->Fail(Translator::Get('auth.registration_too_fast'));
 
-        $ipAddress = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])
-            ? $_SERVER['REMOTE_ADDR']
-            : '';
+        $ipAddress = Request::Ip();
         $ipLimit = max(1, min(100, (int) ($this->forumData->registration_ip_limit ?? 5)));
 
         if (RegistrationController::IsIpBlocked($this->database, $ipAddress, $ipLimit))
@@ -178,11 +176,13 @@ class RegisterPage extends PageBase implements PageInterface
 
     private function CheckError(): void
     {
-        if (!isset($_SESSION['bb-info-register']['msg']))
+        $info = SessionManager::GetInformation('register');
+
+        if ($info === null || !isset($info['msg']))
             return;
 
-        $message = $_SESSION['bb-info-register']['msg'];
-        $rgb = $_SESSION['bb-info-register']['rgb'] ?? '255, 53, 53';
+        $message = $info['msg'];
+        $rgb = $info['rgb'] ?? '255, 53, 53';
         $notify = new NotifyWidget($message, $rgb);
         $this->error = $notify->template;
         SessionManager::RemoveInformation('register');
@@ -204,8 +204,8 @@ class RegisterPage extends PageBase implements PageInterface
 
         if (!Request::IsPost())
         {
-            $_SESSION['bb_register_nonce'] = bin2hex(random_bytes(16));
-            $_SESSION['bb_register_started'] = time();
+            SessionManager::Put('bb_register_nonce', bin2hex(random_bytes(16)));
+            SessionManager::Put('bb_register_started', time());
         }
 
         $this->CheckError();
@@ -218,7 +218,7 @@ class RegisterPage extends PageBase implements PageInterface
         $this->template = new Template('register', 'register');
         $this->template->AddEscapedEntry('{forum_name}', $this->forumName);
         $this->template->AddEscapedEntry('{register_title}', Translator::Get('auth.register_title', ['forum' => $this->forumName]));
-        $this->template->AddEscapedEntry('{form_nonce}', $_SESSION['bb_register_nonce'] ?? '');
+        $this->template->AddEscapedEntry('{form_nonce}', SessionManager::Get('bb_register_nonce', ''));
         $this->template->AddEscapedEntry('{terms_text}', $terms);
         $this->template->AddEntry('{login_providers}', LoginProviders::RenderButtons('register'));
         $this->template->AddEntry('{error}', $this->error);

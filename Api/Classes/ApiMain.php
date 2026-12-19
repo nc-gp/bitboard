@@ -2,6 +2,7 @@
 
 namespace Api\Classes;
 
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Permissions;
 use Api\Classes\ApiResponse;
@@ -62,7 +63,7 @@ class ApiMain
 
     public function __construct()
     {
-        $this->req_method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $this->req_method = Request::Method();
         if(!in_array($this->req_method, $this->methods))
             ApiResponse::Generate(ApiCodes::METHOD_NOT_ALLOWED, ['message' => 'Method not allowed']);
 
@@ -149,8 +150,8 @@ class ApiMain
     {
         $locale = '';
 
-        if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']->locale))
-            $locale = (string) $_SESSION['bitboard_user']->locale;
+        if (SessionManager::IsLogged())
+            $locale = (string) SessionManager::UserValue('locale', '');
 
         if ($locale === '')
         {
@@ -163,7 +164,7 @@ class ApiMain
 
     private function IsCsrfTokenValid(): bool
     {
-        $headerToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        $headerToken = Request::Header('X-CSRF-Token');
         if(SessionManager::ValidateCsrfToken($headerToken))
             return true;
 
@@ -173,17 +174,14 @@ class ApiMain
 
     private function IsAuthenticated(): bool
     {
-        return SessionManager::IsLogged()
-            && isset($_SESSION['bitboard_user'])
-            && is_object($_SESSION['bitboard_user'])
-            && method_exists($_SESSION['bitboard_user'], 'HasPermission');
+        return SessionManager::IsLogged() && SessionManager::User() !== null;
     }
 
     private function HasRequiredPermission(): bool
     {
-        $user = $_SESSION['bitboard_user'];
+        $user = SessionManager::User();
 
-        if(!$user->HasPermission(Permissions::ADMIN_PANEL_ACCESS))
+        if ($user === null || !$user->HasPermission(Permissions::ADMIN_PANEL_ACCESS))
             return false;
 
         return $this->requiredPermission === 0 || $user->HasPermission($this->requiredPermission);
@@ -204,14 +202,9 @@ class ApiMain
 
     private function HandleURL()
     {
-        $api = $_GET['data'] ?? null;
-
-        if(!is_string($api))
-            ApiResponse::Generate(ApiCodes::BAD_REQUEST, ['message' => 'Bad request']);
-
         // Apache on Windows can normalize "api" to the on-disk "Api" directory,
         // so compare routes case-insensitively.
-        $api = strtolower(trim($api, '/'));
+        $api = strtolower(trim(Request::Query('data'), '/'));
         $route = self::ROUTES[$this->req_method][$api] ?? null;
 
         if($route === null)

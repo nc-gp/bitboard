@@ -76,8 +76,8 @@ class BitBoard
     {
         $locale = '';
 
-        if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
-            $locale = (string) ($_SESSION['bitboard_user']->locale ?? '');
+        if (SessionManager::IsLogged())
+            $locale = (string) SessionManager::UserValue('locale', '');
 
         $cookieLocale = Request::Cookie(Translator::COOKIE);
 
@@ -97,9 +97,9 @@ class BitBoard
     {
         $timezone = (string) ($this->data->forum_timezone ?? '');
 
-        if (SessionManager::IsLogged() && isset($_SESSION['bitboard_user']) && is_object($_SESSION['bitboard_user']))
+        if (SessionManager::IsLogged())
         {
-            $preference = (string) ($_SESSION['bitboard_user']->timezone ?? '');
+            $preference = (string) SessionManager::UserValue('timezone', '');
 
             if (Timezone::IsValid($preference))
                 $timezone = $preference;
@@ -136,17 +136,21 @@ class BitBoard
         {
             // Last-active only needs minute-level accuracy. Avoid a write on every request.
             $now = time();
-            if(!isset($_SESSION['bb_last_active_update']) || ($now - $_SESSION['bb_last_active_update']) >= 60)
+            $lastActiveUpdate = SessionManager::Get('bb_last_active_update');
+            if($lastActiveUpdate === null || ($now - (int) $lastActiveUpdate) >= 60)
             {
-                AccountController::UpdateLastActive($this->database, $_SESSION['bitboard_user']->id);
-                $_SESSION['bb_last_active_update'] = $now;
+                AccountController::UpdateLastActive($this->database, SessionManager::UserId());
+                SessionManager::Put('bb_last_active_update', $now);
             }
 
-            $_SESSION['bitboard_user']->Update($this->database);
+            $currentUser = SessionManager::User();
+
+            if ($currentUser !== null)
+                $currentUser->Update($this->database);
 
             // Bans are stored as records so reasons and expiry survive rank changes.
             // Legacy Banned-rank accounts are still caught by the permission check.
-            $activeBan = BanController::GetActiveForUser($this->database, (int) $_SESSION['bitboard_user']->id);
+            $activeBan = BanController::GetActiveForUser($this->database, SessionManager::UserId());
             $isBanned = !empty($activeBan) || !SessionManager::HasPermission(Permissions::VIEWING_FORUM);
 
             if($isBanned && !$isModAssetRoute && $firstParameter !== 'banned' && $firstParameter !== 'logout')
@@ -166,7 +170,7 @@ class BitBoard
             }
 
             if ($firstParameter !== 'hover')
-                ViewingController::Track($this->database, (int) $_SESSION['bitboard_user']->id, $viewingType, $viewingID);
+                ViewingController::Track($this->database, SessionManager::UserId(), $viewingType, $viewingID);
         }
 
         if($this->data->forum_force_login && !SessionManager::IsLogged())

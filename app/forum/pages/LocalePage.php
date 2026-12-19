@@ -6,6 +6,7 @@ namespace App\Forum\Pages;
 
 use App\Classes\Database;
 use App\Classes\PageBase;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -30,7 +31,7 @@ class LocalePage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath);
         }
 
-        $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        $secure = Request::IsSecure();
 
         setcookie(Translator::COOKIE, $locale, [
             'expires' => time() + 31536000,
@@ -63,7 +64,7 @@ class LocalePage extends PageBase implements PageInterface
      */
     private function ReturnUrl(): string
     {
-        $referer = $_SERVER['HTTP_REFERER'] ?? '';
+        $referer = Request::Header('Referer');
 
         if (is_string($referer) && $referer !== '' && str_starts_with($referer, $this->serverPath))
             return $referer;

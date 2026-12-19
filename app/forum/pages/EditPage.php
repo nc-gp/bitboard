@@ -377,7 +377,7 @@ class EditPage extends PageBase implements PageInterface
         try
         {
             $attachmentConfig = AttachmentController::Config($this->forumData);
-            $uploads = AttachmentController::ValidateUploads($_FILES['attachments'] ?? null, $attachmentConfig);
+            $uploads = AttachmentController::ValidateUploads(Request::File('attachments'), $attachmentConfig);
         }
         catch (AttachmentException $e)
         {

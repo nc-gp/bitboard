@@ -496,6 +496,8 @@ work is finished.
 - [x] Split `AdminPage.php` into a thin dispatcher and section classes under
   `app/forum/pages/Admin/`. The installer flow now covers admin section rendering, category
   create/delete, and audit CSV export.
+- [x] Route direct HTTP and session superglobal reads through `Request` and `SessionManager`
+  helpers across pages, controllers, API, bootstrap, and installer; removed unused `Console.php`.
 
 ### Repository hygiene
 

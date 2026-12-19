@@ -7,6 +7,7 @@ namespace App\Forum\Controllers;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\SessionManager;
 
 /**
  * Tracks which forum, subforum, or thread a member is currently viewing.
@@ -35,7 +36,7 @@ class ViewingController
 
         $key = $type . ':' . $id;
 
-        if (($_SESSION['bb_viewing'] ?? null) === $key)
+        if (SessionManager::Get('bb_viewing') === $key)
             return;
 
         try
@@ -47,7 +48,7 @@ class ViewingController
                 $userID
             );
 
-            $_SESSION['bb_viewing'] = $key;
+            SessionManager::Put('bb_viewing', $key);
         }
         catch (Throwable $e)
         {

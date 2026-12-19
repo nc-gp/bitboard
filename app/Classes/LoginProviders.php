@@ -214,7 +214,7 @@ final class LoginProviders
 
         $db->Query('UPDATE bit_accounts SET last_login = ?, last_ip = ? WHERE id = ?',
             Timezone::StorageNow(),
-            (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+            Request::Ip(),
             $userId
         );
 
@@ -268,7 +268,7 @@ final class LoginProviders
         if (!empty($db->Query('SELECT id FROM bit_accounts WHERE email = ? LIMIT 1', $email)->FetchArray()))
             throw new LoginProviderException(Translator::Get('oauth.email_exists'));
 
-        $ip = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+        $ip = Request::Ip();
         $ipLimit = max(1, min(100, (int) ($forumData->registration_ip_limit ?? 5)));
 
         if (RegistrationController::IsIpBlocked($db, $ip, $ipLimit))

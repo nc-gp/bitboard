@@ -68,7 +68,7 @@ class ThemesSection extends AdminSection
 
         if ($action === 'install')
         {
-            $file = isset($_FILES['theme_zip']) && is_array($_FILES['theme_zip']) ? $_FILES['theme_zip'] : [];
+            $file = Request::File('theme_zip') ?? [];
             $result = ThemeController::Install($file);
         }
         elseif ($action === 'create')

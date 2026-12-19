@@ -7,6 +7,7 @@ namespace App\Forum\Controllers;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\Request;
 use App\Classes\Timezone;
 use App\Classes\Schema;
 use App\Classes\SessionManager;
@@ -75,9 +76,7 @@ class AuditController
             if (SessionManager::IsLogged())
                 $actorID = SessionManager::UserId();
 
-            $ip = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])
-                ? mb_substr($_SERVER['REMOTE_ADDR'], 0, 64)
-                : '';
+            $ip = mb_substr(Request::Ip(), 0, 64);
 
             $db->Query('INSERT INTO bit_audit_log
                 (actor_id, action, target_type, target_id, details, ip_address)

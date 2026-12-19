@@ -328,7 +328,7 @@ class PostPage extends PageBase implements PageInterface
         try
         {
             $uploads = AttachmentController::ValidateUploads(
-                $_FILES['attachments'] ?? null,
+                Request::File('attachments'),
                 AttachmentController::Config($this->forumData)
             );
         }

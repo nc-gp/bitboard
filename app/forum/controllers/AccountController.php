@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Controllers;
 
 use App\Classes\Database;
+use App\Classes\Request;
 use App\Classes\Timezone;
 use App\Classes\Schema;
 use App\Classes\DatabaseException;
@@ -288,7 +289,7 @@ class AccountController
     public static function Create(Database $db, string $username, string $hashedPassword, string $email, int $rankId, bool $isSystem = false)
     {
         $now = Timezone::StorageNow();
-        $db->Query('INSERT INTO bit_accounts (is_system,username,pass,email,avatar,reg_date,reputation,last_ip,last_active,last_login,rank_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)', [$isSystem ? 1 : 0, $username, $hashedPassword, $email, 'default.webp', $now, 0, ($_SERVER['REMOTE_ADDR'] ?? ''), $now, $now, $rankId]);
+        $db->Query('INSERT INTO bit_accounts (is_system,username,pass,email,avatar,reg_date,reputation,last_ip,last_active,last_login,rank_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)', [$isSystem ? 1 : 0, $username, $hashedPassword, $email, 'default.webp', $now, 0, Request::Ip(), $now, $now, $rankId]);
     }
 }
 
