@@ -39,8 +39,9 @@ registration, account settings, admin pages, and admin API flows.
 - **Page factory hardening** (`app/Classes/PageFactory.php`): page identifiers
   are restricted to lowercase alphanumeric/underscore names before class
   autoloading.
-- **Response hardening** (`index.php`, `Api/Classes/ApiResponse.php`): basic
-  anti-sniffing, clickjacking, referrer, and API no-store headers are sent.
+- **Response hardening** (`app/Classes/Response.php`, `index.php`, `api.php`,
+  `Api/Classes/ApiResponse.php`): basic anti-sniffing, clickjacking, referrer, and
+  API no-store headers are sent.
 
 ## Verified controls
 
@@ -72,5 +73,5 @@ registration, account settings, admin pages, and admin API flows.
 ## Automated coverage
 
 `tests/security.php` covers email validation and canonical base URL handling;
-`tests/installer_flow.php` exercises admin API permission/ban enforcement and
-limited-admin route protection on fresh MySQL and SQLite installs.
+`tests/installer_flow.php` exercises admin API permission/ban enforcement, API
+hardening headers, and limited-admin route protection on fresh MySQL and SQLite installs.

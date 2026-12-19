@@ -610,6 +610,12 @@ try
         $apiRes['status'] === 200 && is_array($apiDecoded) && ($apiDecoded['code'] ?? 0) === 200,
         $driver . ' security: authenticated admin API request succeeds' . ($apiRes['status'] !== 200 ? ' (status=' . $apiRes['status'] . ', body=' . substr($apiRes['body'], 0, 200) . ')' : '')
     );
+    check(
+        stripos($apiRes['headers'], 'X-Content-Type-Options: nosniff') !== false
+            && stripos($apiRes['headers'], 'X-Frame-Options: SAMEORIGIN') !== false
+            && stripos($apiRes['headers'], 'Referrer-Policy: strict-origin-when-cross-origin') !== false,
+        $driver . ' security: admin API sends hardening headers'
+    );
 
     App\Forum\Controllers\BanController::Create($securityDb, $adminID, $adminID, 'Installer flow security test', 1);
     $apiRes = curlJson($baseUrl . 'api/settings', $jar, [], $apiCsrf);

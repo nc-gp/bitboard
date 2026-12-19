@@ -9,6 +9,16 @@ namespace App\Classes;
  */
 final class Response
 {
+    /**
+     * Send baseline browser-hardening headers shared by the public entry points.
+     */
+    public static function SecurityHeaders(): void
+    {
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: SAMEORIGIN');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+    }
+
     public static function Json(array $data, int $status = 200): void
     {
         http_response_code($status);
