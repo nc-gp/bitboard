@@ -23,10 +23,10 @@
   </small>
 </p>
 
-> **BitBoard is in early development.** `v0.1.0` passes the release gate (CI across PHP 8.0-8.3
-> and MySQL/MariaDB/SQLite, fresh install and upgrade coverage on Linux and Windows, and a security
-> review), but the project is not production-ready yet. Expect unfinished features, breaking
-> changes, and deferred hardening; see [TODO.md](TODO.md) and [docs/SECURITY.md](docs/SECURITY.md).
+> **BitBoard is in early development.** `v0.2.0` builds on the released v0.1.0 gate: CI covers
+> PHP 8.0-8.4 with MySQL/MariaDB/SQLite, fresh install and upgrade coverage on Linux and Windows,
+> and a security review, but the project is not production-ready yet. Expect unfinished features,
+> breaking changes, and deferred hardening; see [TODO.md](TODO.md) and [docs/SECURITY.md](docs/SECURITY.md).
 
 <p align="center">
   <a href="#screenshots">Screenshots</a> •
@@ -120,8 +120,8 @@ for details.
 
 ## Security
 
-BitBoard **v0.1.0** passed the release gate tracked in [TODO.md](TODO.md): the CI matrix covers
-PHP 8.0-8.3 with MySQL/MariaDB/SQLite, fresh installs and upgrade migrations were verified on
+BitBoard **v0.2.0** builds on the release gate tracked in [TODO.md](TODO.md): the CI matrix covers
+PHP 8.0-8.4 with MySQL/MariaDB/SQLite, fresh installs and upgrade migrations were verified on
 Linux and Windows, and login/admin API paths received a manual security review. The project is
 still early development and **not production-ready**; the remaining hardening recommendations are
 listed in [docs/SECURITY.md](docs/SECURITY.md#residual-hardening-recommendations). Report security

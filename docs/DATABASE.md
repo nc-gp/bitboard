@@ -188,5 +188,5 @@ php tests/migration_upgrade.php
 php tests/installer_flow.php all examples
 ```
 
-CI (`.github/workflows/ci.yml`) runs PHP 8.0-8.3 with MySQL, MariaDB, and
+CI (`.github/workflows/ci.yml`) runs PHP 8.0-8.4 with MySQL, MariaDB, and
 SQLite on Ubuntu, plus a Windows SQLite installer-flow job.

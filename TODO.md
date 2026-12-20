@@ -517,7 +517,7 @@ work is finished.
   pending work, dependency-free constraint, and current installation flow.
 - [x] Keep `cntlines.py` focused on counting code and update the generated README line-count block
   with `python cntlines.py -m`; detailed guides live in `docs/`.
-- [x] Add `.github/workflows/ci.yml` covering PHP 8.0-8.3, MySQL/MariaDB/SQLite, and a
+- [x] Add `.github/workflows/ci.yml` covering PHP 8.0-8.4, MySQL/MariaDB/SQLite, and a
   Windows SQLite installer-flow job.
 - [x] Simplify `docs/DATABASE.md` into a current database reference; removed historical
   step-plan and checklist sections.

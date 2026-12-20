@@ -83,7 +83,7 @@ php tests/migration_upgrade.php
 php tests/installer_flow.php [sqlite|mysql|all] [examples|noexamples]
 ```
 
-CI runs `.github/workflows/ci.yml` across PHP 8.0-8.3 with MySQL, MariaDB, and SQLite on
+CI runs `.github/workflows/ci.yml` across PHP 8.0-8.4 with MySQL, MariaDB, and SQLite on
 Linux, plus a Windows SQLite installer-flow job.
 
 The database tests use the local `app/config.php` MySQL connection and temporary SQLite files
