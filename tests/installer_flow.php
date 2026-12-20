@@ -817,6 +817,156 @@ try
         check(empty($deletedCategory), $driver . ' admin: category delete removes the category');
     }
 
+
+    // Attachment edge cases through HTTP: AJAX reply, fast reply, edit, invalid type, oversize.
+    $edgeForumRow = $securityDb->Query('SELECT id FROM bit_forums ORDER BY id ASC LIMIT 1')->FetchArray();
+    $edgeForumID = (int) ($edgeForumRow['id'] ?? 0);
+    $edgeThreadID = App\Forum\Controllers\ThreadController::Create(
+        $securityDb,
+        $adminID,
+        'Attachment edge coverage thread',
+        '<p>Attachment edge coverage.</p>',
+        false,
+        false,
+        0,
+        $edgeForumID
+    );
+    check($edgeThreadID > 0, $driver . ' attachments: edge coverage thread is created');
+
+    $edgeTxt = $work . DIRECTORY_SEPARATOR . 'edge-note.txt';
+    $edgeLarge = $work . DIRECTORY_SEPARATOR . 'edge-large.txt';
+    $edgeBad = $work . DIRECTORY_SEPARATOR . 'edge-bad.php';
+    file_put_contents($edgeTxt, "Inline edge attachment.\n");
+    file_put_contents($edgeLarge, str_repeat('A', 2048));
+    file_put_contents($edgeBad, '<?php echo "bad";');
+
+    $res = curlRequest('POST', $baseUrl . 'post', $jar, [
+        'csrf_token' => $apiCsrf,
+        'thread' => $edgeThreadID,
+        'page' => 1,
+        'content' => 'AJAX reply inline {{attachment:1}} check.',
+        'attachments[0]' => new CURLFile($edgeTxt, 'text/plain', 'edge-note.txt'),
+    ], false, ['X-Requested-With: XMLHttpRequest', 'Accept: application/json']);
+    $edgeReplyPayload = json_decode($res['body'], true);
+    $edgeReplyID = (int) ($edgeReplyPayload['post_id'] ?? 0);
+    check(
+        $res['status'] === 200 && $edgeReplyID > 0 && !empty($edgeReplyPayload['post_url']),
+        $driver . ' attachments: AJAX reply with upload returns JSON post URL'
+    );
+    $edgeReplyRow = $edgeReplyID > 0
+        ? $securityDb->Query('SELECT post_content FROM bit_posts WHERE id = ?', $edgeReplyID)->FetchArray()
+        : [];
+    check(
+        str_contains((string) ($edgeReplyRow['post_content'] ?? ''), '/attachment/')
+            && str_contains((string) ($edgeReplyRow['post_content'] ?? ''), 'edge-note.txt')
+            && !str_contains((string) ($edgeReplyRow['post_content'] ?? ''), '{{attachment:'),
+        $driver . ' attachments: AJAX reply stores inline attachment markup'
+    );
+
+    $res = curlRequest('POST', $baseUrl . 'post', $jar, [
+        'csrf_token' => $apiCsrf,
+        'ajax' => '1',
+        'thread' => $edgeThreadID,
+        'page' => 1,
+        'content' => 'Fast reply upload {{attachment:1}} check.',
+        'attachments[0]' => new CURLFile($edgeTxt, 'text/plain', 'fast-note.txt'),
+    ], false);
+    $fastReplyPayload = json_decode($res['body'], true);
+    $fastReplyID = (int) ($fastReplyPayload['post_id'] ?? 0);
+    $fastReplyRow = $fastReplyID > 0
+        ? $securityDb->Query('SELECT post_content FROM bit_posts WHERE id = ?', $fastReplyID)->FetchArray()
+        : [];
+    check(
+        $res['status'] === 200 && $fastReplyID > 0
+            && str_contains((string) ($fastReplyRow['post_content'] ?? ''), 'fast-note.txt')
+            && str_contains((string) ($fastReplyRow['post_content'] ?? ''), '/attachment/')
+            && !str_contains((string) ($fastReplyRow['post_content'] ?? ''), '{{attachment:'),
+        $driver . ' attachments: fast-reply multipart upload resolves inline tokens'
+    );
+
+    $res = curlRequest('POST', $baseUrl . 'edit', $jar, [
+        'csrf_token' => $apiCsrf,
+        'type' => 'post',
+        'id' => $edgeReplyID,
+        'action' => 'save',
+        'content' => 'Edited inline {{attachment:1}} replacement.',
+        'attachments[0]' => new CURLFile($edgeTxt, 'text/plain', 'edited-note.txt'),
+    ], false, ['X-Requested-With: XMLHttpRequest', 'Accept: application/json']);
+    $editPayload = json_decode($res['body'], true);
+    $editedRow = $edgeReplyID > 0
+        ? $securityDb->Query('SELECT post_content FROM bit_posts WHERE id = ?', $edgeReplyID)->FetchArray()
+        : [];
+    check(
+        $res['status'] === 200 && !empty($editPayload['ok'])
+            && str_contains((string) ($editPayload['content_html'] ?? ''), 'edited-note.txt')
+            && str_contains((string) ($editPayload['content_html'] ?? ''), '/attachment/')
+            && !str_contains((string) ($editPayload['content_html'] ?? ''), '{{attachment:')
+            && str_contains((string) ($editedRow['post_content'] ?? ''), 'edited-note.txt')
+            && !str_contains((string) ($editedRow['post_content'] ?? ''), '{{attachment:'),
+        $driver . ' attachments: edit-page AJAX update resolves inline replacement'
+    );
+
+    if (!empty($editPayload['redirect']))
+    {
+        $res = curlRequest('GET', (string) $editPayload['redirect'], $jar);
+        $hasErrors = preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) === 1;
+        check(
+            $res['status'] === 200 && !$hasErrors
+                && str_contains($res['body'], 'Edited inline')
+                && str_contains($res['body'], 'edited-note.txt')
+                && !str_contains($res['body'], '{{attachment:'),
+            $driver . ' attachments: edited inline attachment renders on the thread page'
+        );
+    }
+
+    $postsBeforeReject = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_posts')->FetchArray()['total'] ?? 0);
+    $filesBeforeReject = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_attachments')->FetchArray()['total'] ?? 0);
+    $res = curlRequest('POST', $baseUrl . 'post', $jar, [
+        'csrf_token' => $apiCsrf,
+        'thread' => $edgeThreadID,
+        'page' => 1,
+        'content' => 'Should reject invalid attachment type.',
+        'attachments[0]' => new CURLFile($edgeBad, 'application/x-httpd-php', 'edge-bad.php'),
+    ], false, ['X-Requested-With: XMLHttpRequest', 'Accept: application/json']);
+    $badPayload = json_decode($res['body'], true);
+    check(
+        $res['status'] === 422 && is_array($badPayload)
+            && str_contains(strtolower((string) ($badPayload['error'] ?? '')), 'not allowed'),
+        $driver . ' attachments: unsupported upload type is rejected through HTTP'
+    );
+    check(
+        (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_posts')->FetchArray()['total'] ?? 0) === $postsBeforeReject
+            && (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_attachments')->FetchArray()['total'] ?? 0) === $filesBeforeReject,
+        $driver . ' attachments: rejected upload type creates no post or file record'
+    );
+
+    $attachmentMaxRow = $securityDb->Query("SELECT attachment_max_size FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+    $originalAttachmentMax = (int) ($attachmentMaxRow['attachment_max_size'] ?? 5120);
+    $securityDb->Query("UPDATE bit_settings SET attachment_max_size = ? WHERE settings_key = 'core'", 1);
+    $res = curlRequest('POST', $baseUrl . 'post', $jar, [
+        'csrf_token' => $apiCsrf,
+        'thread' => $edgeThreadID,
+        'page' => 1,
+        'content' => 'Should reject oversized attachment.',
+        'attachments[0]' => new CURLFile($edgeLarge, 'text/plain', 'edge-large.txt'),
+    ], false, ['X-Requested-With: XMLHttpRequest', 'Accept: application/json']);
+    $securityDb->Query("UPDATE bit_settings SET attachment_max_size = ? WHERE settings_key = 'core'", $originalAttachmentMax);
+    $oversizePayload = json_decode($res['body'], true);
+    check(
+        $res['status'] === 422 && is_array($oversizePayload)
+            && str_contains((string) ($oversizePayload['error'] ?? ''), '1 KB'),
+        $driver . ' attachments: oversized upload is rejected through HTTP'
+    );
+    check(
+        (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_posts')->FetchArray()['total'] ?? 0) === $postsBeforeReject
+            && (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_attachments')->FetchArray()['total'] ?? 0) === $filesBeforeReject,
+        $driver . ' attachments: rejected oversized upload creates no post or file record'
+    );
+
+    @unlink($edgeTxt);
+    @unlink($edgeLarge);
+    @unlink($edgeBad);
+
     @unlink($limitedJar);
     $securityDb->Close();
 

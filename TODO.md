@@ -319,6 +319,8 @@ Items marked **good first issue** are small and self-contained.
 - [x] Attachment editor improvements: drag-and-drop and clipboard paste, image thumbnails, file
   type icons, per-file removal and validation, insert-at-cursor tokens rendered inline once,
   XHR upload progress with AJAX post/edit handling, and preview placeholder chips.
+- [x] Add HTTP attachment edge-case coverage for AJAX replies, fast-reply multipart uploads,
+  edit-page inline replacement, invalid file types, and oversized uploads.
 - [x] Thread subscriptions: subscribe/unsubscribe from the thread page, with a reply
   notification (including a direct post anchor) for every new reply by another member.
 - [x] "Watch forum" notifications for forums and subforums, with watch/unwatch buttons, a

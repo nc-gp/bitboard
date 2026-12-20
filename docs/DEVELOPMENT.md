@@ -89,8 +89,10 @@ Linux, plus a Windows SQLite installer-flow job.
 The database tests use the local `app/config.php` MySQL connection and temporary SQLite files
 under `app/storage/`. `tests/installer_flow.php` copies the project to a temporary directory,
 starts PHP's built-in server, and exercises fresh MySQL/SQLite installs, query-count debug
-output, CLI health/backup/restore, bundled mods, and admin panel sections (rendering, category
-create/delete, and audit CSV export). It requires the `curl` extension and MySQL;
+output, CLI health/backup/restore, bundled mods, admin panel sections (rendering, category
+create/delete, and audit CSV export), and attachment HTTP edge cases (AJAX replies, fast-reply
+uploads, inline edit replacement, invalid types, and oversized files). It requires the `curl`
+extension and MySQL;
 set `BB_TEST_MYSQL_HOST`, `BB_TEST_MYSQL_USER`, and `BB_TEST_MYSQL_PASS` to override the default
 `localhost` / `root` / empty credentials.
 
