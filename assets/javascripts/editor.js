@@ -172,10 +172,63 @@
                 preview.innerHTML = data && data.html
                     ? data.html
                     : '<p class="bb-editor-preview-empty">' + t('nothingPreview', 'Nothing to preview yet.') + '</p>';
+
+                if (data && data.html)
+                    renderPreviewAttachments();
             } catch (error) {
                 preview.innerHTML = '<p class="bb-editor-preview-empty">' + t('previewFailed', 'Unable to render the preview.') + '</p>';
                 notify(error && error.message ? error.message : t('previewFailed', 'Unable to render the preview.'));
             }
+        };
+
+        const renderPreviewAttachments = () => {
+            if (!preview)
+                return;
+
+            const upload = form.querySelector('[data-attachment-upload] input[type="file"]');
+            const files = upload && upload.files ? Array.from(upload.files) : [];
+            const walker = document.createTreeWalker(preview, NodeFilter.SHOW_TEXT);
+            const textNodes = [];
+
+            while (walker.nextNode())
+                textNodes.push(walker.currentNode);
+
+            textNodes.forEach(node => {
+                if (!node.nodeValue || !node.nodeValue.includes('{{attachment:'))
+                    return;
+
+                const fragment = document.createDocumentFragment();
+                const pattern = /\{\{attachment:(\d+)\}\}/g;
+                let cursor = 0;
+                let match;
+
+                while ((match = pattern.exec(node.nodeValue)) !== null) {
+                    if (match.index > cursor)
+                        fragment.appendChild(document.createTextNode(node.nodeValue.slice(cursor, match.index)));
+
+                    const index = parseInt(match[1], 10) - 1;
+                    const file = files[index];
+                    const chip = document.createElement('span');
+                    chip.className = 'bb-editor-attachment-preview';
+
+                    const icon = document.createElement('i');
+                    icon.className = 'ti ti-paperclip';
+                    icon.setAttribute('aria-hidden', 'true');
+
+                    const label = document.createElement('span');
+                    label.textContent = file ? file.name : 'Attachment ' + (index + 1);
+
+                    chip.append(icon, label);
+                    fragment.appendChild(chip);
+                    cursor = pattern.lastIndex;
+                }
+
+                if (cursor < node.nodeValue.length)
+                    fragment.appendChild(document.createTextNode(node.nodeValue.slice(cursor)));
+
+                if (node.parentNode)
+                    node.parentNode.replaceChild(fragment, node);
+            });
         };
 
         const togglePreview = () => {

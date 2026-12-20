@@ -41,14 +41,26 @@
         }
 
         try {
-            const body = new FormData(form);
-            body.set('ajax', '1');
+            let data = null;
 
-            const data = await BB.ajax(form.getAttribute('action') || window.location.href, {
-                method: 'POST',
-                body: body,
-                responseType: 'json'
-            });
+            if (hasFiles && window.BB && typeof window.BB.uploadForm === 'function') {
+                const result = await window.BB.uploadForm(form);
+                data = result ? result.data : null;
+
+                if ((!data || data.error) && result && result.data === null && result.responseURL) {
+                    window.location.assign(result.responseURL);
+                    return;
+                }
+            } else {
+                const body = new FormData(form);
+                body.set('ajax', '1');
+
+                data = await BB.ajax(form.getAttribute('action') || window.location.href, {
+                    method: 'POST',
+                    body: body,
+                    responseType: 'json'
+                });
+            }
 
             if (!data || data.error) {
                 notify(data && data.error ? data.error : t('postFailed', 'Unable to post your reply.'));

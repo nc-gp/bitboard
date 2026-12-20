@@ -6,6 +6,7 @@ use App\Classes\EmailUtils;
 use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\UrlManager;
+use App\Forum\Controllers\AttachmentController;
 
 require_once dirname(__DIR__) . '/auto_loader.php';
 
@@ -109,6 +110,23 @@ $probeInfo = SessionManager::GetInformation('probe');
 check($probeInfo !== null && ($probeInfo['msg'] ?? '') === 'Saved' && ($probeInfo['rgb'] ?? '') === '1, 2, 3', 'session: flash information is readable');
 SessionManager::RemoveInformation('probe');
 check(SessionManager::GetInformation('probe') === null, 'session: removed flash information is gone');
+
+// Inline attachment tokens resolve only to uploaded attachments and escape names.
+$inlineHtml = AttachmentController::ResolveInline(
+    '<p>Photo {{attachment:1}}, file {{attachment:2}}, missing {{attachment:9}}</p>',
+    [
+        ['attachment_id' => 7, 'name' => '<b>Photo</b>.png', 'mime' => 'image/png', 'size' => 2048],
+        ['attachment_id' => 8, 'name' => 'notes.txt', 'mime' => 'text/plain', 'size' => 512],
+    ]
+);
+check(
+    str_contains($inlineHtml, 'src="/attachment/7"') && str_contains($inlineHtml, 'alt="&lt;b&gt;Photo&lt;/b&gt;.png"'),
+    'attachments: inline image markup escapes names and uses uploaded IDs'
+);
+check(
+    str_contains($inlineHtml, 'href="/attachment/8"') && str_contains($inlineHtml, 'notes.txt (512 B)') && !str_contains($inlineHtml, '{{attachment:'),
+    'attachments: inline file tokens resolve and unknown tokens are removed'
+);
 
 if ($failed > 0)
 {

@@ -1,11 +1,32 @@
 <div class="attachment-upload" data-attachment-upload data-max-files="{max_files}" data-max-size-kb="{max_size_kb}" data-max-size-label="{max_size}">
-    <label for="{id}">
+    <div class="attachment-upload-title">
+        <i class="ti ti-paperclip" aria-hidden="true"></i>
         <span>{t:attachments.label}</span>
-        <input id="{id}" type="file" name="attachments[]" accept="{accept}" aria-label="{t:attachments.aria}" multiple>
+    </div>
+
+    <input id="{id}" class="attachment-input" type="file" name="attachments[]" accept="{accept}" aria-label="{t:attachments.aria}" multiple>
+
+    <label class="attachment-dropzone" for="{id}">
+        <span class="attachment-dropzone-icon"><i class="ti ti-cloud-upload" aria-hidden="true"></i></span>
+        <span class="attachment-dropzone-copy">
+            <strong>{t:attachments.drop_title}</strong>
+            <span>{t:attachments.drop_hint}</span>
+        </span>
     </label>
-    <p class="attachment-hint">
-        {t:attachments.hint}
-    </p>
-    <ul class="attachment-selected" data-attachment-selected hidden></ul>
+
+    <p class="attachment-hint">{t:attachments.hint}</p>
+
+    <div class="attachment-toolbar" data-attachment-toolbar hidden>
+        <span class="attachment-summary" data-attachment-summary></span>
+    </div>
+
+    <ul class="attachment-selected" data-attachment-selected aria-label="{t:attachments.selected_aria}" hidden></ul>
     <p class="attachment-selected-message" data-attachment-message role="status" aria-live="polite" hidden></p>
+
+    <div class="attachment-progress" data-attachment-progress hidden>
+        <div class="attachment-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="attachment-progress-bar" data-attachment-progress-bar></div>
+        </div>
+        <p class="attachment-progress-text" data-attachment-progress-text role="status" aria-live="polite"></p>
+    </div>
 </div>

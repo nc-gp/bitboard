@@ -229,6 +229,21 @@
     font-size: 0.9rem;
 }
 
+.bb-editor-attachment-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: 999px;
+    background: var(--opposite-x2);
+    font-size: 0.82em;
+}
+
+.bb-editor-attachment-preview i {
+    color: var(--link-color);
+}
+
 .bb-editor.is-previewing textarea {
     display: none;
 }

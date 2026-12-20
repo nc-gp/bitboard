@@ -81,16 +81,268 @@
     background: var(--opposite);
 }
 
-.attachment-upload label > span {
-    display: block;
-    margin-bottom: 6px;
+.attachment-upload-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 9px;
+    color: var(--muted-text);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.attachment-upload-title i {
+    color: var(--link-color);
+    font-size: 1rem;
+}
+
+.attachment-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    border: 0;
+    opacity: 0;
+}
+
+.attachment-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px dashed var(--opposite-x2);
+    border-radius: var(--border-radius);
+    background: var(--opposite);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.attachment-dropzone:hover,
+.attachment-dropzone:focus-within,
+.attachment-upload.is-dragover .attachment-dropzone {
+    border-color: var(--primary);
+    background: var(--primary-focus);
+}
+
+.attachment-input:focus-visible + .attachment-dropzone {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.attachment-dropzone-icon {
+    display: inline-flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--opposite-x2);
+    color: var(--link-color);
+}
+
+.attachment-dropzone-icon i {
+    font-size: 1.1rem;
+}
+
+.attachment-dropzone-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    color: var(--muted-text);
+    font-size: 0.76rem;
+    line-height: 1.35;
+}
+
+.attachment-dropzone-copy strong {
+    color: var(--h2-color, inherit);
+    font-size: 0.84rem;
     font-weight: 600;
 }
 
 .attachment-hint {
-    margin: 6px 0 0;
+    margin: 7px 0 0;
     color: var(--muted-text);
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+.attachment-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.attachment-toolbar[hidden] {
+    display: none;
+}
+
+.attachment-summary {
+    color: var(--muted-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.attachment-selected {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.attachment-selected[hidden] {
+    display: none;
+}
+
+.attachment-selected-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    margin: 0;
+    padding: 7px 8px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: var(--border-radius);
+    background: var(--opposite);
     font-size: 0.78rem;
+}
+
+.attachment-selected-thumb {
+    display: inline-flex;
+    flex: 0 0 38px;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--opposite-x2);
+    color: var(--link-color);
+    font-size: 1.05rem;
+}
+
+.attachment-selected-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.attachment-selected-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.attachment-selected-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attachment-selected-size {
+    color: var(--muted-text);
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+
+.attachment-selected-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 2px;
+}
+
+.attachment-selected-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0 !important;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted-text);
+    font-size: 0.76rem;
+    line-height: 1;
+    cursor: pointer;
+    --box-shadow: none;
+    box-shadow: none;
+}
+
+.attachment-selected-action:hover,
+.attachment-selected-action:focus-visible {
+    background: var(--opposite-x2);
+    color: var(--link-color);
+}
+
+.attachment-selected-insert {
+    width: auto;
+    gap: 4px;
+    padding: 0 7px !important;
+    font-weight: 600;
+}
+
+.attachment-selected-remove:hover,
+.attachment-selected-remove:focus-visible {
+    color: var(--danger-text);
+}
+
+.attachment-selected-message {
+    margin: 6px 0 0;
+    color: var(--danger-text);
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+
+.attachment-selected-message[hidden] {
+    display: none;
+}
+
+.attachment-progress {
+    margin: 10px 0 0;
+}
+
+.attachment-progress[hidden] {
+    display: none;
+}
+
+.attachment-progress-track {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--opposite-x2);
+}
+
+.attachment-progress-bar {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary);
+    transition: width 0.16s ease;
+}
+
+.attachment-progress-text {
+    margin: 5px 0 0;
+    color: var(--muted-text);
+    font-size: 0.74rem;
 }
 
 .attachment-manage-items {
@@ -130,58 +382,8 @@
     .attachment-name {
         max-width: 19ch;
     }
-}
 
-.attachment-selected {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 8px 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.attachment-selected[hidden] {
-    display: none;
-}
-
-.attachment-selected-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 4px 9px;
-    border: 1px solid var(--opposite-x2);
-    border-radius: 999px;
-    background: var(--opposite-x2);
-    font-size: 0.76rem;
-}
-
-.attachment-selected-item.is-invalid {
-    border-color: var(--danger-text);
-    color: var(--danger-text);
-}
-
-.attachment-selected-name {
-    max-width: 220px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.attachment-selected-size {
-    color: var(--muted-text);
-    font-size: 0.7rem;
-    white-space: nowrap;
-}
-
-.attachment-selected-message {
-    margin: 6px 0 0;
-    color: var(--danger-text);
-    font-size: 0.78rem;
-    line-height: 1.4;
-}
-
-.attachment-selected-message[hidden] {
-    display: none;
+    .attachment-selected {
+        grid-template-columns: 1fr;
+    }
 }

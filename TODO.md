@@ -316,6 +316,9 @@ Items marked **good first issue** are small and self-contained.
 - [x] Attachments/uploads with extension/MIME/size validation, private storage, editor and
   fast-reply uploads, controlled download links, per-post limits, admin-configurable limits and
   formats, and cleanup on deletion.
+- [x] Attachment editor improvements: drag-and-drop and clipboard paste, image thumbnails, file
+  type icons, per-file removal and validation, insert-at-cursor tokens rendered inline once,
+  XHR upload progress with AJAX post/edit handling, and preview placeholder chips.
 - [x] Thread subscriptions: subscribe/unsubscribe from the thread page, with a reply
   notification (including a direct post anchor) for every new reply by another member.
 - [x] "Watch forum" notifications for forums and subforums, with watch/unwatch buttons, a

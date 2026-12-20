@@ -127,7 +127,7 @@ function removeTree(string $path): void
     @rmdir($path);
 }
 
-function curlRequest(string $method, string $url, string $cookieJar, ?array $postFields = null, bool $follow = true): array
+function curlRequest(string $method, string $url, string $cookieJar, ?array $postFields = null, bool $follow = true, array $headers = []): array
 {
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -140,8 +140,18 @@ function curlRequest(string $method, string $url, string $cookieJar, ?array $pos
         CURLOPT_COOKIEFILE => $cookieJar,
         CURLOPT_CUSTOMREQUEST => $method,
     ]);
-    if ($postFields !== null)
-        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postFields));
+    if ($headers !== [])
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    if ($postFields !== null) {
+        $hasFile = false;
+        foreach ($postFields as $value) {
+            if ($value instanceof CURLFile) {
+                $hasFile = true;
+                break;
+            }
+        }
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $hasFile ? $postFields : http_build_query($postFields));
+    }
 
     $raw = curl_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -822,6 +832,38 @@ try
         check(!str_contains($res['body'], 'data-hover-card="thread"'), $driver . ' hover: thread links no longer request hover previews');
         $res = curlRequest('GET', $baseUrl . 'subforum/' . $bugsSubforumID . '/page/1', $jar);
         check($res['status'] === 200 && str_contains($res['body'], 'Example bug report template'), $driver . ' installer: example subforum lists seeded thread');
+
+        // AJAX new-thread upload returns JSON and resolves inline attachment tokens.
+        $inlineFile = $work . DIRECTORY_SEPARATOR . 'inline-note.txt';
+        file_put_contents($inlineFile, "Attached note for inline placement.\n");
+        $res = curlRequest('POST', $baseUrl . 'post', $jar, [
+            'csrf_token' => $apiCsrf,
+            'forum' => $generalForumID,
+            'thread_title' => 'Inline attachment test thread',
+            'content' => 'Hello {{attachment:1}} and @alice - inline attachment check.',
+            'attachments[0]' => new CURLFile($inlineFile, 'text/plain', 'inline-note.txt'),
+        ], false, ['X-Requested-With: XMLHttpRequest', 'Accept: application/json']);
+        $inlinePayload = json_decode($res['body'], true);
+        check(
+            $res['status'] === 200 && is_array($inlinePayload)
+                && !empty($inlinePayload['thread_url'])
+                && str_contains((string) $inlinePayload['thread_url'], '/thread/'),
+            $driver . ' attachments: AJAX new thread with upload returns JSON thread URL'
+        );
+        if (!empty($inlinePayload['thread_url']))
+        {
+            $res = curlRequest('GET', (string) $inlinePayload['thread_url'], $jar);
+            $hasErrors = preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) === 1;
+            check(
+                $res['status'] === 200 && !$hasErrors
+                    && str_contains($res['body'], 'inline-note.txt')
+                    && str_contains($res['body'], '/attachment/')
+                    && !str_contains($res['body'], '{{attachment:')
+                    && !str_contains($res['body'], 'attachment-list'),
+                $driver . ' attachments: inline token renders once inside the post content'
+            );
+        }
+        @unlink($inlineFile);
     }
 
     // Tools: health, backup, restore.

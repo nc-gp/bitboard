@@ -419,8 +419,19 @@ class EditPage extends PageBase implements PageInterface
             if ($this->type === 'thread')
             {
                 ContentController::UpdateThread($this->database, $this->id, $editorID, $this->titleValue, $html, $this->prefixID);
-                AttachmentController::StoreUploads($this->database, $uploads, $editorID, $this->id, 0);
+                $uploaded = AttachmentController::StoreUploads($this->database, $uploads, $editorID, $this->id, 0);
                 AttachmentController::DeleteForContent($this->database, $removeIDs, $this->id, 0);
+
+                if ($uploaded !== [])
+                {
+                    $resolvedHtml = AttachmentController::ResolveInline($html, $uploaded);
+
+                    if ($resolvedHtml !== $html)
+                    {
+                        $this->database->Query('UPDATE bit_threads SET thread_content = ? WHERE id = ?', $resolvedHtml, $this->id);
+                        $html = $resolvedHtml;
+                    }
+                }
 
                 if (SessionManager::IsStaff())
                 {
@@ -448,8 +459,19 @@ class EditPage extends PageBase implements PageInterface
             }
 
             ContentController::UpdatePost($this->database, $this->id, $editorID, $html);
-            AttachmentController::StoreUploads($this->database, $uploads, $editorID, $this->threadID, $this->id);
+            $uploaded = AttachmentController::StoreUploads($this->database, $uploads, $editorID, $this->threadID, $this->id);
             AttachmentController::DeleteForContent($this->database, $removeIDs, $this->threadID, $this->id);
+
+            if ($uploaded !== [])
+            {
+                $resolvedHtml = AttachmentController::ResolveInline($html, $uploaded);
+
+                if ($resolvedHtml !== $html)
+                {
+                    $this->database->Query('UPDATE bit_posts SET post_content = ? WHERE id = ?', $resolvedHtml, $this->id);
+                    $html = $resolvedHtml;
+                }
+            }
 
             if (SessionManager::IsStaff())
             {

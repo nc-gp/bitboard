@@ -359,11 +359,13 @@ class PostPage extends PageBase implements PageInterface
                 if ($newThreadID <= 0)
                     throw new Exception('The new thread ID could not be determined.');
 
+                $uploaded = [];
+
                 if (count($uploads) > 0)
                 {
                     try
                     {
-                        AttachmentController::StoreUploads(
+                        $uploaded = AttachmentController::StoreUploads(
                             $this->database,
                             $uploads,
                             $userId,
@@ -375,6 +377,17 @@ class PostPage extends PageBase implements PageInterface
                     {
                         ContentController::DeleteThread($this->database, $newThreadID);
                         throw $e;
+                    }
+                }
+
+                if ($uploaded !== [])
+                {
+                    $resolvedHtml = AttachmentController::ResolveInline($html, $uploaded);
+
+                    if ($resolvedHtml !== $html)
+                    {
+                        $this->database->Query('UPDATE bit_threads SET thread_content = ? WHERE id = ?', $resolvedHtml, $newThreadID);
+                        $html = $resolvedHtml;
                     }
                 }
 
@@ -414,6 +427,15 @@ class PostPage extends PageBase implements PageInterface
                     $threadUrl
                 );
 
+                if ($this->ajax)
+                {
+                    $this->RespondJson([
+                        'thread_id' => $newThreadID,
+                        'thread_url' => $threadUrl,
+                        'redirect' => $threadUrl,
+                    ]);
+                }
+
                 UrlManager::Redirect($threadUrl);
             }
 
@@ -422,11 +444,13 @@ class PostPage extends PageBase implements PageInterface
             if ($newPostID <= 0)
                 throw new Exception('The new post ID could not be determined.');
 
+            $uploaded = [];
+
             if (count($uploads) > 0)
             {
                 try
                 {
-                    AttachmentController::StoreUploads(
+                    $uploaded = AttachmentController::StoreUploads(
                         $this->database,
                         $uploads,
                         $userId,
@@ -438,6 +462,17 @@ class PostPage extends PageBase implements PageInterface
                 {
                     ContentController::DeletePost($this->database, $newPostID);
                     throw $e;
+                }
+            }
+
+            if ($uploaded !== [])
+            {
+                $resolvedHtml = AttachmentController::ResolveInline($html, $uploaded);
+
+                if ($resolvedHtml !== $html)
+                {
+                    $this->database->Query('UPDATE bit_posts SET post_content = ? WHERE id = ?', $resolvedHtml, $newPostID);
+                    $html = $resolvedHtml;
                 }
             }
 

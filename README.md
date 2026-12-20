@@ -18,7 +18,7 @@
 <p align="center">
   <small>
     <!-- line-count:start -->
-    47,953 lines of code across 536 files
+    48,923 lines of code across 536 files
     <!-- line-count:end -->
   </small>
 </p>
@@ -52,7 +52,8 @@ CDN.
 
 - **Forum:** categories, forums, and subforums; threads and replies; Markdown editing with preview
   and drafts; quotes, reactions, mentions, subscriptions, read tracking, and search filters.
-- **Content:** private attachments with validation and cleanup; safe Markdown rendering; SEO slugs,
+- **Content:** private attachments with a drag-and-drop, paste, and thumbnail tray; inline placement
+  in posts, upload progress, validation, and cleanup; safe Markdown rendering; SEO slugs,
   canonical URLs, OpenGraph/Twitter metadata, sitemap, and feed.
 - **Accounts:** registration controls, email activation, password reset, account settings and
   deletion, bans, CSRF protection, and configurable email delivery.

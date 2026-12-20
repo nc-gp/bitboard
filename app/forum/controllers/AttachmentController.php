@@ -9,6 +9,8 @@ use finfo;
 use App\Classes\AttachmentException;
 use App\Classes\Database;
 use App\Classes\Schema;
+use App\Classes\Template;
+use App\Classes\UrlManager;
 use App\Classes\Mods\ModManager;
 
 /**
@@ -180,6 +182,7 @@ class AttachmentController
      * Move validated uploads into private storage and create their records.
      *
      * @param array<int, array{tmp_name:string,name:string,mime:string,extension:string,size:int}> $files
+     * @return array<int, array{attachment_id:int,user_id:int,thread_id:int,post_id:int,name:string,mime:string,size:int}>
      */
     public static function StoreUploads(
         Database $db,
@@ -187,10 +190,10 @@ class AttachmentController
         int $userID,
         int $threadID,
         int $postID
-    ): void
+    ): array
     {
         if (count($files) === 0)
-            return;
+            return [];
 
         $root = self::StorageRoot();
         $stored = [];
@@ -258,6 +261,54 @@ class AttachmentController
 
         foreach ($uploaded as $attachment)
             ModManager::Dispatch('attachment.uploaded', $attachment);
+
+        return $uploaded;
+    }
+
+    /**
+     * Replace inline placement tokens with safe attachment markup.
+     *
+     * Tokens use the one-based validation order of uploaded files, so they can
+     * only reference attachments stored by the same request.
+     *
+     * @param array<int, array{attachment_id:int,name?:string,mime?:string,size?:int}> $uploaded
+     */
+    public static function ResolveInline(string $html, array $uploaded): string
+    {
+        if ($html === '' || $uploaded === [] || !str_contains($html, '{{attachment:'))
+            return $html;
+
+        $resolved = preg_replace_callback('/\{\{attachment:(\d+)\}\}/', static function (array $match) use ($uploaded): string {
+            $index = (int) $match[1] - 1;
+
+            if (!isset($uploaded[$index]))
+                return '';
+
+            $attachment = $uploaded[$index];
+            $attachmentID = (int) ($attachment['attachment_id'] ?? 0);
+
+            if ($attachmentID <= 0)
+                return '';
+
+            $basePath = parse_url(UrlManager::GetPath(), PHP_URL_PATH);
+
+            if (!is_string($basePath) || $basePath === '')
+                $basePath = '/';
+
+            $url = rtrim($basePath, '/') . '/attachment/' . $attachmentID;
+            $name = (string) ($attachment['name'] ?? 'attachment');
+            $size = self::FormatSize((int) ($attachment['size'] ?? 0));
+            $escapedUrl = Template::Escape($url);
+            $escapedName = Template::Escape($name);
+            $title = Template::Escape($name . ' (' . $size . ')');
+
+            if (str_starts_with((string) ($attachment['mime'] ?? ''), 'image/'))
+                return '<a href="' . $escapedUrl . '" target="_blank" rel="noopener"><img src="' . $escapedUrl . '" alt="' . $escapedName . '" title="' . $title . '"></a>';
+
+            return '<a href="' . $escapedUrl . '" target="_blank" rel="noopener" title="' . $title . '">' . $escapedName . ' (' . Template::Escape($size) . ')</a>';
+        }, $html);
+
+        return $resolved ?? $html;
     }
 
     public static function GetForThread(Database $db, int $threadID): array

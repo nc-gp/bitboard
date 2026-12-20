@@ -185,7 +185,7 @@ class ThreadPage extends PageBase implements PageInterface
             'user_id' => (int) $thread['user_id'],
         ]);
         $threadContentTemplate->AddEntry('{thread_content}', $threadContent);
-        $threadContentTemplate->AddEntry('{thread_attachments}', AttachmentWidget::Render($this->attachmentsByPost[0] ?? []));
+        $threadContentTemplate->AddEntry('{thread_attachments}', AttachmentWidget::Render($this->attachmentsByPost[0] ?? [], $threadContent));
         $threadContentTemplate->AddEntry('{thread_moderation}', $this->BuildModeration());
 
         $threadQuote = '';
@@ -337,7 +337,7 @@ class ThreadPage extends PageBase implements PageInterface
                 'user_id' => (int) $post['user_id'],
             ]);
             $postTemplate->AddEntry('{post_content}', $postContent);
-            $postTemplate->AddEntry('{post_attachments}', AttachmentWidget::Render($this->attachmentsByPost[(int) $post['id']] ?? []));
+            $postTemplate->AddEntry('{post_attachments}', AttachmentWidget::Render($this->attachmentsByPost[(int) $post['id']] ?? [], $postContent));
 
             $postQuote = '';
             if ($this->CanReply())

@@ -13,8 +13,17 @@ use App\Forum\Controllers\AttachmentController;
  */
 class AttachmentWidget
 {
-    public static function Render(array $attachments): string
+    public static function Render(array $attachments, string $contentHtml = ''): string
     {
+        if ($contentHtml !== '')
+        {
+            $attachments = array_values(array_filter($attachments, static function (array $attachment) use ($contentHtml): bool {
+                $id = (int) ($attachment['id'] ?? 0);
+
+                return $id <= 0 || preg_match('~attachment/' . $id . '(?![0-9])~', $contentHtml) !== 1;
+            }));
+        }
+
         if (count($attachments) === 0)
             return '';
 
