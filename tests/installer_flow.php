@@ -341,7 +341,7 @@ $port = findFreePort();
 $baseUrl = 'http://127.0.0.1:' . $port . '/';
 $serverLog = $copy . DIRECTORY_SEPARATOR . 'server.log';
 $proc = proc_open(
-    [PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $copy, $router],
+    [PHP_BINARY, '-d', 'opcache.enable=0', '-d', 'opcache.enable_cli=0', '-d', 'opcache.revalidate_freq=0', '-S', '127.0.0.1:' . $port, '-t', $copy, $router],
     [0 => ['pipe', 'r'], 1 => ['file', $serverLog, 'a'], 2 => ['file', $serverLog, 'a']],
     $pipes,
     $copy
