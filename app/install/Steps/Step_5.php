@@ -110,7 +110,8 @@ class Step_5 extends StepBase implements StepInterface
                         throw new Exception('The administrator account could not be found.');
 
                     ExampleContent::SeedBoards($db);
-                    ExampleContent::SeedPosts($db, $adminID);
+                    $memberIDs = ExampleContent::SeedMembers($db);
+                    ExampleContent::SeedPosts($db, $adminID, $memberIDs);
                 }
 
                 $db->Commit();

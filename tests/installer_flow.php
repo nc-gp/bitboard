@@ -503,8 +503,8 @@ try
             'bit_categories' => 2,
             'bit_forums' => 4,
             'bit_subforums' => 1,
-            'bit_threads' => 6,
-            'bit_posts' => 6,
+            'bit_threads' => 10,
+            'bit_posts' => 15,
         ];
         foreach ($exampleCounts as $table => $expected)
         {
@@ -515,7 +515,26 @@ try
         $exampleThread = $db->Query('SELECT id, user_id FROM bit_threads WHERE thread_title = ? LIMIT 1', 'What are you working on this week?')->FetchArray();
         check(!empty($exampleThread) && (int) ($exampleThread['user_id'] ?? 0) === $adminID, $driver . ' installer: example threads are authored by the first administrator');
         $exampleReplies = $db->Query('SELECT COUNT(*) AS total FROM bit_posts WHERE thread_id = ?', (int) ($exampleThread['id'] ?? 0))->FetchArray();
-        check((int) ($exampleReplies['total'] ?? 0) === 2, $driver . ' installer: example thread has seeded replies');
+        check((int) ($exampleReplies['total'] ?? 0) === 4, $driver . ' installer: example thread has seeded replies');
+        $exampleMembers = $db->Query("SELECT id, username, is_system, email_verified_at, bio FROM bit_accounts WHERE username IN ('alice','bruno','casey','daria') ORDER BY username ASC")->FetchAll();
+        $exampleMembersValid = count($exampleMembers) === 4;
+        foreach ($exampleMembers as $memberRow)
+        {
+            if ((int) ($memberRow['is_system'] ?? 1) !== 0 || empty($memberRow['email_verified_at']) || trim((string) ($memberRow['bio'] ?? '')) === '')
+                $exampleMembersValid = false;
+        }
+        check($exampleMembersValid, $driver . ' installer: example member accounts are verified and ready for mentions');
+        $exampleAliceID = 0;
+        foreach ($exampleMembers as $memberRow)
+        {
+            if (($memberRow['username'] ?? '') === 'alice')
+                $exampleAliceID = (int) $memberRow['id'];
+        }
+        $memberThread = $db->Query('SELECT user_id, thread_content FROM bit_threads WHERE thread_title = ? LIMIT 1', 'Which tools do you use every day?')->FetchArray();
+        check(
+            !empty($memberThread) && (int) ($memberThread['user_id'] ?? 0) === $exampleAliceID && str_contains((string) ($memberThread['thread_content'] ?? ''), '@bruno'),
+            $driver . ' installer: example member thread is authored by an example member with a mention'
+        );
         $generalForum = $db->Query('SELECT id FROM bit_forums WHERE forum_name = ? LIMIT 1', 'General Discussion')->FetchArray();
         $bugsSubforum = $db->Query('SELECT id FROM bit_subforums WHERE subforum_name = ? LIMIT 1', 'Bug Reports')->FetchArray();
         $exampleThreadID = (int) ($exampleThread['id'] ?? 0);
@@ -610,6 +629,21 @@ try
     $res = curlRequest('GET', $baseUrl . 'mentions?q=install', $guestJar);
     check($res['status'] === 401, $driver . ' mentions: autocomplete requires login');
     @unlink($guestJar);
+    if ($includeExamples)
+    {
+        $res = curlRequest('GET', $baseUrl . 'mentions?q=ali', $jar);
+        $alicePayload = json_decode($res['body'], true);
+        $aliceResult = $alicePayload['users'][0] ?? [];
+        check(
+            $res['status'] === 200 && ($aliceResult['username'] ?? '') === 'alice',
+            $driver . ' mentions: autocomplete returns seeded example member'
+        );
+        $res = curlRequest('GET', $baseUrl . 'hover/member/' . (int) ($aliceResult['id'] ?? 0), $jar);
+        check(
+            $res['status'] === 200 && str_contains($res['body'], 'bb-hover-member') && str_contains($res['body'], 'Front-end tinkerer'),
+            $driver . ' hover: seeded example member profile renders in the hover card'
+        );
+    }
     $res = curlRequest('GET', $baseUrl . 'hover/member/' . $adminID, $jar);
     check($res['status'] === 200 && str_contains($res['body'], 'bb-hover-member'), $driver . ' hover: member hover card still renders');
     $res = curlRequest('GET', $baseUrl . 'hover/thread/1', $jar);
@@ -781,6 +815,7 @@ try
     {
         $res = curlRequest('GET', $baseUrl . 'thread/' . $exampleThreadID . '/page/1', $jar);
         check($res['status'] === 200 && str_contains($res['body'], 'What are you working on this week?') && str_contains($res['body'], 'note-taking setup'), $driver . ' installer: example thread page renders title and replies');
+        check(str_contains($res['body'], 'class="mention"') && str_contains($res['body'], '@alice'), $driver . ' installer: example thread renders contained member mentions');
         check(preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) !== 1, $driver . ' installer: example thread page has no PHP errors');
         $res = curlRequest('GET', $baseUrl . 'forum/' . $generalForumID . '/page/1', $jar);
         check($res['status'] === 200 && str_contains($res['body'], 'What are you working on this week?'), $driver . ' installer: example forum lists seeded thread');

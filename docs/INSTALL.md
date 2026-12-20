@@ -41,7 +41,8 @@ before exposing the forum publicly.
 The installer creates the first administrator with a verified email address, so that account can
 sign in immediately. Later registrations still require email activation. Installer step 5 includes
 an enabled-by-default **Include example content** option that seeds example categories, forums,
-threads, and replies authored by the first administrator; uncheck it for a minimal forum.
+member accounts, threads, and replies; uncheck it for a minimal forum. Example member accounts
+use random passwords meant for testing mentions, profiles, and hover cards, not for signing in.
 
 Installing or deleting themes from the admin panel requires write access to `themes/`. Leave it
 writable if you manage themes from the browser; otherwise remove write access after copying the
