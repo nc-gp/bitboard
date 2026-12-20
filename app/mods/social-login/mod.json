@@ -10,87 +10,119 @@
         "core": "1.0.0",
         "php": "8.0"
     },
+    "setting_groups": [
+        {
+            "id": "discord",
+            "label": "Discord",
+            "description": "OAuth2 application from the Discord Developer Portal.",
+            "icon": "ti-brand-discord"
+        },
+        {
+            "id": "google",
+            "label": "Google",
+            "description": "OAuth2 client from Google Cloud Console.",
+            "icon": "ti-brand-google"
+        },
+        {
+            "id": "github",
+            "label": "GitHub",
+            "description": "OAuth App from GitHub Developer settings.",
+            "icon": "ti-brand-github"
+        }
+    ],
     "settings": [
         {
             "key": "discord_client_id",
-            "label": "Discord: Client ID",
+            "group": "discord",
+            "label": "Client ID",
             "type": "text",
             "default": "",
             "hint": "OAuth2 Client ID from the Discord Developer Portal (OAuth2). Leave empty to hide Discord."
         },
         {
             "key": "discord_client_secret",
-            "label": "Discord: Client secret",
+            "group": "discord",
+            "label": "Client secret",
             "type": "password",
             "default": "",
             "hint": ""
         },
         {
             "key": "discord_redirect_uri",
-            "label": "Discord: Redirect URL",
+            "group": "discord",
+            "label": "Redirect URL",
             "type": "url",
             "default": "",
             "hint": "Optional. Defaults to <forum>/mod/social-login/discord/callback; use the same URL in Discord (OAuth2 → Redirects)."
         },
         {
             "key": "discord_allow_signup",
-            "label": "Discord: Allow sign-up",
+            "group": "discord",
+            "label": "Allow sign-up",
             "type": "checkbox",
             "default": true,
             "hint": "Create a new account when an unknown Discord account with a verified email signs in. Forum registration must be open."
         },
         {
             "key": "google_client_id",
-            "label": "Google: Client ID",
+            "group": "google",
+            "label": "Client ID",
             "type": "text",
             "default": "",
             "hint": "OAuth2 Client ID from Google Cloud Console (APIs & Services → Credentials). Leave empty to hide Google."
         },
         {
             "key": "google_client_secret",
-            "label": "Google: Client secret",
+            "group": "google",
+            "label": "Client secret",
             "type": "password",
             "default": "",
             "hint": ""
         },
         {
             "key": "google_redirect_uri",
-            "label": "Google: Redirect URL",
+            "group": "google",
+            "label": "Redirect URL",
             "type": "url",
             "default": "",
             "hint": "Optional. Defaults to <forum>/mod/social-login/google/callback; use the same URL in Google (Authorized redirect URIs)."
         },
         {
             "key": "google_allow_signup",
-            "label": "Google: Allow sign-up",
+            "group": "google",
+            "label": "Allow sign-up",
             "type": "checkbox",
             "default": true,
             "hint": "Create a new account when an unknown Google account with a verified email signs in. Forum registration must be open."
         },
         {
             "key": "github_client_id",
-            "label": "GitHub: Client ID",
+            "group": "github",
+            "label": "Client ID",
             "type": "text",
             "default": "",
             "hint": "OAuth2 Client ID from GitHub Developer settings (OAuth Apps). Leave empty to hide GitHub."
         },
         {
             "key": "github_client_secret",
-            "label": "GitHub: Client secret",
+            "group": "github",
+            "label": "Client secret",
             "type": "password",
             "default": "",
             "hint": ""
         },
         {
             "key": "github_redirect_uri",
-            "label": "GitHub: Redirect URL",
+            "group": "github",
+            "label": "Redirect URL",
             "type": "url",
             "default": "",
             "hint": "Optional. Defaults to <forum>/mod/social-login/github/callback; use the same URL in GitHub (Authorization callback URL)."
         },
         {
             "key": "github_allow_signup",
-            "label": "GitHub: Allow sign-up",
+            "group": "github",
+            "label": "Allow sign-up",
             "type": "checkbox",
             "default": true,
             "hint": "Create a new account when an unknown GitHub account with a verified email signs in. Forum registration must be open."

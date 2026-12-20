@@ -136,6 +136,76 @@ ModManager::Listen('testmod', 'test.event_fail', static function () use (&$event
 ModManager::Dispatch('test.event_fail');
 check($eventRan, 'failing event listener is isolated');
 
+// Settings groups: bundled manifest and temporary schema validation fixtures.
+$social = ModManager::Inspect('social-login');
+check($social['valid'], 'social-login manifest with setting groups is valid');
+check(array_column($social['setting_groups'], 'id') === ['discord', 'google', 'github'], 'social-login declares provider setting groups');
+$socialGroups = array_column($social['settings'], 'group', 'key');
+check(
+    ($socialGroups['discord_client_id'] ?? '') === 'discord'
+        && ($socialGroups['google_redirect_uri'] ?? '') === 'google'
+        && ($socialGroups['github_allow_signup'] ?? '') === 'github',
+    'social-login settings reference their provider group'
+);
+
+$fixtureSlug = 'zz_settings_group_test';
+$fixtureDir = dirname(__DIR__) . '/app/mods/' . $fixtureSlug;
+$cleanupFixture = static function () use ($fixtureDir): void {
+    foreach (glob($fixtureDir . '/*') ?: [] as $file)
+        @unlink($file);
+
+    if (is_dir($fixtureDir))
+        @rmdir($fixtureDir);
+};
+register_shutdown_function($cleanupFixture);
+$cleanupFixture();
+mkdir($fixtureDir, 0777, true);
+file_put_contents($fixtureDir . '/Mod.php', "<?php\n\nreturn static function (\$mod): void {};\n");
+$fixtureManifest = [
+    'name' => 'Settings Group Test',
+    'slug' => $fixtureSlug,
+    'api' => 1,
+    'setting_groups' => [
+        ['id' => 'alpha', 'label' => 'Alpha', 'description' => 'First group', 'icon' => 'ti-brand-discord'],
+        ['id' => 'beta', 'label' => 'Beta'],
+    ],
+    'settings' => [
+        ['key' => 'alpha_one', 'group' => 'alpha', 'label' => 'One', 'type' => 'text', 'default' => ''],
+        ['key' => 'beta_one', 'group' => 'beta', 'label' => 'Two', 'type' => 'checkbox', 'default' => true],
+        ['key' => 'plain_one', 'label' => 'Plain', 'type' => 'text', 'default' => ''],
+    ],
+];
+$writeFixture = static function (array $manifest) use ($fixtureDir, $fixtureSlug): void {
+    file_put_contents($fixtureDir . '/mod.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    ModManager::ForgetManifest($fixtureSlug);
+};
+$writeFixture($fixtureManifest);
+$fixture = ModManager::Inspect($fixtureSlug);
+check($fixture['valid'], 'grouped mod manifest is valid');
+check(array_column($fixture['setting_groups'], 'id') === ['alpha', 'beta'], 'setting groups preserve declaration order');
+$fixtureGroups = array_column($fixture['settings'], 'group', 'key');
+check(
+    ($fixtureGroups['alpha_one'] ?? '') === 'alpha'
+        && ($fixtureGroups['beta_one'] ?? '') === 'beta'
+        && ($fixtureGroups['plain_one'] ?? null) === '',
+    'settings keep their group ids and ungrouped defaults'
+);
+$fixtureManifest['settings'][0]['group'] = 'missing';
+$writeFixture($fixtureManifest);
+$invalidGroup = ModManager::Inspect($fixtureSlug);
+check(!$invalidGroup['valid'] && str_contains($invalidGroup['error'], 'Unknown setting group'), 'unknown setting group reference is rejected');
+$fixtureManifest['settings'][0]['group'] = 'alpha';
+$fixtureManifest['setting_groups'][0]['icon'] = 'not-an-icon';
+$writeFixture($fixtureManifest);
+$invalidIcon = ModManager::Inspect($fixtureSlug);
+check(!$invalidIcon['valid'] && str_contains($invalidIcon['error'], 'Invalid setting group icon'), 'invalid setting group icon is rejected');
+$fixtureManifest['setting_groups'][0]['icon'] = 'ti-brand-discord';
+$fixtureManifest['setting_groups'][1]['id'] = 'alpha';
+$writeFixture($fixtureManifest);
+$duplicateGroup = ModManager::Inspect($fixtureSlug);
+check(!$duplicateGroup['valid'] && str_contains($duplicateGroup['error'], 'Duplicate setting group id'), 'duplicate setting group id is rejected');
+$cleanupFixture();
+
 if ($failed > 0)
 {
     fwrite(STDERR, $failed . ' test(s) failed.' . PHP_EOL);

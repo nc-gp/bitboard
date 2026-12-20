@@ -592,6 +592,44 @@ try
         $driver . ' admin: audit export returns CSV'
     );
 
+    // Dedicated mod settings page renders grouped fields and saves back to the page.
+    $res = curlRequest('GET', $baseUrl . 'admin/mods', $jar);
+    check(str_contains($res['body'], 'admin/mods/settings/social-login'), $driver . ' admin: mods page links to the settings page');
+    $res = curlRequest('GET', $baseUrl . 'admin/mods/settings/social-login', $jar);
+    $hasErrors = preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) === 1;
+    check(
+        $res['status'] === 200 && !$hasErrors
+            && str_contains($res['body'], '<!-- start: mod_settings -->')
+            && str_contains($res['body'], 'id="mod-settings-group-discord"')
+            && str_contains($res['body'], 'id="mod-settings-group-google"')
+            && str_contains($res['body'], 'id="mod-settings-group-github"')
+            && str_contains($res['body'], 'admin-mod-settings-nav')
+            && !str_contains($res['body'], '{t:'),
+        $driver . ' admin: mod settings page renders grouped provider sections'
+    );
+    $res = curlRequest('POST', $baseUrl . 'admin/mods/settings/social-login', $jar, [
+        'csrf_token' => $apiCsrf,
+        'settings' => [
+            'discord_client_id' => '', 'discord_client_secret' => '', 'discord_redirect_uri' => '', 'discord_allow_signup' => '1',
+            'google_client_id' => '', 'google_client_secret' => '', 'google_redirect_uri' => '', 'google_allow_signup' => '1',
+            'github_client_id' => '', 'github_client_secret' => '', 'github_redirect_uri' => '', 'github_allow_signup' => '1',
+        ],
+    ], false);
+    $location = '';
+    if (preg_match('/^Location:\s*(.+)$/mi', $res['headers'], $match) === 1)
+        $location = trim($match[1]);
+    check(
+        in_array($res['status'], [302, 303], true) && str_ends_with(rtrim($location, '/'), '/admin/mods/settings/social-login'),
+        $driver . ' admin: mod settings save redirects back to the settings page'
+    );
+    $savedModSettings = json_decode((string) @file_get_contents($copy . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'mods' . DIRECTORY_SEPARATOR . 'social-login.json'), true);
+    check(
+        is_array($savedModSettings)
+            && ($savedModSettings['discord_allow_signup'] ?? null) === true
+            && array_key_exists('github_redirect_uri', $savedModSettings),
+        $driver . ' admin: mod settings save persists all fields'
+    );
+
     $securityDb = App\Classes\Database::FromConfig($testConfig);
 
     $settingsRow = $securityDb->Query("SELECT * FROM bit_settings WHERE settings_key = 'core'")->FetchArray();

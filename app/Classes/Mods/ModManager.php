@@ -68,6 +68,7 @@ final class ModManager
         'api' => 0,
         'requires' => [],
         'settings' => [],
+        'setting_groups' => [],
     ];
 
     /** @var array<string, array{0: array, 1: string}> */
@@ -167,7 +168,7 @@ final class ModManager
     }
 
     /**
-     * @return array{slug: string, name: string, desc: string, version: string, author: string, contact: string, api: int, requires: array, settings: array, enabled: bool, valid: bool, error: string, last_error: string}
+     * @return array{slug: string, name: string, desc: string, version: string, author: string, contact: string, api: int, requires: array, settings: array, setting_groups: array, enabled: bool, valid: bool, error: string, last_error: string}
      */
     public static function Inspect(string $slug): array
     {
@@ -238,6 +239,7 @@ final class ModManager
             'api' => $metadata['api'],
             'requires' => $metadata['requires'],
             'settings' => $metadata['settings'],
+            'setting_groups' => $metadata['setting_groups'],
             'enabled' => self::IsEnabled($slug),
             'valid' => $valid,
             'error' => $valid ? '' : $error,
@@ -246,7 +248,7 @@ final class ModManager
     }
 
     /**
-     * @return array<int, array{slug: string, name: string, desc: string, version: string, author: string, contact: string, api: int, requires: array, settings: array, enabled: bool, valid: bool, error: string, last_error: string}>
+     * @return array<int, array{slug: string, name: string, desc: string, version: string, author: string, contact: string, api: int, requires: array, settings: array, setting_groups: array, enabled: bool, valid: bool, error: string, last_error: string}>
      */
     public static function ListMods(): array
     {
@@ -1628,9 +1630,21 @@ final class ModManager
             }
         }
 
+        $settingGroups = [];
+
+        if (isset($data['setting_groups']))
+        {
+            [$settingGroups, $groupsError] = self::ParseSettingGroups($data['setting_groups']);
+
+            if ($groupsError !== '')
+                return self::$manifestCache[$slug] = [$metadata, $groupsError];
+
+            $metadata['setting_groups'] = $settingGroups;
+        }
+
         if (isset($data['settings']))
         {
-            [$settings, $settingsError] = self::ParseSettingsSchema($data['settings']);
+            [$settings, $settingsError] = self::ParseSettingsSchema($data['settings'], $settingGroups);
 
             if ($settingsError !== '')
                 return self::$manifestCache[$slug] = [$metadata, $settingsError];
@@ -1642,15 +1656,69 @@ final class ModManager
     }
 
     /**
+     * @return array{0: array<int, array{id: string, label: string, description: string, icon: string}>, 1: string}
+     */
+    private static function ParseSettingGroups(mixed $raw): array
+    {
+        if (!is_array($raw))
+            return [[], 'Manifest setting_groups must be an array.'];
+
+        $groups = [];
+        $seen = [];
+
+        foreach ($raw as $group)
+        {
+            if (!is_array($group))
+                return [[], 'Invalid setting group definition.'];
+
+            $id = isset($group['id']) && is_string($group['id']) ? trim($group['id']) : '';
+            $label = isset($group['label']) && is_string($group['label']) ? trim($group['label']) : '';
+            $description = isset($group['description']) && is_string($group['description']) ? trim($group['description']) : '';
+            $icon = isset($group['icon']) && is_string($group['icon']) ? trim($group['icon']) : '';
+
+            if (preg_match('/^[a-z][a-z0-9_]{0,31}$/', $id) !== 1)
+                return [[], 'Invalid setting group id.'];
+
+            if (isset($seen[$id]))
+                return [[], 'Duplicate setting group id: ' . $id];
+
+            if ($label === '' || self::Length($label) > 80)
+                return [[], 'Setting group labels must be between 1 and 80 characters.'];
+
+            if (self::Length($description) > 200)
+                return [[], 'Setting group descriptions must be 200 characters or fewer.'];
+
+            if ($icon !== '' && preg_match('/^ti-[a-z0-9-]+$/', $icon) !== 1)
+                return [[], 'Invalid setting group icon for: ' . $id];
+
+            $groups[] = [
+                'id' => $id,
+                'label' => $label,
+                'description' => $description,
+                'icon' => $icon,
+            ];
+
+            $seen[$id] = true;
+        }
+
+        return [$groups, ''];
+    }
+
+    /**
+     * @param array<int, array{id: string, label: string, description: string, icon: string}> $groups
      * @return array{0: array, 1: string}
      */
-    private static function ParseSettingsSchema(mixed $raw): array
+    private static function ParseSettingsSchema(mixed $raw, array $groups = []): array
     {
         if (!is_array($raw))
             return [[], 'Manifest settings must be an array.'];
 
         $schema = [];
         $seen = [];
+        $groupIDs = [];
+
+        foreach ($groups as $group)
+            $groupIDs[(string) $group['id']] = true;
 
         foreach ($raw as $field)
         {
@@ -1673,6 +1741,19 @@ final class ModManager
 
             if (self::Length($hint) > 200)
                 return [[], 'Mod setting hints must be 200 characters or fewer.'];
+
+            $group = '';
+
+            if (isset($field['group']))
+            {
+                if (!is_string($field['group']))
+                    return [[], 'Setting group must be a string.'];
+
+                $group = trim($field['group']);
+
+                if ($group !== '' && !isset($groupIDs[$group]))
+                    return [[], 'Unknown setting group: ' . $group];
+            }
 
             if (!in_array($type, self::SETTINGS_TYPES, true))
                 return [[], 'Unsupported mod setting type: ' . $type];
@@ -1712,6 +1793,7 @@ final class ModManager
                 'default' => $normalized,
                 'hint' => $hint,
                 'options' => $options,
+                'group' => $group,
             ];
 
             $seen[$key] = true;

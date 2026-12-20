@@ -1028,70 +1028,161 @@ a.admin-stat:hover {
     font-size: 1.1rem;
 }
 
-.admin-mod-modal {
-    padding: 16px;
-}
-
-/* The modal has its own close buttons, so hide the embedder's controller. */
-embedder:has(.admin-mod-modal) #controller {
-    display: none;
-}
-
-.admin-mod-modal .admin-mod-settings {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    width: min(640px, 100%);
-    max-height: calc(100vh - 32px);
-    overflow: hidden;
-    border-radius: var(--border-radius);
-    background: var(--background-color);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
-    border: 1px solid var(--opposite-x2);
-}
-
-.admin-mod-modal-header,
-.admin-mod-modal-actions {
-    display: flex;
+.admin-back-link {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 14px 18px;
+    gap: 6px;
+    margin: 0 0 14px;
+    color: var(--link-color);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
 }
 
-.admin-mod-modal-header {
-    justify-content: space-between;
-    border-bottom: 1px solid var(--opposite-x2);
+.admin-back-link:hover,
+.admin-back-link:focus-visible {
+    text-decoration: underline;
 }
 
-.admin-mod-modal-header h3 {
+.admin-mod-settings-header {
+    margin-bottom: 14px;
+}
+
+.admin-mod-settings-header > div {
+    min-width: 0;
+}
+
+.admin-mod-settings-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 8px;
+}
+
+.admin-mod-settings-meta .admin-theme-meta {
     margin: 0;
+}
+
+.admin-mod-settings-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: var(--border-radius);
+    background: var(--opposite-x2);
+    color: var(--muted-text);
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.admin-mod-settings-notice i {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--link-color);
     font-size: 1rem;
 }
 
-.admin-mod-modal button {
-    width: auto;
+.admin-mod-settings-nav {
+    margin: 0 0 16px;
+}
+
+.admin-mod-settings-form {
+    margin: 0;
+    padding: 0 !important;
+}
+
+.admin-mod-settings-group {
+    margin: 0 0 16px;
+    padding: 16px;
+    border: 1px solid var(--opposite-x2);
+    border-radius: var(--border-radius);
+    background: var(--opposite);
+}
+
+.admin-mod-settings-group-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--opposite-x2);
+}
+
+.admin-mod-settings-group-icon {
+    display: flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--primary-focus);
+    color: var(--link-color);
+}
+
+.admin-mod-settings-group-icon i {
+    font-size: 1.05rem;
+}
+
+.admin-mod-settings-group-header h3 {
+    margin: 0 0 3px;
+    font-size: 1rem;
+    line-height: 1.25;
+}
+
+.admin-mod-settings-group-header p {
+    margin: 0;
+    color: var(--muted-text);
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.admin-mod-settings-group-header p:empty {
+    display: none;
+}
+
+.admin-mod-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+}
+
+.admin-mod-settings-grid .admin-theme-file {
     margin: 0;
 }
 
-.admin-mod-modal-close {
-    padding: 4px 8px;
-    line-height: 1;
+.admin-mod-settings-grid .admin-theme-file input,
+.admin-mod-settings-grid .admin-theme-file select,
+.admin-mod-settings-grid .admin-theme-file textarea {
+    width: 100%;
+    max-width: none;
+    margin: 0;
 }
 
-.admin-mod-modal-body {
-    flex: 1 1 auto;
-    min-height: 0;
+.admin-mod-settings-grid .admin-mod-field-wide {
+    grid-column: 1 / -1;
+}
+
+.admin-mod-settings-grid .admin-mod-checkbox {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.admin-mod-settings-page-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 16px;
-    padding: 16px 18px;
-    overflow-y: auto;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
 }
 
-.admin-mod-modal-actions {
-    justify-content: flex-end;
-    border-top: 1px solid var(--opposite-x2);
+.admin-mod-settings-page-actions button,
+.admin-mod-settings-page-actions [role="button"] {
+    width: auto;
+    margin: 0;
 }
 
 .admin-mod-settings-button {
@@ -1109,16 +1200,6 @@ embedder:has(.admin-mod-modal) #controller {
 
 .admin-mod-upgrade .admin-theme-file {
     flex: 1 1 180px;
-}
-
-.admin-mod-settings .admin-theme-file {
-    flex: 1 1 220px;
-}
-
-.admin-mod-settings .admin-theme-file input,
-.admin-mod-settings .admin-theme-file select,
-.admin-mod-settings .admin-theme-file textarea {
-    width: 100%;
 }
 
 .admin-mod-checkbox {
@@ -1321,7 +1402,8 @@ embedder:has(.admin-mod-modal) #controller {
 }
 
 @media (max-width: 620px) {
-    .admin-themes-grid {
+    .admin-themes-grid,
+    .admin-mod-settings-grid {
         grid-template-columns: 1fr;
     }
 

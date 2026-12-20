@@ -498,6 +498,8 @@ work is finished.
   create/delete, and audit CSV export.
 - [x] Route direct HTTP and session superglobal reads through `Request` and `SessionManager`
   helpers across pages, controllers, API, bootstrap, and installer; removed unused `Console.php`.
+- [x] Move mod settings from per-card modals to a dedicated settings page, with optional manifest
+  `setting_groups` sections and saved-secret hints.
 
 ### Repository hygiene
 

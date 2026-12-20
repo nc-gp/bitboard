@@ -15,6 +15,9 @@ use App\Forum\Controllers\ModController;
 
 class ModsSection extends AdminSection
 {
+    /** @var array<string, mixed>|null */
+    private ?array $settingsMod = null;
+
     public function HandleRoute(): void
     {
         $this->HandleModRequest();
@@ -22,6 +25,9 @@ class ModsSection extends AdminSection
 
     public function Handle(): string
     {
+        if ($this->settingsMod !== null)
+            return $this->BuildModSettingsPage($this->settingsMod);
+
         return $this->BuildMods();
     }
 
@@ -48,6 +54,20 @@ class ModsSection extends AdminSection
         {
             $this->Flash(Translator::Get('admin.errors.unknown_mod_action'), false);
             UrlManager::Redirect($this->AdminUrl('mods'));
+        }
+
+        if ($action === 'settings' && !Request::IsPost())
+        {
+            $inspection = ModManager::Inspect($slug);
+
+            if (!$inspection['valid'] || empty($inspection['settings']))
+            {
+                $this->Flash(Translator::Get('admin.errors.mod_settings_unavailable'), false);
+                UrlManager::Redirect($this->AdminUrl('mods'));
+            }
+
+            $this->settingsMod = $inspection;
+            return;
         }
 
         if (!Request::IsPost())
@@ -115,6 +135,15 @@ class ModsSection extends AdminSection
         }
 
         $this->Flash($result['message'], $result['ok']);
+
+        if ($action === 'settings')
+        {
+            $inspection = ModManager::Inspect($slug);
+
+            if ($inspection['valid'] && !empty($inspection['settings']))
+                UrlManager::Redirect($this->AdminUrl('mods/settings/' . $slug));
+        }
+
         UrlManager::Redirect($this->AdminUrl('mods'));
     }
 
@@ -171,7 +200,7 @@ class ModsSection extends AdminSection
         if ($mod['valid'] && !empty($mod['settings']))
         {
             $button = new Template('admin/main/mods', 'settings_button');
-            $button->AddEscapedEntry('{slug}', $mod['slug']);
+            $button->AddEscapedEntry('{url}', $this->AdminUrl('mods/settings/' . $mod['slug']));
             $button->Replace();
             $actions .= $button->template;
         }
@@ -212,42 +241,182 @@ class ModsSection extends AdminSection
             ? '<p class="admin-theme-error">' . Template::Escape($mod['error']) . '</p>'
             : ($mod['last_error'] !== '' ? '<p class="admin-theme-error">' . Template::Escape($mod['last_error']) . '</p>' : ''));
         $card->AddEntry('{actions}', $actions);
-        $card->AddEntry('{settings}', $this->BuildModSettings($mod));
         $card->Replace();
 
         return $card->template;
     }
 
-    private function BuildModSettings(array $mod): string
+    private function BuildModSettingsPage(array $mod): string
     {
-        if (!$mod['valid'] || empty($mod['settings']))
-            return '';
-
         $values = ModController::Settings($mod['slug']);
-        $fields = '';
+        [$groupsHtml, $groupNav] = $this->BuildModSettingGroups($mod, $values);
+
+        $badges = '';
+
+        if ($mod['enabled'])
+            $badges .= AdminUi::Badge('admin-theme-badge is-active', Translator::Get('admin.mods.enabled'));
+
+        if (!$mod['valid'])
+            $badges .= AdminUi::Badge('admin-theme-badge is-invalid', Translator::Get('admin.themes.invalid'));
+
+        $meta = array_filter([$mod['version'], $mod['author']]);
+        $disabledNotice = '';
+
+        if (!$mod['enabled'])
+        {
+            $disabledNotice = '<p class="admin-mod-settings-notice"><i class="ti ti-info-circle" aria-hidden="true"></i> '
+                . Template::Escape(Translator::Get('admin.mods.mod_disabled'))
+                . '</p>';
+        }
+
+        $template = new Template('admin/main', 'mod_settings');
+        $template->AddEscapedEntry('{back_url}', $this->AdminUrl('mods'));
+        $template->AddEscapedEntry('{title}', Translator::Get('admin.mods.settings_title', ['name' => $mod['name']]));
+        $template->AddEscapedEntry('{desc}', $mod['desc'] !== '' ? $mod['desc'] : Translator::Get('admin.mods.no_description'));
+        $template->AddEscapedEntry('{meta}', count($meta) > 0 ? implode(' · ', $meta) : Translator::Get('admin.mods.mod'));
+        $template->AddEntry('{badges}', $badges);
+        $template->AddEntry('{error}', $mod['error'] !== ''
+            ? '<p class="admin-theme-error">' . Template::Escape($mod['error']) . '</p>'
+            : ($mod['last_error'] !== '' ? '<p class="admin-theme-error">' . Template::Escape($mod['last_error']) . '</p>' : ''));
+        $template->AddEntry('{disabled_notice}', $disabledNotice);
+        $template->AddEntry('{group_nav}', $groupNav);
+        $template->AddEntry('{groups}', $groupsHtml);
+        $template->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+        $template->AddEscapedEntry('{url}', $this->AdminUrl('mods/settings/' . $mod['slug']));
+        $template->Replace();
+
+        return $template->template;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     * @return array{0: string, 1: string}
+     */
+    private function BuildModSettingGroups(array $mod, array $values): array
+    {
+        $groups = isset($mod['setting_groups']) && is_array($mod['setting_groups']) ? $mod['setting_groups'] : [];
+        $grouped = [];
+
+        foreach ($groups as $group)
+        {
+            if (!is_array($group) || !isset($group['id'], $group['label']))
+                continue;
+
+            $grouped[(string) $group['id']] = ['group' => $group, 'fields' => []];
+        }
+
+        $ungrouped = [];
 
         foreach ($mod['settings'] as $field)
         {
-            $key = (string) $field['key'];
-            $fields .= $this->BuildModSettingField(
-                $mod['slug'],
-                $field,
-                $values[$key] ?? $field['default']
-            );
+            $groupId = isset($field['group']) && is_string($field['group']) ? $field['group'] : '';
+
+            if ($groupId !== '' && isset($grouped[$groupId]))
+                $grouped[$groupId]['fields'][] = $field;
+            else
+                $ungrouped[] = $field;
         }
 
-        $form = new Template('admin/main/mods', 'settings');
-        $form->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
-        $form->AddEscapedEntry('{url}', $this->AdminUrl('mods/settings/' . $mod['slug']));
-        $form->AddEscapedEntry('{slug}', $mod['slug']);
-        $form->AddEscapedEntry('{name}', $mod['name']);
-        $form->AddEntry('{fields}', $fields);
-        $form->Replace();
+        $sections = [];
 
-        return $form->template;
+        if ($ungrouped !== [])
+        {
+            $sections[] = [
+                'id' => '_ungrouped',
+                'label' => Translator::Get('admin.mods.general_settings'),
+                'description' => '',
+                'icon' => 'ti-adjustments',
+                'fields' => $ungrouped,
+                'plain' => $groups === [],
+            ];
+        }
+
+        foreach ($grouped as $entry)
+        {
+            if ($entry['fields'] === [])
+                continue;
+
+            $group = $entry['group'];
+            $icon = isset($group['icon']) && is_string($group['icon']) && $group['icon'] !== ''
+                ? $group['icon']
+                : 'ti-adjustments';
+
+            $sections[] = [
+                'id' => (string) $group['id'],
+                'label' => (string) $group['label'],
+                'description' => isset($group['description']) && is_string($group['description']) ? $group['description'] : '',
+                'icon' => $icon,
+                'fields' => $entry['fields'],
+                'plain' => false,
+            ];
+        }
+
+        $groupsHtml = '';
+        $navItems = '';
+        $showNav = count($sections) > 1;
+
+        foreach ($sections as $section)
+        {
+            $fieldsHtml = '';
+
+            foreach ($section['fields'] as $field)
+            {
+                $key = (string) $field['key'];
+                $type = (string) $field['type'];
+                $value = $values[$key] ?? $field['default'];
+
+                $fieldsHtml .= $this->BuildModSettingField(
+                    $mod['slug'],
+                    $field,
+                    $value,
+                    $type === 'password' && (string) $value !== ''
+                );
+            }
+
+            $header = '';
+
+            if (!$section['plain'])
+            {
+                $headerTemplate = new Template('admin/main/mods', 'settings_group_header');
+                $headerTemplate->AddEscapedEntry('{icon}', $section['icon']);
+                $headerTemplate->AddEscapedEntry('{label}', $section['label']);
+                $headerTemplate->AddEscapedEntry('{description}', $section['description']);
+                $headerTemplate->Replace();
+                $header = $headerTemplate->template;
+            }
+
+            $groupTemplate = new Template('admin/main/mods', 'settings_group');
+            $groupTemplate->AddEscapedEntry('{group_id}', 'mod-settings-group-' . $section['id']);
+            $groupTemplate->AddEntry('{header}', $header);
+            $groupTemplate->AddEntry('{fields}', $fieldsHtml);
+            $groupTemplate->Replace();
+            $groupsHtml .= $groupTemplate->template;
+
+            if ($showNav)
+            {
+                $navItem = new Template('admin/main/mods', 'settings_group_nav_item');
+                $navItem->AddEscapedEntry('{target}', 'mod-settings-group-' . $section['id']);
+                $navItem->AddEscapedEntry('{icon}', $section['icon']);
+                $navItem->AddEscapedEntry('{label}', $section['label']);
+                $navItem->Replace();
+                $navItems .= $navItem->template;
+            }
+        }
+
+        $navHtml = '';
+
+        if ($navItems !== '')
+        {
+            $navTemplate = new Template('admin/main/mods', 'settings_group_nav');
+            $navTemplate->AddEntry('{items}', $navItems);
+            $navTemplate->Replace();
+            $navHtml = $navTemplate->template;
+        }
+
+        return [$groupsHtml, $navHtml];
     }
 
-    private function BuildModSettingField(string $slug, array $field, mixed $value): string
+    private function BuildModSettingField(string $slug, array $field, mixed $value, bool $secretSet = false): string
     {
         $key = (string) $field['key'];
         $id = 'mod-setting-' . $slug . '-' . $key;
@@ -309,8 +478,11 @@ class ModsSection extends AdminSection
 
         $inputType = in_array($type, ['password', 'url', 'email', 'number'], true) ? $type : 'text';
         $displayValue = $type === 'password' ? '' : (string) $value;
-        $placeholder = $type === 'password' ? Translator::Get('admin.mods.keep_secret') : '';
+        $placeholder = $type === 'password'
+            ? Translator::Get($secretSet ? 'admin.mods.keep_secret' : 'admin.mods.secret_not_set')
+            : '';
         $step = $inputType === 'number' ? ' step="any"' : '';
+        $wideClass = $inputType === 'url' ? ' admin-mod-field-wide' : '';
 
         if ($hint !== '' && $placeholder !== '')
             $hint = $hint . ' ' . $placeholder;
@@ -324,6 +496,7 @@ class ModsSection extends AdminSection
         $template->AddEscapedEntry('{type}', $inputType);
         $template->AddEscapedEntry('{value}', $displayValue);
         $template->AddEscapedEntry('{hint}', $hint);
+        $template->AddEscapedEntry('{wide_class}', $wideClass);
         $template->AddEntry('{step}', $step);
         $template->Replace();
 

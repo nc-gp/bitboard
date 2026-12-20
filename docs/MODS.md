@@ -489,9 +489,30 @@ Field keys:
 - `default`: optional; must match the field type.
 - `hint`: optional help text, up to 200 characters.
 - `options`: required for `select`; an object of `value: label` pairs.
+- `group`: optional `setting_groups` id used to organize the field on the settings page.
 
-The admin **Mods** page renders a form for every mod that declares settings. A blank password
-field keeps the existing secret. Settings are validated against the manifest before saving.
+Manifests can declare optional `setting_groups` to split large settings forms into sections:
+
+```json
+"setting_groups": [
+    {
+        "id": "discord",
+        "label": "Discord",
+        "description": "OAuth2 application from the Discord Developer Portal.",
+        "icon": "ti-brand-discord"
+    }
+]
+```
+
+Each group needs an `id` (lowercase letters, numbers, underscores) and `label` (1–80
+characters); `description` (up to 200 characters) and an `icon` Tabler class (`ti-...`) are optional.
+Settings without a `group` appear in a General section, and mods without `setting_groups` render a
+single ungrouped section.
+
+The admin **Mods** page links to a dedicated settings page for every mod that declares settings.
+Grouped settings render as section cards with jump links, and a blank password field keeps the
+existing secret while showing whether a value is already saved. Settings are validated against the
+manifest before saving.
 
 Runtime API:
 

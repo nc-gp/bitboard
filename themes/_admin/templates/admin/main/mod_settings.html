@@ -1,0 +1,31 @@
+<article class="admin-mod-settings-page">
+    <a class="admin-back-link" href="{back_url}">
+        <i class="ti ti-arrow-left" aria-hidden="true"></i>
+        {t:admin.mods.back_to_mods}
+    </a>
+
+    <header class="admin-section-header admin-mod-settings-header">
+        <span class="admin-section-icon"><i class="ti ti-puzzle" aria-hidden="true"></i></span>
+        <div>
+            <h2>{title}</h2>
+            <p>{desc}</p>
+            <div class="admin-mod-settings-meta">
+                <span class="admin-theme-meta">{meta}</span>
+                <span class="admin-theme-badges">{badges}</span>
+            </div>
+            {error}
+        </div>
+    </header>
+
+    {disabled_notice}
+    {group_nav}
+
+    <form class="admin-mod-settings-form" method="post" action="{url}">
+        <input type="hidden" name="csrf_token" value="{csrf_token}">
+        {groups}
+        <div class="admin-mod-settings-page-actions">
+            <button type="submit">{t:admin.mods.save_settings}</button>
+            <a role="button" class="secondary" href="{back_url}">{t:common.cancel}</a>
+        </div>
+    </form>
+</article>
