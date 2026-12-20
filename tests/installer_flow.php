@@ -480,9 +480,26 @@ try
     if (is_string($debugConfig))
         file_put_contents($configFile, $debugConfig);
 
-    $res = curlRequest('GET', $baseUrl . 'login', $jar);
-    $queryCommentMatched = preg_match('/<!-- queries: (\d+) -->/', $res['body'], $queryMatch);
-    check($res['status'] === 200 && $queryCommentMatched === 1 && (int) $queryMatch[1] > 0, $driver . ' installer: query count comment is emitted when debug is on');
+    $res = null;
+    $queryMatch = [];
+    $queryCommentMatched = 0;
+
+    // Built-in server opcache can revalidate a rewritten config after a short delay.
+    for ($attempt = 0; $attempt < 6; $attempt++)
+    {
+        $res = curlRequest('GET', $baseUrl . 'login', $jar);
+        $queryCommentMatched = preg_match('/<!-- queries: (\d+) -->/', $res['body'], $queryMatch);
+
+        if ($res['status'] === 200 && $queryCommentMatched === 1 && (int) ($queryMatch[1] ?? 0) > 0)
+            break;
+
+        usleep(400000);
+    }
+
+    check(
+        $res !== null && $res['status'] === 200 && $queryCommentMatched === 1 && (int) ($queryMatch[1] ?? 0) > 0,
+        $driver . ' installer: query count comment is emitted when debug is on'
+    );
 
     // Verify the installed database through the copy's own classes.
     require $copy . DIRECTORY_SEPARATOR . 'auto_loader.php';

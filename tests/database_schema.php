@@ -197,12 +197,13 @@ function testControllerTablesMySql(array $config): void
         verifySchemaTables('mysql controllers', $db, false);
 
         $timestampColumns = $db->Query(
-            "SELECT table_name, column_name, data_type FROM information_schema.COLUMNS
-                WHERE table_schema = DATABASE() AND data_type IN ('timestamp', 'datetime')"
+            "SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name, DATA_TYPE AS data_type
+                FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE IN ('timestamp', 'datetime')"
         )->FetchAll();
         $datetimeColumns = array_values(array_filter(
             $timestampColumns,
-            static fn (array $row): bool => strtolower((string) $row['data_type']) === 'datetime'
+            static fn (array $row): bool => strtolower((string) ($row['data_type'] ?? '')) === 'datetime'
         ));
         check(count($timestampColumns) > 0, 'mysql controllers: schema includes timestamp columns');
         check(count($datetimeColumns) === 0, 'mysql controllers: all timestamp columns use TIMESTAMP');
