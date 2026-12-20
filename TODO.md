@@ -310,6 +310,9 @@ Items marked **good first issue** are small and self-contained.
 - [x] Rich Markdown editor with a formatting toolbar, live AJAX preview, and browser-local
   drafts. Policy: input is a Markdown subset, raw HTML is escaped, and rendered output is
   sanitized before storage. Existing HTML posts are converted back to Markdown when edited.
+- [x] Editor `@` mention autocomplete with debounced member search, keyboard navigation, and
+  accessible suggestions. Rendered mentions carry member hover cards; thread preview hover
+  cards were removed.
 - [x] Attachments/uploads with extension/MIME/size validation, private storage, editor and
   fast-reply uploads, controlled download links, per-post limits, admin-configurable limits and
   formats, and cleanup on deletion.

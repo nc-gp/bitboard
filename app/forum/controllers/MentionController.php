@@ -11,6 +11,7 @@ use DOMElement;
 use DOMText;
 use DOMXPath;
 
+use App\Classes\AvatarUtils;
 use App\Classes\Database;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
@@ -86,6 +87,61 @@ class MentionController
         $text = preg_replace('/\[([^\]]*)\]\([^)\s]*\)/', '$1', $text) ?? $text;
 
         return $text;
+    }
+
+    /**
+     * Search mentionable accounts for the editor autocomplete.
+     *
+     * @return array<int, array{id: int, username: string, avatar: string, rank: string}>
+     */
+    public static function Search(Database $db, string $query, int $limit = 8): array
+    {
+        $query = trim($query);
+        $limit = max(1, min(20, $limit));
+
+        if (mb_strlen($query) > 32)
+            return [];
+
+        if ($query === '')
+        {
+            $rows = $db->Query('SELECT a.id, a.username, a.avatar, r.rank_name
+                FROM bit_accounts AS a
+                LEFT JOIN bit_ranks AS r ON r.id = a.rank_id
+                WHERE a.is_system = 0
+                ORDER BY a.last_active DESC, a.username ASC
+                LIMIT ?', $limit)->FetchAll();
+        }
+        else
+        {
+            $like = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query) . '%';
+
+            $rows = $db->Query('SELECT a.id, a.username, a.avatar, r.rank_name
+                FROM bit_accounts AS a
+                LEFT JOIN bit_ranks AS r ON r.id = a.rank_id
+                WHERE a.is_system = 0
+                    AND a.username LIKE ? ESCAPE \'!\'
+                ORDER BY CASE WHEN LOWER(a.username) = LOWER(?) THEN 0 ELSE 1 END, a.username ASC
+                LIMIT ?', $like, $query, $limit)->FetchAll();
+        }
+
+        $results = [];
+
+        foreach ($rows as $row)
+        {
+            $username = (string) ($row['username'] ?? '');
+
+            if (preg_match('/^[\p{L}\p{N}][\p{L}\p{N}_.-]{1,31}$/u', $username) !== 1)
+                continue;
+
+            $results[] = [
+                'id' => (int) ($row['id'] ?? 0),
+                'username' => $username,
+                'avatar' => AvatarUtils::GetPath((string) ($row['avatar'] ?? '')),
+                'rank' => (string) ($row['rank_name'] ?? ''),
+            ];
+        }
+
+        return $results;
     }
 
     /**
@@ -245,6 +301,7 @@ class MentionController
             $anchor = $document->createElement('a', '@' . $account['username']);
             $anchor->setAttribute('href', UrlManager::GetPath() . 'profile/' . (int) $account['id']);
             $anchor->setAttribute('class', 'mention');
+            $anchor->setAttribute('data-hover-card', 'member');
             $fragments[] = $anchor;
 
             $cursor = $start + 1 + strlen($handle);

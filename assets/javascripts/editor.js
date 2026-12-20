@@ -2,6 +2,19 @@
     const draftPrefix = 'bitboard-editor-draft:';
     const draftMaxAge = 1000 * 60 * 60 * 24 * 30;
     const initialized = new WeakSet();
+    let mentionMenuCounter = 0;
+    const mentionDismissers = new Set();
+    const dismissMentionMenus = () => {
+        [...mentionDismissers].forEach(dismiss => dismiss());
+    };
+
+    document.addEventListener('scroll', event => {
+        if (event.target instanceof Element && event.target.closest('.bb-mention-menu'))
+            return;
+
+        dismissMentionMenus();
+    }, true);
+    window.addEventListener('resize', dismissMentionMenus);
 
     const initEditor = editor => {
         if (initialized.has(editor))
@@ -312,6 +325,383 @@
             draftBar.hidden = false;
         };
 
+        const mentionUrl = editor.dataset.mentionUrl || '';
+        let mentionMenu = null;
+        let mentionItems = [];
+        let mentionIndex = -1;
+        let mentionRange = null;
+        let mentionTimer = 0;
+        let mentionController = null;
+        let mentionRequestId = 0;
+        let lastMentionQuery = '';
+        const mentionCache = new Map();
+
+        const ensureMentionMenu = () => {
+            if (mentionMenu)
+                return mentionMenu;
+
+            mentionMenu = document.createElement('div');
+            mentionMenu.className = 'bb-mention-menu';
+            mentionMenu.id = 'bb-mention-menu-' + (++mentionMenuCounter);
+            mentionMenu.hidden = true;
+            mentionMenu.setAttribute('role', 'listbox');
+            mentionMenu.setAttribute('aria-label', t('mentionSuggestions', 'Mention suggestions'));
+            mentionMenu.addEventListener('pointerdown', event => {
+                if (event.target instanceof Element && event.target.closest('[data-mention-index]'))
+                    event.preventDefault();
+            });
+            mentionMenu.addEventListener('click', event => {
+                const option = event.target instanceof Element ? event.target.closest('[data-mention-index]') : null;
+
+                if (!option)
+                    return;
+
+                event.preventDefault();
+                selectMention(parseInt(option.dataset.mentionIndex || '-1', 10));
+            });
+            editor.appendChild(mentionMenu);
+
+            return mentionMenu;
+        };
+
+        const caretPosition = position => {
+            const mirror = document.createElement('div');
+            const style = mirror.style;
+            const computed = window.getComputedStyle(textarea);
+            const properties = [
+                'boxSizing', 'overflowX', 'overflowY', 'borderTopWidth', 'borderRightWidth',
+                'borderBottomWidth', 'borderLeftWidth', 'borderStyle', 'paddingTop', 'paddingRight',
+                'paddingBottom', 'paddingLeft', 'fontStyle', 'fontVariant', 'fontWeight', 'fontStretch',
+                'fontSize', 'fontSizeAdjust', 'lineHeight', 'fontFamily', 'textAlign', 'textTransform',
+                'textIndent', 'textDecoration', 'letterSpacing', 'wordSpacing', 'tabSize', 'MozTabSize'
+            ];
+
+            style.position = 'absolute';
+            style.visibility = 'hidden';
+            style.whiteSpace = 'pre-wrap';
+            style.wordWrap = 'break-word';
+            style.top = '0';
+            style.left = '-9999px';
+            style.height = 'auto';
+            properties.forEach(property => {
+                if (property in computed)
+                    style[property] = computed[property];
+            });
+            style.width = textarea.getBoundingClientRect().width + 'px';
+            mirror.textContent = textarea.value.slice(0, position);
+
+            const marker = document.createElement('span');
+            marker.textContent = textarea.value.slice(position) || '\u200b';
+            mirror.appendChild(marker);
+            document.body.appendChild(mirror);
+
+            const markerRect = marker.getBoundingClientRect();
+            const mirrorRect = mirror.getBoundingClientRect();
+            const textareaRect = textarea.getBoundingClientRect();
+            const coords = {
+                left: textareaRect.left + (markerRect.left - mirrorRect.left) - textarea.scrollLeft,
+                top: textareaRect.top + (markerRect.top - mirrorRect.top) - textarea.scrollTop,
+                bottom: textareaRect.top + (markerRect.bottom - mirrorRect.top) - textarea.scrollTop
+            };
+
+            mirror.remove();
+
+            return coords;
+        };
+
+        const positionMentionMenu = position => {
+            if (!mentionMenu || mentionMenu.hidden)
+                return;
+
+            const coords = caretPosition(position);
+            const rect = mentionMenu.getBoundingClientRect();
+            const margin = 8;
+            const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+            const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+            const left = Math.min(Math.max(margin, coords.left), Math.max(margin, viewportWidth - rect.width - margin));
+            let top = coords.bottom + 4;
+
+            if (top + rect.height > viewportHeight - margin) {
+                const above = coords.top - rect.height - 4;
+
+                top = above >= margin
+                    ? above
+                    : Math.max(margin, viewportHeight - rect.height - margin);
+            }
+
+            mentionMenu.style.left = Math.round(left) + 'px';
+            mentionMenu.style.top = Math.round(top) + 'px';
+        };
+
+        const updateActiveMention = () => {
+            if (!mentionMenu)
+                return;
+
+            const options = [...mentionMenu.querySelectorAll('[data-mention-index]')];
+
+            options.forEach((option, index) => {
+                const active = index === mentionIndex;
+                option.classList.toggle('is-active', active);
+                option.setAttribute('aria-selected', active ? 'true' : 'false');
+
+                if (active) {
+                    textarea.setAttribute('aria-activedescendant', option.id);
+                    const optionTop = option.offsetTop;
+                    const optionBottom = optionTop + option.offsetHeight;
+
+                    if (optionTop < mentionMenu.scrollTop)
+                        mentionMenu.scrollTop = optionTop;
+                    else if (optionBottom > mentionMenu.scrollTop + mentionMenu.clientHeight)
+                        mentionMenu.scrollTop = optionBottom - mentionMenu.clientHeight;
+                }
+            });
+
+            if (mentionIndex < 0)
+                textarea.removeAttribute('aria-activedescendant');
+        };
+
+        const hideMentionMenu = () => {
+            if (mentionTimer) {
+                window.clearTimeout(mentionTimer);
+                mentionTimer = 0;
+            }
+
+            if (mentionController) {
+                mentionController.abort();
+                mentionController = null;
+            }
+
+            mentionRequestId++;
+            lastMentionQuery = '';
+            mentionItems = [];
+            mentionIndex = -1;
+            mentionRange = null;
+
+            if (mentionMenu) {
+                mentionMenu.hidden = true;
+                mentionMenu.replaceChildren();
+            }
+
+            textarea.setAttribute('aria-expanded', 'false');
+            textarea.removeAttribute('aria-activedescendant');
+            mentionDismissers.delete(hideMentionMenu);
+        };
+
+        const renderMentionLoading = range => {
+            const menu = ensureMentionMenu();
+            mentionItems = [];
+            mentionIndex = -1;
+            mentionRange = range;
+            menu.replaceChildren();
+
+            const loading = document.createElement('div');
+            loading.className = 'bb-mention-empty';
+            loading.textContent = t('mentionLoading', 'Searching members…');
+            menu.appendChild(loading);
+            menu.hidden = false;
+            textarea.setAttribute('aria-expanded', 'true');
+            textarea.removeAttribute('aria-activedescendant');
+            positionMentionMenu(range.end);
+            mentionDismissers.add(hideMentionMenu);
+        };
+
+        const renderMentionMenu = (users, range, query) => {
+            if (users.length === 0 && query === '') {
+                hideMentionMenu();
+                return;
+            }
+
+            const menu = ensureMentionMenu();
+            mentionItems = users;
+            mentionIndex = users.length > 0 ? 0 : -1;
+            mentionRange = range;
+            menu.replaceChildren();
+
+            if (users.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'bb-mention-empty';
+                empty.textContent = t('mentionNoResults', 'No members found.');
+                menu.appendChild(empty);
+            } else {
+                users.forEach((user, index) => {
+                    const option = document.createElement('button');
+                    option.type = 'button';
+                    option.className = 'bb-mention-option';
+                    option.id = menu.id + '-option-' + index;
+                    option.dataset.mentionIndex = String(index);
+                    option.setAttribute('role', 'option');
+                    option.setAttribute('aria-selected', index === mentionIndex ? 'true' : 'false');
+
+                    const avatar = document.createElement('img');
+                    avatar.className = 'bb-mention-avatar';
+                    avatar.src = typeof user.avatar === 'string' ? user.avatar : '';
+                    avatar.alt = '';
+                    avatar.loading = 'lazy';
+                    avatar.addEventListener('error', () => {
+                        avatar.hidden = true;
+                    });
+
+                    const name = document.createElement('span');
+                    name.className = 'bb-mention-name';
+                    name.textContent = '@' + (typeof user.username === 'string' ? user.username : '');
+
+                    option.append(avatar, name);
+
+                    if (typeof user.rank === 'string' && user.rank !== '') {
+                        const meta = document.createElement('span');
+                        meta.className = 'bb-mention-meta';
+                        meta.textContent = user.rank;
+                        option.appendChild(meta);
+                    }
+
+                    menu.appendChild(option);
+                });
+            }
+
+            menu.hidden = false;
+            textarea.setAttribute('aria-expanded', 'true');
+            updateActiveMention();
+            positionMentionMenu(range.end);
+            mentionDismissers.add(hideMentionMenu);
+        };
+
+        const selectMention = index => {
+            const user = mentionItems[index];
+            const range = mentionRange;
+
+            if (!user || !range || typeof user.username !== 'string' || user.username === '')
+                return;
+
+            const insertion = '@' + user.username + ' ';
+            const value = textarea.value;
+            textarea.value = value.slice(0, range.start) + insertion + value.slice(range.end);
+            const cursor = range.start + insertion.length;
+            textarea.focus();
+            textarea.setSelectionRange(cursor, cursor);
+            hideMentionMenu();
+            dispatchInput();
+        };
+
+        const findMentionQuery = () => {
+            const value = textarea.value;
+            const caret = textarea.selectionStart;
+
+            if (caret === null || caret !== textarea.selectionEnd)
+                return null;
+
+            const before = value.slice(0, caret);
+            const match = before.match(/(?:^|[^\p{L}\p{N}_.@-])@([\p{L}\p{N}_.-]{0,31})$/u);
+
+            if (!match)
+                return null;
+
+            const query = match[1];
+
+            if (query !== '' && !/^[\p{L}\p{N}]/u.test(query))
+                return null;
+
+            return {
+                query: query,
+                start: caret - query.length - 1,
+                end: caret
+            };
+        };
+
+        const requestMentions = (query, range) => {
+            if (!mentionUrl)
+                return;
+
+            const key = query.toLowerCase();
+
+            if (mentionCache.has(key)) {
+                if (mentionController) {
+                    mentionController.abort();
+                    mentionController = null;
+                }
+
+                mentionRequestId++;
+                renderMentionMenu(mentionCache.get(key), range, query);
+                return;
+            }
+
+            if (mentionController) {
+                mentionController.abort();
+                mentionController = null;
+            }
+
+            const requestId = ++mentionRequestId;
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            mentionController = controller;
+            renderMentionLoading(range);
+
+            if (!window.BB || typeof window.BB.ajax !== 'function') {
+                hideMentionMenu();
+                return;
+            }
+
+            const url = new URL(mentionUrl, window.location.href);
+            url.searchParams.set('q', query);
+
+            window.BB.ajax(url.toString(), {
+                responseType: 'json',
+                signal: controller ? controller.signal : undefined
+            }).then(data => {
+                if (requestId !== mentionRequestId)
+                    return;
+
+                mentionController = null;
+                const users = data && Array.isArray(data.users) ? data.users : [];
+                mentionCache.set(key, users);
+
+                if (mentionCache.size > 40)
+                    mentionCache.delete(mentionCache.keys().next().value);
+
+                renderMentionMenu(users, range, query);
+            }).catch(error => {
+                if (error && error.name === 'AbortError')
+                    return;
+
+                if (requestId !== mentionRequestId)
+                    return;
+
+                mentionController = null;
+                hideMentionMenu();
+            });
+        };
+
+        const updateMentionQuery = () => {
+            if (!mentionUrl)
+                return;
+
+            const found = findMentionQuery();
+
+            if (!found) {
+                hideMentionMenu();
+                return;
+            }
+
+            if (mentionMenu && !mentionMenu.hidden && found.query === lastMentionQuery) {
+                mentionRange = { start: found.start, end: found.end };
+                return;
+            }
+
+            lastMentionQuery = found.query;
+
+            if (mentionTimer)
+                window.clearTimeout(mentionTimer);
+
+            const range = { start: found.start, end: found.end };
+            mentionTimer = window.setTimeout(() => {
+                mentionTimer = 0;
+                requestMentions(found.query, range);
+            }, 150);
+        };
+
+        textarea.setAttribute('aria-autocomplete', 'list');
+        textarea.setAttribute('aria-expanded', 'false');
+        textarea.addEventListener('blur', hideMentionMenu);
+        textarea.addEventListener('click', updateMentionQuery);
+
         items.forEach(item => {
             item.addEventListener('click', event => {
                 event.preventDefault();
@@ -374,6 +764,7 @@
 
         textarea.addEventListener('input', () => {
             scheduleSave();
+            updateMentionQuery();
 
             if (previewing) {
                 if (previewTimer)
@@ -392,6 +783,34 @@
         });
 
         textarea.addEventListener('keydown', event => {
+            if (mentionMenu && !mentionMenu.hidden) {
+                if (event.key === 'ArrowDown' && mentionItems.length > 0) {
+                    event.preventDefault();
+                    mentionIndex = (mentionIndex + 1) % mentionItems.length;
+                    updateActiveMention();
+                    return;
+                }
+
+                if (event.key === 'ArrowUp' && mentionItems.length > 0) {
+                    event.preventDefault();
+                    mentionIndex = (mentionIndex - 1 + mentionItems.length) % mentionItems.length;
+                    updateActiveMention();
+                    return;
+                }
+
+                if ((event.key === 'Enter' || event.key === 'Tab') && mentionIndex >= 0 && mentionItems.length > 0) {
+                    event.preventDefault();
+                    selectMention(mentionIndex);
+                    return;
+                }
+
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    hideMentionMenu();
+                    return;
+                }
+            }
+
             if (!(event.ctrlKey || event.metaKey) || event.altKey)
                 return;
 
@@ -411,6 +830,8 @@
         });
 
         form.addEventListener('submit', () => {
+            hideMentionMenu();
+
             if (form.id !== 'fast-reply-form')
                 clearDraft();
         });

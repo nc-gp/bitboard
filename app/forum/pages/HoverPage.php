@@ -7,11 +7,8 @@ namespace App\Forum\Pages;
 use App\Classes\AvatarUtils;
 use App\Classes\Database;
 use App\Classes\PageBase;
-use App\Classes\Permissions;
 use App\Classes\RelativeTime;
 use App\Classes\Response;
-use App\Classes\SessionManager;
-use App\Classes\Slug;
 use App\Classes\Template;
 use App\Classes\Text;
 use App\Classes\Translator;
@@ -20,7 +17,7 @@ use App\Classes\UsernameUtils;
 use App\Interfaces\PageInterface;
 
 /**
- * Server-rendered HTML fragments for member and thread hover cards.
+ * Server-rendered HTML fragments for member hover cards.
  */
 class HoverPage extends PageBase implements PageInterface
 {
@@ -47,8 +44,6 @@ class HoverPage extends PageBase implements PageInterface
 
         if ($type === 'member')
             $this->RenderMember($id);
-        elseif ($type === 'thread')
-            $this->RenderThread($id);
 
         Response::Text('Not found', 404);
     }
@@ -90,56 +85,6 @@ class HoverPage extends PageBase implements PageInterface
             : '');
         $template->AddEscapedEntry('{joined}', RelativeTime::Format($user['reg_date'], false));
         $template->AddEscapedEntry('{last_seen}', $lastActive !== '' ? RelativeTime::Convert($lastActive) : '');
-        $template->Replace();
-
-        Response::Text($template->template, 200, 'text/html; charset=UTF-8');
-    }
-
-    private function RenderThread(int $id): void
-    {
-        $thread = $this->database->Query('SELECT t.id, t.thread_title, t.thread_content, t.thread_timestamp,
-                t.user_id AS author_id, u.username AS author_name, u.avatar AS author_avatar,
-                r.rank_format AS author_rank_format, f.forum_name, f.is_locked AS forum_locked,
-                sf.subforum_name, sf.is_locked AS subforum_locked
-            FROM bit_threads AS t
-            JOIN bit_accounts AS u ON u.id = t.user_id
-            JOIN bit_ranks AS r ON r.id = u.rank_id
-            JOIN bit_forums AS f ON f.id = t.forum_id
-            LEFT JOIN bit_subforums AS sf ON sf.id = t.subforum_id
-            WHERE t.id = ?', $id)->FetchArray();
-
-        if (empty($thread))
-            Response::Text('Not found', 404);
-
-        $locked = (int) $thread['forum_locked'] === 1 || (int) ($thread['subforum_locked'] ?? 0) === 1;
-        if ($locked && !SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED))
-            Response::Text('Not found', 404);
-
-        $postCount = $this->database->Query(
-            'SELECT COUNT(*) AS post_count FROM bit_posts WHERE thread_id = ?',
-            $id
-        )->FetchArray();
-
-        $location = (string) ($thread['forum_name'] ?? '');
-        if (!empty($thread['subforum_name']))
-            $location .= ' / ' . $thread['subforum_name'];
-
-        $template = new Template('hover', 'thread');
-        $template->AddEntry('{thread_url}', UrlManager::ThreadUrl(
-            (int) $thread['id'],
-            Slug::FromTitle((string) $thread['thread_title'])
-        ));
-        $template->AddEscapedEntry('{thread_title}', $thread['thread_title']);
-        $template->AddEntry('{excerpt}', Template::Escape(Text::Excerpt((string) $thread['thread_content'], 180)));
-        $template->AddEscapedEntry('{location}', $location);
-        $template->AddEscapedEntry('{date}', RelativeTime::Convert($thread['thread_timestamp']));
-        $template->AddEscapedEntry('{replies}', (int) ($postCount['post_count'] ?? 0));
-        $template->AddEntry('{author_url}', UrlManager::GetPath() . 'profile/' . (int) $thread['author_id']);
-        $template->AddEntry('{author_name}', UsernameUtils::Format(
-            (string) $thread['author_rank_format'],
-            (string) $thread['author_name']
-        ));
-        $template->AddEntry('{author_avatar}', AvatarUtils::GetPath($thread['author_avatar']));
         $template->Replace();
 
         Response::Text($template->template, 200, 'text/html; charset=UTF-8');

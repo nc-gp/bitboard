@@ -69,7 +69,7 @@
     const resolveTrigger = trigger => {
         const kind = trigger.getAttribute('data-hover-card');
 
-        if (kind !== 'member' && kind !== 'thread')
+        if (kind !== 'member')
             return null;
 
         let url;
@@ -80,9 +80,7 @@
             return null;
         }
 
-        const pattern = kind === 'member'
-            ? /^(.*\/)profile\/(\d+)(?:\/|$)/
-            : /^(.*\/)thread\/(\d+)(?:\/|$)/;
+        const pattern = /^(.*\/)profile\/(\d+)(?:\/|$)/;
         const match = url.pathname.match(pattern);
 
         if (!match)

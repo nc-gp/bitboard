@@ -592,6 +592,29 @@ try
         $driver . ' admin: audit export returns CSV'
     );
 
+    // Mention autocomplete endpoint and member hover cards.
+    $res = curlRequest('GET', $baseUrl . 'mentions?q=install', $jar);
+    $mentionPayload = json_decode($res['body'], true);
+    check(
+        $res['status'] === 200 && is_array($mentionPayload)
+            && in_array('installadmin', array_column($mentionPayload['users'] ?? [], 'username'), true),
+        $driver . ' mentions: autocomplete endpoint returns matching members'
+    );
+    $res = curlRequest('GET', $baseUrl . 'mentions?q=', $jar);
+    $mentionAll = json_decode($res['body'], true);
+    check(
+        $res['status'] === 200 && is_array($mentionAll) && count($mentionAll['users'] ?? []) > 0,
+        $driver . ' mentions: empty query returns suggested members'
+    );
+    $guestJar = $work . DIRECTORY_SEPARATOR . 'guest-cookies.txt';
+    $res = curlRequest('GET', $baseUrl . 'mentions?q=install', $guestJar);
+    check($res['status'] === 401, $driver . ' mentions: autocomplete requires login');
+    @unlink($guestJar);
+    $res = curlRequest('GET', $baseUrl . 'hover/member/' . $adminID, $jar);
+    check($res['status'] === 200 && str_contains($res['body'], 'bb-hover-member'), $driver . ' hover: member hover card still renders');
+    $res = curlRequest('GET', $baseUrl . 'hover/thread/1', $jar);
+    check($res['status'] === 404, $driver . ' hover: thread preview endpoint is removed');
+
     // Dedicated mod settings page renders grouped fields and saves back to the page.
     $res = curlRequest('GET', $baseUrl . 'admin/mods', $jar);
     check(str_contains($res['body'], 'admin/mods/settings/social-login'), $driver . ' admin: mods page links to the settings page');
@@ -631,6 +654,12 @@ try
     );
 
     $securityDb = App\Classes\Database::FromConfig($testConfig);
+
+    $mentionHtml = App\Forum\Controllers\MentionController::Link($securityDb, '<p>Hello @installadmin</p>');
+    check(
+        str_contains($mentionHtml, 'class="mention"') && str_contains($mentionHtml, 'data-hover-card="member"'),
+        $driver . ' mentions: rendered mention links carry member hover-card hooks'
+    );
 
     $settingsRow = $securityDb->Query("SELECT * FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
     $apiRes = curlJson($baseUrl . 'api/settings', $jar, [
@@ -755,6 +784,7 @@ try
         check(preg_match('/(Fatal error|Uncaught|Parse error|PHP Warning|PHP Notice|PHP Deprecated)/i', $res['body']) !== 1, $driver . ' installer: example thread page has no PHP errors');
         $res = curlRequest('GET', $baseUrl . 'forum/' . $generalForumID . '/page/1', $jar);
         check($res['status'] === 200 && str_contains($res['body'], 'What are you working on this week?'), $driver . ' installer: example forum lists seeded thread');
+        check(!str_contains($res['body'], 'data-hover-card="thread"'), $driver . ' hover: thread links no longer request hover previews');
         $res = curlRequest('GET', $baseUrl . 'subforum/' . $bugsSubforumID . '/page/1', $jar);
         check($res['status'] === 200 && str_contains($res['body'], 'Example bug report template'), $driver . ' installer: example subforum lists seeded thread');
     }
