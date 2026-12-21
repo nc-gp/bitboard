@@ -39,6 +39,7 @@ return [
             'username' => is_string($user['login'] ?? null) ? $user['login'] : '',
             'display_name' => is_string($user['name'] ?? null) ? $user['name'] : '',
             'email' => $email,
+            'avatar' => is_string($user['avatar_url'] ?? null) ? $user['avatar_url'] : '',
         ];
     },
 ];

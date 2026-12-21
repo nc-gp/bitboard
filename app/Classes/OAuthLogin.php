@@ -22,9 +22,10 @@ use Throwable;
  * - scope: requested scopes (space separated).
  * - authorize_params: optional extra query parameters for the authorize URL.
  * - user: callable(callable $http, string $accessToken): array{id: string,
- *   username: string, display_name: string, email: string}. The email must be
- *   one the provider has verified, or ''. $http($method, $url, $headers, $body)
- *   returns [int $status, array $json].
+ *   username: string, display_name: string, email: string, avatar?: string}.
+ *   The email must be one the provider has verified, or ''. The optional
+ *   avatar is an HTTPS URL the core may import when creating an account.
+ *   $http($method, $url, $headers, $body) returns [int $status, array $json].
  * - namespace: optional. Lets one mod host several providers: settings are read
  *   as <namespace>_client_id etc. and routes live under /mod/<slug>/<namespace>/.
  *
@@ -184,6 +185,7 @@ final class OAuthLogin
             $displayName = (string) ($user['display_name'] ?? '');
             $displayName = $displayName !== '' ? $displayName : $username;
             $email = (string) ($user['email'] ?? '');
+            $avatarUrl = (string) ($user['avatar'] ?? '');
 
             try
             {
@@ -211,8 +213,8 @@ final class OAuthLogin
                     if ($email === '')
                         throw new LoginProviderException(Translator::Get('oauth.email_required'));
 
-                    $preferred = $displayName !== '' ? $displayName : $username;
-                    $userId = $mod->registerWithProvider($context['data'], $provider, $externalId, $preferred, $email, $displayName);
+                    $preferred = self::PreferredUsername($user);
+                    $userId = $mod->registerWithProvider($context['data'], $provider, $externalId, $preferred, $email, $displayName, $avatarUrl);
                 }
 
                 $mod->loginWithProvider($userId, $provider);
@@ -224,6 +226,21 @@ final class OAuthLogin
 
             $mod->redirect(UrlManager::GetPath());
         }, ['methods' => ['GET'], 'login' => true]);
+    }
+
+    /**
+     * Forum username candidate from a provider profile.
+     *
+     * The provider username (handle) is preferred over the display name, which
+     * is often shorter or free-form (for example a two-character Discord
+     * global name). LoginProviders::AvailableUsername() sanitizes the value
+     * and makes it unique.
+     */
+    public static function PreferredUsername(array $user): string
+    {
+        $username = trim((string) ($user['username'] ?? ''));
+
+        return $username !== '' ? $username : trim((string) ($user['display_name'] ?? ''));
     }
 
     /**

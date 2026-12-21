@@ -255,9 +255,10 @@ final class ModContext
         string $providerUserId,
         string $username,
         string $email,
-        string $displayName = ''
+        string $displayName = '',
+        string $avatarUrl = ''
     ): int {
-        return LoginProviders::RegisterUser($this->database, $forumData, $provider, $providerUserId, $username, $email, $displayName);
+        return LoginProviders::RegisterUser($this->database, $forumData, $provider, $providerUserId, $username, $email, $displayName, $avatarUrl);
     }
 
     /**

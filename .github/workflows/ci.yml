@@ -42,6 +42,7 @@ jobs:
           php tests/pagination.php
           php tests/security.php
           php tests/mods_api.php
+          php tests/social_login.php
           php tests/migration_upgrade.php
 
       - name: Run SQLite installer flow
@@ -195,7 +196,7 @@ jobs:
       - name: Run standalone tests
         shell: pwsh
         run: |
-          foreach ($test in @('tests/install_config.php', 'tests/pagination.php', 'tests/security.php', 'tests/mods_api.php')) {
+          foreach ($test in @('tests/install_config.php', 'tests/pagination.php', 'tests/security.php', 'tests/mods_api.php', 'tests/social_login.php')) {
             php $test
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

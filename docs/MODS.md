@@ -605,10 +605,15 @@ OAuthLogin::Register($mod, [
     'user' => static function (callable $http, string $token): array {
         [$status, $user] = $http('GET', 'https://api.github.com/user', ['Authorization' => 'Bearer ' . $token]);
         // ...
-        return ['id' => '...', 'username' => '...', 'display_name' => '...', 'email' => 'verified email or ""'];
+        return ['id' => '...', 'username' => '...', 'display_name' => '...', 'email' => 'verified email or ""', 'avatar' => 'optional HTTPS avatar URL'];
     },
 ]);
 ```
+
+The provider `username` (handle) is used as the forum username candidate before the display
+name. During sign-up, an optional `avatar` HTTPS URL is downloaded and stored using the forum's
+avatar settings (enabled uploads, size, formats, and dimensions); download or validation failures
+simply keep the default avatar. The email must be one the provider has verified, or `""`.
 
 The mod's `mod.json` declares the settings `client_id`, `client_secret`, `redirect_uri`, and
 `allow_signup`, and the routes are `/mod/<slug>/login`, `/mod/<slug>/callback`, and so on.
@@ -662,7 +667,7 @@ $mod->route('disconnect', $unlink, ['methods' => ['POST'], 'auth' => true, 'csrf
 | `$mod->linkProvider($provider, $externalId, $userId, $displayName)` | Link an identity to an account. |
 | `$mod->unlinkProvider($provider, $userId)` | Remove a link. |
 | `$mod->loginWithProvider($userId, $provider)` | Sign a linked member in. |
-| `$mod->registerWithProvider($data, $provider, $externalId, $username, $email, $displayName)` | Create, verify, and link a new account; returns its ID. |
+| `$mod->registerWithProvider($data, $provider, $externalId, $username, $email, $displayName, $avatarUrl = '')` | Create, verify, and link a new account; optionally imports an HTTPS avatar URL; returns its ID. |
 | `$mod->notice($page, $message, $success)` | One-time notice on `login`, `register`, or `account` (settings). |
 
 Refusals throw `App\Classes\LoginProviderException` with a translated, user-safe message.

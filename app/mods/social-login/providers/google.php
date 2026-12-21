@@ -29,6 +29,7 @@ return [
             'username' => $name !== '' ? $name : (string) strstr($email, '@', true),
             'display_name' => $name,
             'email' => ($user['email_verified'] ?? false) === true ? $email : '',
+            'avatar' => is_string($user['picture'] ?? null) ? $user['picture'] : '',
         ];
     },
 ];

@@ -6,6 +6,7 @@ A first-party BitBoard mod: sign in with Discord, Google, and GitHub.
 
 - "Sign in with …" buttons on the login and register pages for every configured provider.
 - Sign-up when registration is open and the provider shares a verified email address.
+- Imports the provider's avatar during sign-up when the forum allows avatar uploads.
 - Connect and disconnect providers from **Account settings → Connected accounts**.
 - OAuth2 authorization code flow with PKCE (S256) and a single-use, 10-minute `state`.
 - Works when the forum requires login (sign-in routes use the `login` route option).

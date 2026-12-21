@@ -236,6 +236,10 @@ final class LoginProviders
      * address that already belongs to an account is refused so the member signs
      * in with their password and links the provider explicitly.
      *
+     * When the provider supplies an avatar URL, the image is downloaded and
+     * stored using the forum's avatar rules; failures fall back to the default
+     * avatar without blocking registration.
+     *
      * @throws LoginProviderException
      *
      * @return int The new account ID.
@@ -247,7 +251,8 @@ final class LoginProviders
         string $providerUserId,
         string $preferredUsername,
         string $email,
-        string $displayName = ''
+        string $displayName = '',
+        string $avatarUrl = ''
     ): int {
         if (!($forumData->registration_enabled ?? true))
             throw new LoginProviderException(Translator::Get('oauth.registration_closed'));
@@ -282,6 +287,7 @@ final class LoginProviders
         RegistrationController::RecordAttempt($db, $ip);
 
         $username = self::AvailableUsername($db, $preferredUsername);
+        $avatar = $avatarUrl !== '' ? AvatarImporter::FromUrl($avatarUrl, $forumData) : null;
 
         $db->BeginTransaction();
 
@@ -289,6 +295,9 @@ final class LoginProviders
         {
             AccountController::Create($db, $username, PasswordUtils::GetHash(bin2hex(random_bytes(32))), $email, (int) $rank['id']);
             $userId = (int) $db->LastInsertID();
+
+            if ($avatar !== null && $avatar !== 'default.webp')
+                $db->Query('UPDATE bit_accounts SET avatar = ? WHERE id = ?', $avatar, $userId);
 
             $db->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?', Timezone::StorageNow(), $userId);
             $db->Query('INSERT INTO ' . self::TABLE . ' (provider, provider_user_id, user_id, display_name, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -304,6 +313,7 @@ final class LoginProviders
         catch (\Throwable $e)
         {
             $db->RollBack();
+            AvatarImporter::Delete($avatar);
             error_log('BitBoard provider registration failed: ' . $e->getMessage());
             throw new LoginProviderException(Translator::Get('auth.register_failed'));
         }
@@ -327,16 +337,19 @@ final class LoginProviders
         $base = trim(preg_replace('/\s+/u', ' ', $base) ?? '');
         $base = mb_substr($base, 0, 26);
 
-        if (!UsernameUtils::Validate($base))
+        if ($base === '')
             $base = 'member';
 
         $candidate = $base;
         $suffix = 1;
 
-        while (!empty($db->Query('SELECT id FROM bit_accounts WHERE username = ? LIMIT 1', $candidate)->FetchArray()))
+        while (!UsernameUtils::Validate($candidate)
+            || mb_strlen($candidate) > 32
+            || !empty($db->Query('SELECT id FROM bit_accounts WHERE username = ? LIMIT 1', $candidate)->FetchArray()))
         {
+            $tail = '_' . $suffix;
+            $candidate = mb_substr($base, 0, max(0, 32 - mb_strlen($tail))) . $tail;
             $suffix++;
-            $candidate = mb_substr($base, 0, 32 - strlen((string) $suffix) - 1) . '_' . $suffix;
 
             if ($suffix > 500)
             {
