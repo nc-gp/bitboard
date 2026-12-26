@@ -344,7 +344,6 @@ final class LoginProviders
         $suffix = 1;
 
         while (!UsernameUtils::Validate($candidate)
-            || mb_strlen($candidate) > 32
             || !empty($db->Query('SELECT id FROM bit_accounts WHERE username = ? LIMIT 1', $candidate)->FetchArray()))
         {
             $tail = '_' . $suffix;

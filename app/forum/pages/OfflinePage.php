@@ -47,6 +47,17 @@ class OfflinePage extends PageBase implements PageInterface
         return $template->template;
     }
 
+    private function BuildLogoutAction(): string
+    {
+        $template = new Template('offline', 'logout');
+        $template->AddEscapedEntry('{url}', $this->serverPath . 'logout');
+        $template->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+        $template->AddEscapedEntry('{label}', Translator::Get('offline.log_out'));
+        $template->Replace();
+
+        return $template->template;
+    }
+
     private function BuildAction(): string
     {
         if (!SessionManager::IsLogged())
@@ -55,7 +66,7 @@ class OfflinePage extends PageBase implements PageInterface
         if (SessionManager::IsStaff())
             return $this->BuildActionLink($this->serverPath, 'home', Translator::Get('offline.view_forum'));
 
-        return $this->BuildActionLink($this->serverPath . 'logout', 'logout', Translator::Get('offline.log_out'));
+        return $this->BuildLogoutAction();
     }
 
     public function Do()

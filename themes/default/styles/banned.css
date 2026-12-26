@@ -27,3 +27,12 @@
     color: var(--muted-color);
     font-size: .9rem;
 }
+
+.banned-logout-form {
+    margin: 0;
+    padding: 0 !important;
+}
+
+.banned-logout-form button {
+    width: 100%;
+}

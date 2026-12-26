@@ -61,10 +61,16 @@ main > .status-message {
     display: none;
 }
 
-.status-actions [role=button] {
+.status-actions [role=button],
+.status-actions form button {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+}
+
+.status-actions form {
+    margin: 0;
+    padding: 0 !important;
 }
 
 .settings-hint {

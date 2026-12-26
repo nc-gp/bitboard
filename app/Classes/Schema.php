@@ -31,6 +31,7 @@ final class Schema
         'bit_user_bans',
         'bit_login_attempts',
         'bit_registration_attempts',
+        'bit_password_reset_attempts',
         'bit_login_links',
         'bit_threads',
         'bit_threads_likes',
@@ -559,6 +560,19 @@ final class Schema
                 'indexes' => [
                     ['name' => 'idx_registration_ip', 'columns' => ['ip', 'attempted_at']],
                     ['name' => 'idx_registration_time', 'columns' => ['attempted_at']],
+                ],
+            ],
+
+            'bit_password_reset_attempts' => [
+                'columns' => [
+                    'id' => ['type' => 'int', 'length' => 11, 'unsigned' => true, 'auto_increment' => true],
+                    'ip' => ['type' => 'varchar', 'length' => 64],
+                    'attempted_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
+                ],
+                'primary' => ['id'],
+                'indexes' => [
+                    ['name' => 'idx_password_reset_ip', 'columns' => ['ip', 'attempted_at']],
+                    ['name' => 'idx_password_reset_time', 'columns' => ['attempted_at']],
                 ],
             ],
 

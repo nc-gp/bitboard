@@ -2,7 +2,12 @@
   <button aria-haspopup="true" aria-label="{t:header.user_menu}" data-tooltip-position="top"><i
       class="ti ti-menu-2" aria-hidden="true"></i></button>
   <ul>
-    <li><a href="{server_url}logout">{t:header.logout}</a></li>
+    <li>
+      <form class="nav-logout-form" action="{server_url}logout" method="post">
+        <input type="hidden" name="csrf_token" value="{csrf_token}">
+        <button type="submit">{t:header.logout}</button>
+      </form>
+    </li>
     <li><a href="{server_url}settings">{t:header.settings}</a></li>
     {reports_option}
     {user_options}

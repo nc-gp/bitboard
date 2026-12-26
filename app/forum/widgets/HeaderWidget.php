@@ -93,6 +93,7 @@ class HeaderWidget
         else
             $this->RenderGuest();
 
+        $this->template->AddEntry('{csrf_token}', SessionManager::CsrfToken());
         $this->template->Replace();
         $this->template = $this->template->template;
     }

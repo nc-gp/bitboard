@@ -42,6 +42,18 @@ registration, account settings, admin pages, and admin API flows.
 - **Response hardening** (`app/Classes/Response.php`, `index.php`, `api.php`,
   `Api/Classes/ApiResponse.php`): basic anti-sniffing, clickjacking, referrer, and
   API no-store headers are sent.
+- **Account settings confirmation and session revocation**
+  (`app/forum/pages/SettingsPage.php`, `app/forum/structs/AccountStruct.php`,
+  `app/BitBoard.php`, `Api/Classes/ApiMain.php`): email and password changes require
+  the current password. Changing a password clears activation/reset tokens and makes
+  other sessions fail their next request because the stored session password
+  fingerprint no longer matches; the current session stays signed in.
+- **Forgot-password throttle** (`app/Classes/PasswordResetThrottle.php`,
+  `app/forum/pages/ForgotPage.php`, `app/migrations/002_password_reset_attempts.php`):
+  recovery requests are limited to five per IP in a 15-minute window.
+- **POST-only logout** (`app/forum/pages/LogoutPage.php` and bundled themes/widgets):
+  logout requires a POST request with a valid CSRF token. GET requests and invalid
+  tokens leave the session intact.
 
 ## Verified controls
 
@@ -49,7 +61,8 @@ registration, account settings, admin pages, and admin API flows.
   invalid credentials, database-backed IP/account throttling, and activation
   checks before session creation.
 - Activation/reset tokens are random 256-bit values stored only as SHA-256
-  hashes with purpose binding and expiry; password reset invalidates all tokens.
+  hashes with purpose binding and expiry; password reset and password changes through
+  account settings invalidate all tokens.
 - Admin page mutations validate the session CSRF token; admin API routes are
   allowlisted and require both admin panel access and the route permission.
 - Uploads validate size, extension, MIME/content type, and safe destination
@@ -63,15 +76,13 @@ registration, account settings, admin pages, and admin API flows.
 - Set `base_url` in `app/config.php` in production. Without it, absolute links
   fall back to the request `Host` header for compatibility with arbitrary
   virtual hosts.
-- Consider requiring the current password for email/password changes in account
-  settings and invalidating other active sessions after a password change.
-- Consider per-IP rate limiting for the forgot-password form and switching
-  logout to a POST action with a CSRF token.
 - Consider a Content-Security-Policy tailored to the bundled theme and CDN
   icon stylesheet before public release.
 
 ## Automated coverage
 
-`tests/security.php` covers email validation and canonical base URL handling;
-`tests/installer_flow.php` exercises admin API permission/ban enforcement, API
-hardening headers, and limited-admin route protection on fresh MySQL and SQLite installs.
+`tests/security.php` covers email and username validation and canonical base URL
+handling; `tests/installer_flow.php` exercises admin API permission/ban enforcement,
+API hardening headers, limited-admin route protection, account-settings current-password
+checks, password-change session/token invalidation, POST logout CSRF checks, and
+forgot-password rate limiting on fresh MySQL and SQLite installs.

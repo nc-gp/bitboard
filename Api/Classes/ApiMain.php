@@ -141,7 +141,18 @@ class ApiMain
             LIMIT 1', $userId)->FetchArray();
 
         if (empty($account) || (int) ($account['is_system'] ?? 0) === 1)
+        {
+            SessionManager::Invalidate();
             return null;
+        }
+
+        $sessionUser = SessionManager::User();
+
+        if ($sessionUser === null || !hash_equals((string) ($account['pass'] ?? ''), (string) $sessionUser->pass))
+        {
+            SessionManager::Invalidate();
+            return null;
+        }
 
         return $account;
     }

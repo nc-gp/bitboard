@@ -587,9 +587,11 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 1, $driver . ' installer: baseline migration is recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 2, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
+    $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
+    check(($resetAttemptsRow['name'] ?? '') === 'password reset attempts', $driver . ' installer: password reset migration is recorded');
     $db->Close();
 
     // Login with the installed admin via HTTP.
@@ -748,6 +750,13 @@ try
     App\Forum\Controllers\BanController::Create($securityDb, $adminID, $adminID, 'Installer flow security test', 1);
     $apiRes = curlJson($baseUrl . 'api/settings', $jar, [], $apiCsrf);
     check($apiRes['status'] === 403, $driver . ' security: banned admin is rejected by admin API');
+    $res = curlRequest('GET', $baseUrl . 'banned', $jar);
+    check(
+        $res['status'] === 200
+            && preg_match('/<form[^>]*action="[^"]*logout"[^>]*method="post"/i', $res['body']) === 1
+            && str_contains($res['body'], 'csrf_token'),
+        $driver . ' security: banned page renders POST logout form with CSRF token'
+    );
     $securityDb->Query('DELETE FROM bit_user_bans WHERE user_id = ? AND reason = ?', $adminID, 'Installer flow security test');
 
     $rankRow = $securityDb->Query('SELECT r.id, r.rank_flags FROM bit_accounts AS a JOIN bit_ranks AS r ON r.id = a.rank_id WHERE a.id = ? LIMIT 1', $adminID)->FetchArray();
@@ -787,6 +796,11 @@ try
     $res = curlRequest('GET', $baseUrl . 'admin', $limitedJar);
     $limitedAdminPath = (string) parse_url($res['url'], PHP_URL_PATH);
     check($res['status'] === 200 && str_ends_with(rtrim($limitedAdminPath, '/'), '/admin'), $driver . ' security: limited admin can open the dashboard');
+    check(
+        preg_match('/<form[^>]*action="[^"]*logout"[^>]*method="post"/i', $res['body']) === 1
+            && str_contains($res['body'], 'admin-topbar-form'),
+        $driver . ' security: admin layout renders POST logout form'
+    );
     $limitedCsrf = extractCsrf($res['body']);
 
     $res = curlRequest('GET', $baseUrl . 'admin/categories', $limitedJar, null, false);
@@ -984,7 +998,211 @@ try
     @unlink($edgeLarge);
     @unlink($edgeBad);
 
+    // Security: account settings require the current password and revoke other sessions.
+    $limitedJar2 = $work . DIRECTORY_SEPARATOR . 'limited-cookies-2.txt';
+    $res = curlRequest('GET', $baseUrl . 'login', $limitedJar2);
+    $secondCsrf = extractCsrf($res['body']);
+    $res = curlRequest('POST', $baseUrl . 'login/process', $limitedJar2, [
+        'username' => 'limitedadmin',
+        'password' => 'LimitedPass1!',
+        'csrf_token' => $secondCsrf,
+    ], false);
+    check(in_array($res['status'], [302, 303], true), $driver . ' security: second session signs in');
+
+    $res = curlRequest('GET', $baseUrl . 'settings', $limitedJar);
+    $settingsCsrf = extractCsrf($res['body']);
+    check(
+        $res['status'] === 200 && $settingsCsrf !== ''
+            && str_contains($res['body'], 'name="current_password"')
+            && preg_match('/<form[^>]*action="[^"]*logout"[^>]*method="post"/i', $res['body']) === 1,
+        $driver . ' security: settings renders current-password field and POST logout forms'
+    );
+
+    $settingsBase = [
+        'csrf_token' => $settingsCsrf,
+        'email' => 'limited@example.test',
+        'bio' => '',
+        'signature' => '',
+        'locale' => '',
+        'timezone' => '',
+        'notify_replies' => '1',
+        'notify_mentions' => '1',
+        'notify_reactions' => '1',
+    ];
+
+    $res = curlRequest('POST', $baseUrl . 'settings', $limitedJar, $settingsBase + [
+        'password' => 'NewLimitedPass1!',
+        'password_confirm' => 'NewLimitedPass1!',
+    ], false);
+    $accountRow = $securityDb->Query('SELECT pass FROM bit_accounts WHERE id = ? LIMIT 1', $limitedUserID)->FetchArray();
+    check(
+        in_array($res['status'], [302, 303], true)
+            && App\Classes\PasswordUtils::Verify('LimitedPass1!', (string) ($accountRow['pass'] ?? ''))
+            && !App\Classes\PasswordUtils::Verify('NewLimitedPass1!', (string) ($accountRow['pass'] ?? '')),
+        $driver . ' security: password change without current password is rejected'
+    );
+
+    $res = curlRequest('POST', $baseUrl . 'settings', $limitedJar, $settingsBase + [
+        'current_password' => 'WrongPass1!',
+        'password' => 'NewLimitedPass1!',
+        'password_confirm' => 'NewLimitedPass1!',
+    ], false);
+    $accountRow = $securityDb->Query('SELECT pass FROM bit_accounts WHERE id = ? LIMIT 1', $limitedUserID)->FetchArray();
+    check(
+        in_array($res['status'], [302, 303], true)
+            && App\Classes\PasswordUtils::Verify('LimitedPass1!', (string) ($accountRow['pass'] ?? '')),
+        $driver . ' security: password change with wrong current password is rejected'
+    );
+
+    $res = curlRequest('POST', $baseUrl . 'settings', $limitedJar, [
+        'email' => 'limited-updated@example.test',
+    ] + $settingsBase, false);
+    $accountRow = $securityDb->Query('SELECT email FROM bit_accounts WHERE id = ? LIMIT 1', $limitedUserID)->FetchArray();
+    check(
+        in_array($res['status'], [302, 303], true)
+            && ($accountRow['email'] ?? '') === 'limited@example.test',
+        $driver . ' security: email change without current password is rejected'
+    );
+
+    $resetToken = App\Forum\Controllers\MailController::IssueToken(
+        $securityDb,
+        $limitedUserID,
+        App\Forum\Controllers\MailController::PURPOSE_RESET,
+        3600
+    );
+    check($resetToken !== '', $driver . ' security: reset token is issued before password change');
+
+    $res = curlRequest('POST', $baseUrl . 'settings', $limitedJar, $settingsBase + [
+        'current_password' => 'LimitedPass1!',
+        'password' => 'NewLimitedPass1!',
+        'password_confirm' => 'NewLimitedPass1!',
+    ], false);
+    $accountRow = $securityDb->Query('SELECT pass FROM bit_accounts WHERE id = ? LIMIT 1', $limitedUserID)->FetchArray();
+    $tokenCount = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_account_tokens WHERE user_id = ?', $limitedUserID)->FetchArray()['total'] ?? 0);
+    check(
+        in_array($res['status'], [302, 303], true)
+            && App\Classes\PasswordUtils::Verify('NewLimitedPass1!', (string) ($accountRow['pass'] ?? ''))
+            && $tokenCount === 0,
+        $driver . ' security: password change requires the current password and clears reset tokens'
+    );
+
+    $res = curlRequest('GET', $baseUrl . 'settings', $limitedJar2, null, false);
+    $location = '';
+    if (preg_match('/^Location:\s*(.+)$/mi', $res['headers'], $match) === 1)
+        $location = trim($match[1]);
+    check(
+        in_array($res['status'], [302, 303], true) && str_ends_with(rtrim($location, '/'), '/login'),
+        $driver . ' security: password change invalidates other active sessions'
+    );
+
+    $res = curlRequest('GET', $baseUrl . 'settings', $limitedJar);
+    $settingsCsrf = extractCsrf($res['body']);
+    check(
+        $res['status'] === 200 && str_contains($res['body'], 'limitedadmin'),
+        $driver . ' security: password change keeps the current session signed in'
+    );
+
+    $res = curlRequest('GET', $baseUrl . 'logout', $limitedJar, null, false);
+    check(in_array($res['status'], [302, 303], true), $driver . ' security: GET logout redirects');
+    $res = curlRequest('GET', $baseUrl . 'settings', $limitedJar);
+    $settingsCsrf = extractCsrf($res['body']);
+    check(
+        $res['status'] === 200 && $settingsCsrf !== '',
+        $driver . ' security: GET logout does not sign the member out'
+    );
+
+    $res = curlRequest('POST', $baseUrl . 'logout', $limitedJar, ['csrf_token' => 'invalid'], false);
+    check(in_array($res['status'], [302, 303], true), $driver . ' security: POST logout with invalid CSRF redirects');
+    $res = curlRequest('GET', $baseUrl . 'settings', $limitedJar);
+    $settingsCsrf = extractCsrf($res['body']);
+    check(
+        $res['status'] === 200 && $settingsCsrf !== '',
+        $driver . ' security: POST logout without valid CSRF does not sign the member out'
+    );
+
+    $res = curlRequest('POST', $baseUrl . 'logout', $limitedJar, ['csrf_token' => $settingsCsrf], false);
+    check(in_array($res['status'], [302, 303], true), $driver . ' security: POST logout with CSRF redirects');
+    $res = curlRequest('GET', $baseUrl . 'settings', $limitedJar, null, false);
+    $location = '';
+    if (preg_match('/^Location:\s*(.+)$/mi', $res['headers'], $match) === 1)
+        $location = trim($match[1]);
+    check(
+        in_array($res['status'], [302, 303], true) && str_ends_with(rtrim($location, '/'), '/login'),
+        $driver . ' security: POST logout with CSRF ends the session'
+    );
+
+    $res = curlRequest('GET', $baseUrl . 'login', $limitedJar);
+    $loginCsrf = extractCsrf($res['body']);
+    $res = curlRequest('POST', $baseUrl . 'login/process', $limitedJar, [
+        'username' => 'limitedadmin',
+        'password' => 'NewLimitedPass1!',
+        'csrf_token' => $loginCsrf,
+    ], false);
+    $location = '';
+    if (preg_match('/^Location:\s*(.+)$/mi', $res['headers'], $match) === 1)
+        $location = trim($match[1]);
+    check(
+        in_array($res['status'], [302, 303], true) && !str_ends_with(rtrim($location, '/'), '/login'),
+        $driver . ' security: new password signs in after logout'
+    );
+
+    $res = curlRequest('GET', $baseUrl . 'settings', $limitedJar);
+    $settingsCsrf = extractCsrf($res['body']);
+    $res = curlRequest('POST', $baseUrl . 'settings', $limitedJar, [
+        'csrf_token' => $settingsCsrf,
+        'email' => 'limited-new@example.test',
+        'bio' => '',
+        'signature' => '',
+        'current_password' => 'NewLimitedPass1!',
+        'locale' => '',
+        'timezone' => '',
+        'notify_replies' => '1',
+        'notify_mentions' => '1',
+        'notify_reactions' => '1',
+    ], false);
+    $accountRow = $securityDb->Query('SELECT email, email_verified_at FROM bit_accounts WHERE id = ? LIMIT 1', $limitedUserID)->FetchArray();
+    check(
+        in_array($res['status'], [302, 303], true)
+            && ($accountRow['email'] ?? '') === 'limited-new@example.test'
+            && empty($accountRow['email_verified_at']),
+        $driver . ' security: email change with current password updates email and requires reactivation'
+    );
+
+    // Security: forgot-password requests are rate limited per IP.
+    $forgotJar = $work . DIRECTORY_SEPARATOR . 'forgot-cookies.txt';
+    $res = curlRequest('GET', $baseUrl . 'forgot', $forgotJar);
+    $forgotCsrf = extractCsrf($res['body']);
+    check($res['status'] === 200 && $forgotCsrf !== '', $driver . ' security: forgot-password page renders CSRF token');
+    $allowed = 0;
+    for ($i = 0; $i < 5; $i++)
+    {
+        $res = curlRequest('POST', $baseUrl . 'forgot', $forgotJar, [
+            'csrf_token' => $forgotCsrf,
+            'email' => 'missing-' . $i . '@example.test',
+        ], true);
+        if ($res['status'] === 200 && !str_contains($res['body'], 'Too many recovery requests'))
+            $allowed++;
+    }
+    $attemptCount = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_password_reset_attempts')->FetchArray()['total'] ?? 0);
+    check(
+        $allowed === 5 && $attemptCount === 5,
+        $driver . ' security: forgot-password attempts are counted per IP'
+    );
+    $res = curlRequest('POST', $baseUrl . 'forgot', $forgotJar, [
+        'csrf_token' => $forgotCsrf,
+        'email' => 'missing-final@example.test',
+    ], true);
+    $attemptCount = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_password_reset_attempts')->FetchArray()['total'] ?? 0);
+    check(
+        $res['status'] === 200
+            && str_contains($res['body'], 'Too many recovery requests')
+            && $attemptCount === 5,
+        $driver . ' security: forgot-password requests are rate limited per IP'
+    );
+
     @unlink($limitedJar);
+    @unlink($limitedJar2);
+    @unlink($forgotJar);
     $securityDb->Close();
 
     // Example content renders through public routes when selected.

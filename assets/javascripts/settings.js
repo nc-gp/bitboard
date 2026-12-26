@@ -35,6 +35,7 @@
     if (form && window.BB && typeof window.BB.ajax === 'function') {
         const status = form.querySelector('[data-settings-status]');
         const submitButton = form.querySelector('button[type="submit"]');
+        const currentPassword = form.querySelector('input[name="current_password"]');
         const password = form.querySelector('input[name="password"]');
         const passwordConfirm = form.querySelector('input[name="password_confirm"]');
         const removeAvatar = form.querySelector('input[name="remove_avatar"]');
@@ -88,6 +89,9 @@
                 }
 
                 applyAvatar(data);
+
+                if (currentPassword)
+                    currentPassword.value = '';
 
                 if (password)
                     password.value = '';

@@ -111,12 +111,27 @@ class AccountStruct extends Struct
     /**
      * Update the user account's data, including permissions, from the database.
      *
+     * Returns false when the account no longer exists or its password changed
+     * elsewhere (for example in another session), so the caller can invalidate
+     * the stale session. Pass $allowPasswordChange only after the current
+     * session itself changed the password.
+     *
      * @param Database $db The database connection.
+     * @param bool $allowPasswordChange Skip the password fingerprint check.
      */
-    public function Update(Database $db): void
+    public function Update(Database $db, bool $allowPasswordChange = false): bool
     {
         $account = $db->Query('SELECT a.*, r.rank_flags AS permissions FROM bit_accounts AS a LEFT JOIN bit_ranks AS r ON r.id = a.rank_id WHERE a.id = ?', $this->id)->FetchArray();
+
+        if (empty($account))
+            return false;
+
+        if (!$allowPasswordChange && !hash_equals((string) ($account['pass'] ?? ''), $this->pass))
+            return false;
+
         SessionManager::Set($account);
+
+        return true;
     }
 }
 

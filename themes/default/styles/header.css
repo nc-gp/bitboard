@@ -689,13 +689,32 @@ header nav .nav-drop > ul li {
     padding: 0;
 }
 
-header nav .nav-drop > ul li a {
+header nav .nav-drop > ul li a,
+header nav .nav-drop > ul li .nav-logout-form button {
     display: flex;
     align-items: center;
     gap: 10px;
     margin: 0;
     padding: 8px 12px;
+    border: 0;
     border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+header nav .nav-drop > ul li .nav-logout-form button:hover,
+header nav .nav-drop > ul li .nav-logout-form button:focus-visible {
+    background: var(--primary-focus);
+    color: var(--link-color);
+}
+
+header nav .nav-drop > ul li .nav-logout-form {
+    margin: 0;
+    padding: 0 !important;
 }
 
 header nav .nav-drop > ul li a i {

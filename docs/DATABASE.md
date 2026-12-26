@@ -18,6 +18,7 @@ app/Classes/Schema.php                       shared MySQL/SQLite schema definiti
 app/Classes/Migrator.php                     numbered migration runner
 app/Classes/Install/ConfigWriter.php         installer config writer
 app/migrations/001_initial_schema.php        baseline schema migration
+app/migrations/002_password_reset_attempts.php  password reset throttle table
 ```
 
 Controllers, pages, widgets, mods, and tools keep calling the same facade:
@@ -113,7 +114,7 @@ semantics as MySQLi:
 
 ## Schema
 
-`app/Classes/Schema.php` is the single source of table definitions for all 26
+`app/Classes/Schema.php` is the single source of table definitions for all 27
 core tables, including `bit_settings` and `bit_migrations`. Every
 `CreateTable()` method delegates to `Schema::CreateTable()`.
 
@@ -132,9 +133,10 @@ core tables, including `bit_settings` and `bit_migrations`. Every
 
 `app/migrations/001_initial_schema.php` is the squashed baseline. It calls
 `Schema::CreateCurrentSchema()` idempotently and is recorded as version `1` in
-`bit_migrations` on fresh installs.
+`bit_migrations` on fresh installs. `002_password_reset_attempts.php` adds the
+forgot-password throttle table for existing installs.
 
-- Future migrations continue sequentially from `002`.
+- Future migrations continue sequentially from `003`.
 - Each migration file returns `version`, `name`, and an `up` callable; versions
   must match filenames and stay sequential.
 - Migrations run on both drivers in order and are recorded only after the

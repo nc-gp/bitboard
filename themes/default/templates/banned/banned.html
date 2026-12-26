@@ -26,7 +26,10 @@
 			</dl>
 
 			<p class="banned-help">{t:banned.help}</p>
-			<a role="button" href="{logout_url}">{t:banned.logout}</a>
+			<form class="banned-logout-form" action="{logout_url}" method="post">
+				<input type="hidden" name="csrf_token" value="{csrf_token}">
+				<button type="submit">{t:banned.logout}</button>
+			</form>
 		</main>
 	</div>
 	{scripts}

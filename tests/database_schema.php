@@ -8,6 +8,7 @@ use App\Classes\DatabaseException;
 use App\Classes\LoginProviders;
 use App\Classes\LoginThrottle;
 use App\Classes\Migrator;
+use App\Classes\PasswordResetThrottle;
 use App\Classes\Schema;
 use App\Classes\Timezone;
 use App\Forum\Controllers\AccountController;
@@ -101,6 +102,7 @@ function createAllControllerTables(Database $db): void
     BanController::CreateTable($db);
     LoginThrottle::CreateTable($db);
     RegistrationController::CreateTable($db);
+    PasswordResetThrottle::CreateTable($db);
     LoginProviders::CreateTable($db);
     ThreadController::CreateTable($db);
     PostController::CreateTable($db);

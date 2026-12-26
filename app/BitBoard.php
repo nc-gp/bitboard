@@ -145,8 +145,11 @@ class BitBoard
 
             $currentUser = SessionManager::User();
 
-            if ($currentUser !== null)
-                $currentUser->Update($this->database);
+            if ($currentUser !== null && !$currentUser->Update($this->database))
+            {
+                SessionManager::Invalidate(Translator::Get('auth.session_expired'));
+                UrlManager::Redirect(UrlManager::GetPath() . 'login');
+            }
 
             // Bans are stored as records so reasons and expiry survive rank changes.
             // Legacy Banned-rank accounts are still caught by the permission check.

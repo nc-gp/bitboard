@@ -65,7 +65,7 @@ class SessionManager
 
         if (($now - $loginTime) >= self::ABSOLUTE_TIMEOUT || ($now - $lastActivity) >= self::IDLE_TIMEOUT)
         {
-            self::Expire();
+            self::Invalidate('Your session expired. Please log in again.');
             return;
         }
 
@@ -94,17 +94,24 @@ class SessionManager
     }
 
     /**
-     * Clear the authenticated session and leave a login notice.
+     * Clear the authenticated session and optionally leave a login notice.
+     *
+     * Used for timeout expiry and when a session no longer matches the stored
+     * account (for example after a password change or account deletion).
      */
-    private static function Expire(): void
+    public static function Invalidate(?string $message = null): void
     {
+        if (session_status() !== PHP_SESSION_ACTIVE)
+            return;
+
         $_SESSION = [];
 
-        // Rotate the identifier so an expired session cannot be reused.
-        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent())
+        // Rotate the identifier so an expired or revoked session cannot be reused.
+        if (!headers_sent())
             session_regenerate_id(true);
 
-        $_SESSION['bb-info-login']['msg'] = 'Your session expired. Please log in again.';
+        if ($message !== null && $message !== '')
+            $_SESSION['bb-info-login']['msg'] = $message;
     }
 
     /**

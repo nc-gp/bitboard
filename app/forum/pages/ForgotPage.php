@@ -7,6 +7,7 @@ namespace App\Forum\Pages;
 use App\Classes\Database;
 use App\Classes\EmailUtils;
 use App\Classes\PageBase;
+use App\Classes\PasswordResetThrottle;
 use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Template;
@@ -40,6 +41,13 @@ class ForgotPage extends PageBase implements PageInterface
 
         if (!SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             $this->Fail(Translator::Get('auth.invalid_request'));
+
+        $ip = Request::Ip();
+
+        if (PasswordResetThrottle::IsIpBlocked($this->database, $ip))
+            $this->Fail(Translator::Get('auth.forgot_throttled'));
+
+        PasswordResetThrottle::RecordAttempt($this->database, $ip);
 
         $email = Request::Post('email');
 

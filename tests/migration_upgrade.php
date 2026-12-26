@@ -27,10 +27,17 @@ function check(bool $condition, string $message): void
 
 $suffix = bin2hex(random_bytes(4));
 $latest = 0;
+$baselineMigrations = [];
 
 foreach (glob(dirname(__DIR__) . '/app/migrations/[0-9][0-9][0-9]_*.php') ?: [] as $existingMigration)
-    $latest = max($latest, (int) substr(basename($existingMigration), 0, 3));
+{
+    $version = (int) substr(basename($existingMigration), 0, 3);
+    $migration = require $existingMigration;
+    $latest = max($latest, $version);
+    $baselineMigrations[$version] = (string) ($migration['name'] ?? '');
+}
 
+ksort($baselineMigrations);
 $upgradeVersion = $latest + 1;
 $tempMigrationFile = dirname(__DIR__) . '/app/migrations/' . sprintf('%03d', $upgradeVersion) . '_upgrade_test_' . $suffix . '.php';
 $migrationCode = <<<'PHP'
@@ -82,7 +89,8 @@ try
         1,
         'Back soon.'
     );
-    $db->Query('INSERT INTO bit_migrations (version, name, applied_at) VALUES (?, ?, ?)', 1, 'initial schema', $baselineAppliedAt);
+    foreach ($baselineMigrations as $baselineVersion => $baselineName)
+        $db->Query('INSERT INTO bit_migrations (version, name, applied_at) VALUES (?, ?, ?)', $baselineVersion, $baselineName, $baselineAppliedAt);
 
     check(Migrator::LatestVersion() === $upgradeVersion, 'upgrade: pending migration file is discovered');
     $ran = Migrator::Run($db);
@@ -94,12 +102,15 @@ try
     check(($settings['forum_name'] ?? '') === 'Upgrade Test Forum', 'upgrade: existing data is preserved');
     check(($settings['upgrade_probe'] ?? '') === 'upgraded', 'upgrade: migration backfill updates existing rows');
 
+    $expectedApplied = count($baselineMigrations) + 1;
     $applied = $db->Query('SELECT version, name, applied_at FROM bit_migrations ORDER BY version ASC')->FetchAll();
-    check(count($applied) === 2 && (int) ($applied[0]['version'] ?? 0) === 1 && (int) ($applied[1]['version'] ?? 0) === $upgradeVersion, 'upgrade: baseline and new migration are recorded');
+    $lastApplied = $applied[$expectedApplied - 1] ?? [];
+    check(count($applied) === $expectedApplied && (int) ($applied[0]['version'] ?? 0) === 1 && (int) ($lastApplied['version'] ?? 0) === $upgradeVersion, 'upgrade: baseline and new migration are recorded');
     check((string) ($applied[0]['applied_at'] ?? '') === $baselineAppliedAt, 'upgrade: baseline migration metadata is preserved');
 
     $status = Migrator::Status($db);
-    check(count($status) === 2 && !empty($status[1]['applied_at']), 'upgrade: status lists applied migration metadata');
+    $lastStatus = $status[$expectedApplied - 1] ?? [];
+    check(count($status) === $expectedApplied && !empty($lastStatus['applied_at']), 'upgrade: status lists applied migration metadata');
     check(Migrator::Run($db) === [], 'upgrade: rerun skips already applied migrations');
 
     check($db->Close() === true, 'upgrade: connection closes cleanly');

@@ -43,7 +43,13 @@ class FooterWidget
     private function BuildAccountLinks(?Database $database): string
     {
         if (SessionManager::IsLogged())
-            return $this->Render('account_user');
+        {
+            $account = new Template('footer', 'account_user');
+            $account->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+            $account->Replace();
+
+            return $account->template;
+        }
 
         $registrationEnabled = true;
 

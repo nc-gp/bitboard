@@ -1,2 +1,7 @@
 <li><a href="{server_url}settings">{t:header.settings}</a></li>
-<li><a href="{server_url}logout">{t:header.logout}</a></li>
+<li>
+    <form class="footer-logout-form" action="{server_url}logout" method="post">
+        <input type="hidden" name="csrf_token" value="{csrf_token}">
+        <button type="submit">{t:header.logout}</button>
+    </form>
+</li>

@@ -6,6 +6,7 @@ use App\Classes\EmailUtils;
 use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\UrlManager;
+use App\Classes\UsernameUtils;
 use App\Forum\Controllers\AttachmentController;
 
 require_once dirname(__DIR__) . '/auto_loader.php';
@@ -56,6 +57,14 @@ check(!EmailUtils::Validate("user@example.com\nX-Test: yes.com"), 'email: LF hea
 check(!EmailUtils::Validate('user name@example.com'), 'email: whitespace is rejected');
 check(!EmailUtils::Validate('missing-at.example.com'), 'email: malformed address is rejected');
 check(!EmailUtils::Validate(str_repeat('a', 250) . '@example.com'), 'email: overlong address is rejected');
+
+// Usernames use the documented 4-32 character limit (UTF-8 aware).
+check(UsernameUtils::Validate('abcd'), 'username: four characters is valid');
+check(UsernameUtils::Validate('四字名字'), 'username: four multibyte characters is valid');
+check(!UsernameUtils::Validate('abc'), 'username: three characters is rejected');
+check(!UsernameUtils::Validate('a中'), 'username: two multibyte characters (four bytes) is rejected');
+check(UsernameUtils::Validate(str_repeat('a', 32)), 'username: 32 characters is valid');
+check(!UsernameUtils::Validate(str_repeat('a', 33)), 'username: 33 characters is rejected');
 
 // Canonical base URL overrides the request Host header and normalizes paths.
 check(UrlManager::GetPath() === 'http://request.example/', 'url: default path uses request host');

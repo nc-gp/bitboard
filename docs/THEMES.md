@@ -44,6 +44,10 @@ Page and widget templates use additional placeholders such as `{content}`, `{thr
 current state are usually empty. Values are escaped by default when inserted through
 `AddEscapedEntry()`; HTML fragments use `AddEntry()` intentionally.
 
+Logout actions are POST forms with a `csrf_token` field in the bundled header, footer,
+admin, banned, and offline templates. Custom themes that override those templates must keep
+the POST form and CSRF token; GET `logout` requests no longer end the session.
+
 Mod variables are namespaced by the mod folder slug, for example `{mod:chat.widget}`. Their output
 is trusted mod HTML, and unknown placeholders are left untouched. See
 [docs/MODS.md](MODS.md) for the mod-side API.
@@ -108,6 +112,7 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `move/move.html` | `{cancel_url}`, `{destinations}`, `{heading}`, `{subheading}`, `{thread_id}` |
 | `notify/main.html` | `{duration}`, `{notify_msg}`, `{rgb}` |
 | `offline/action.html` | `{icon}`, `{label}`, `{url}` |
+| `offline/logout.html` | `{label}`, `{url}` |
 | `offline/main.html` | `{forum_name}`, `{offline_action}`, `{reason}` |
 | `online/online.html` | `{pagination}`, `{summary}`, `{users}` |
 | `online/user.html` | `{avatar}`, `{id}`, `{last_seen}`, `{rank}`, `{username}` |

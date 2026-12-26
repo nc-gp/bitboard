@@ -76,6 +76,7 @@ class SettingsPage extends PageBase implements PageInterface
         $signature = Request::Post('signature');
         $password = Request::RawPost('password');
         $passwordConfirm = Request::RawPost('password_confirm');
+        $currentPassword = Request::RawPost('current_password');
         $locale = Request::Post('locale');
         $timezone = Request::Post('timezone');
         $notifyReplies = Request::HasPost('notify_replies') ? 1 : 0;
@@ -90,6 +91,31 @@ class SettingsPage extends PageBase implements PageInterface
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
             $this->Fail(Translator::Get('auth.invalid_email'));
+
+        $existing = $this->database->Query('SELECT id FROM bit_accounts WHERE email = ? AND id <> ? LIMIT 1', $email, $userId)->FetchArray();
+        if (!empty($existing))
+            $this->Fail(Translator::Get('auth.email_exists_in_use'));
+
+        $oldEmail = (string) (SessionManager::UserValue('email', '') ?? '');
+        $emailChanged = strcasecmp($oldEmail, $email) !== 0;
+
+        if ($password !== '' || $passwordConfirm !== '')
+        {
+            if ($password !== $passwordConfirm)
+                $this->Fail(Translator::Get('auth.password_mismatch'));
+
+            if (!PasswordUtils::IsValid($password))
+                $this->Fail(Translator::Get('auth.password_policy'));
+        }
+
+        if ($emailChanged || $password !== '')
+        {
+            if ($currentPassword === '')
+                $this->Fail(Translator::Get('settings.current_password_required'));
+
+            if (!PasswordUtils::Verify($currentPassword, (string) SessionManager::UserValue('pass', '')))
+                $this->Fail(Translator::Get('auth.password_incorrect'));
+        }
 
         $avatarName = null;
         $oldAvatar = (string) (SessionManager::UserValue('avatar') ?? 'default.webp');
@@ -161,23 +187,8 @@ class SettingsPage extends PageBase implements PageInterface
         if (mb_strlen($signature) > 500)
             $this->Fail(Translator::Get('settings.signature_too_long'));
 
-        $existing = $this->database->Query('SELECT id FROM bit_accounts WHERE email = ? AND id <> ? LIMIT 1', $email, $userId)->FetchArray();
-        if (!empty($existing))
-            $this->Fail(Translator::Get('auth.email_exists_in_use'));
-
-        $oldEmail = (string) (SessionManager::UserValue('email', '') ?? '');
-        $emailChanged = strcasecmp($oldEmail, $email) !== 0;
         $oldLocale = (string) (SessionManager::UserValue('locale', '') ?? '');
         $localeChanged = $locale !== $oldLocale;
-
-        if ($password !== '' || $passwordConfirm !== '')
-        {
-            if ($password !== $passwordConfirm)
-                $this->Fail(Translator::Get('auth.password_mismatch'));
-
-            if (!PasswordUtils::IsValid($password))
-                $this->Fail(Translator::Get('auth.password_policy'));
-        }
 
         try
         {
@@ -207,7 +218,10 @@ class SettingsPage extends PageBase implements PageInterface
                 }
             }
 
-            SessionManager::User()?->Update($this->database);
+            if ($password !== '')
+                MailController::InvalidateTokens($this->database, $userId);
+
+            SessionManager::User()?->Update($this->database, $password !== '');
 
             if ($emailChanged)
             {

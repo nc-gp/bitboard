@@ -87,6 +87,12 @@ body.admin-page {
     color: var(--link-color);
 }
 
+.admin-topbar-form {
+    display: inline-flex;
+    margin: 0;
+    padding: 0 !important;
+}
+
 .admin-topbar-link {
     display: inline-flex;
     align-items: center;
@@ -95,10 +101,14 @@ body.admin-page {
     padding: 6px 12px;
     border: 1px solid var(--opposite-x2);
     border-radius: 999px;
+    background: transparent;
     color: var(--h2-color);
+    font-family: inherit;
     font-size: 0.8rem;
     font-weight: 600;
+    line-height: inherit;
     text-decoration: none;
+    cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 

@@ -10,14 +10,16 @@ namespace App\Classes;
 class UsernameUtils
 {
     /**
-     * Validate the username length.
+     * Validate the username length (4 to 32 characters).
      *
      * @param string $username The username string to validate.
      * @return bool True if the username meets the length requirement; false otherwise.
      */
     public static function Validate(string $username): bool
     {
-        return strlen($username) >= 4;
+        $length = mb_strlen($username, 'UTF-8');
+
+        return $length >= 4 && $length <= 32;
     }
 
     /**

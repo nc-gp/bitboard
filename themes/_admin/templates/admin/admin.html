@@ -20,10 +20,13 @@
 					<i class="ti ti-external-link" aria-hidden="true"></i>
 					<span>{t:admin.view_forum}</span>
 				</a>
-				<a class="admin-topbar-link" href="{server_url}logout">
-					<i class="ti ti-logout" aria-hidden="true"></i>
-					<span>{t:admin.log_out}</span>
-				</a>
+				<form class="admin-topbar-form" action="{server_url}logout" method="post">
+					<input type="hidden" name="csrf_token" value="{csrf_token}">
+					<button type="submit" class="admin-topbar-link">
+						<i class="ti ti-logout" aria-hidden="true"></i>
+						<span>{t:admin.log_out}</span>
+					</button>
+				</form>
 			</nav>
 		</header>
 

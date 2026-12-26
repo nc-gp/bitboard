@@ -51,7 +51,7 @@ class Step_4 extends StepBase implements StepInterface
 
         if(!UsernameUtils::Validate($username))
         {
-            SessionManager::AddInformation('account', 'Username is too short! ( 4 >= )', true);
+            SessionManager::AddInformation('account', 'Username must be between 4 and 32 characters.', true);
             return;
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Pages;
 
 use App\Classes\PageBase;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\UrlManager;
 use App\Classes\Database;
@@ -23,7 +24,10 @@ class LogoutPage extends PageBase implements PageInterface
 
     public function Do()
     {
-        if(!SessionManager::IsLogged())
+        if(!SessionManager::IsLogged() || SessionManager::User() === null)
+            UrlManager::Redirect($this->serverPath);
+
+        if(!Request::IsPost() || !SessionManager::ValidateCsrfToken(Request::CsrfToken()))
             UrlManager::Redirect($this->serverPath);
 
         ViewingController::Clear($this->database, SessionManager::UserId());

@@ -290,6 +290,30 @@ footer nav li {
     padding: 0;
 }
 
+footer .footer-column .footer-logout-form {
+    margin: 0;
+    padding: 0 !important;
+}
+
+footer .footer-column .footer-logout-form button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+footer .footer-column .footer-logout-form button:hover,
+footer .footer-column .footer-logout-form button:focus-visible {
+    color: var(--link-color);
+}
+
 footer nav a,
 footer nav a:not([role="button"]) {
     margin: 0;

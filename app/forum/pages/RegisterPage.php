@@ -93,7 +93,7 @@ class RegisterPage extends PageBase implements PageInterface
         $password = Request::RawPost('password');
         $passwordConfirm = Request::RawPost('password_confirm');
 
-        if (!UsernameUtils::Validate($username) || mb_strlen($username) > 32)
+        if (!UsernameUtils::Validate($username))
             $this->Fail(Translator::Get('auth.username_invalid'));
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
