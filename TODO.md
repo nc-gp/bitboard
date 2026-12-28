@@ -26,6 +26,12 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
   enforced on registration and login, with reasons, expiry, and audit entries.
 - [ ] **Link posting permission.** A rank permission for posting links, so new accounts can be
   restricted.
+- [ ] **First-post approval.** Hold the first posts of new members for staff review, with a
+  configurable count per rank, an approval queue, and notifications for staff and the author.
+- [ ] **Word filter.** Admin-managed list of censored words and replacements, applied to titles,
+  posts, signatures, and profile fields.
+- [ ] **Two-factor authentication.** TOTP codes with single-use backup codes, a staff reset, and an
+  option to require it for selected ranks.
 
 ### Stage 2 — Discovery and profiles
 
@@ -36,6 +42,12 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Custom user title** shown under the username, controlled by a rank permission.
 - [ ] **More profile fields:** website, location, birthday, Discord, Mastodon, and Bluesky. All
   optional.
+- [ ] **All threads and posts by a member:** full paginated lists linked from the profile, which
+  currently shows only the latest five.
+- [ ] **Clickable plain URLs.** Turn bare `https://` addresses in posts into safe links.
+- [ ] **Display preferences:** threads and posts per page, and hiding avatars or signatures. Links
+  to specific posts must respect the chosen page size.
+- [ ] **Feeds per forum and per thread** next to the board-wide feed.
 
 ### Stage 3 — Moderation tools
 
@@ -45,6 +57,15 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Staff notes** on member accounts, visible only to staff.
 - [ ] **Post IP addresses:** store the author IP for threads and replies, show it only to authorized
   staff, find accounts sharing an address, and purge old addresses after a retention period.
+- [ ] **Moderators assigned to forums:** limit a moderator's powers to selected forums and
+  subforums, and list them on the forum page.
+- [ ] **More account actions for staff:** rename a member, edit or clear profile fields, avatar, and
+  signature, and delete an account with a choice of keeping or removing its content.
+- [ ] **Bulk member actions:** change rank, ban, or delete several accounts at once.
+- [ ] **Thread pruning:** remove threads inactive for a chosen number of days, per forum, with a
+  preview of the count and an option to keep pinned threads.
+- [ ] **Staff alerts** for new reports and, optionally, new registrations, as notifications and
+  email.
 
 ### Stage 4 — Permissions and engagement
 
@@ -55,6 +76,9 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Automatic rank promotion** after a configurable number of posts.
 - [ ] **"Remember me" sign-in** with rotating, revocable tokens, cleared on password change.
 - [ ] **Longer posts:** raise the 4000-character content limit and make it configurable.
+- [ ] **Email digests:** optional daily or weekly activity summary. Depends on the SMTP transport.
+- [ ] **Contact a member by email** through a board form, without revealing addresses. Opt-out in
+  account settings, rate limited. Depends on the SMTP transport.
 
 ### Stage 5 — Convenience
 
@@ -63,6 +87,10 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Forum quick jump** at the bottom of forum and thread pages.
 - [ ] **Recent posts below the full reply editor.**
 - [ ] **New version notice** in the admin panel, without automatic installation.
+- [ ] **Board logo and default avatar** uploaded from the admin panel.
+- [ ] **Embedded video:** click-to-load players for YouTube links in posts, using the no-cookie
+  domain.
+- [ ] **Counter rebuild command** in `tools/bitboard.php` for cached post, like, and last-post data.
 
 ---
 
