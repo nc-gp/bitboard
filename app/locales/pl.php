@@ -103,7 +103,7 @@ return [
         'offline_staff' => 'Forum jest offline. Personel nadal może przeglądać.',
     ],
     'footer' => [
-        'description' => 'Lekkie forum napisane w czystym PHP dla małych społeczności.',
+        'description' => 'Lekkie forum napisane w czystym PHP dla społeczności każdej wielkości.',
         'explore' => 'Odkrywaj',
         'project' => 'Projekt',
         'home' => 'Strona główna',
