@@ -224,11 +224,7 @@
 }
 
 .member-f_contact button {
-    /*+border-radius: 50%;*/
-    -moz-border-radius: 50%;
-    -webkit-border-radius: 50%;
-    -khtml-border-radius: 50%;
-    border-radius: 50%;
+    border-radius: var(--border-radius);
     padding: 10px;
     font-size: larger;
     margin: 0;

@@ -150,7 +150,7 @@ header nav a {
     margin: 0 6px;
     padding: 9px !important;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--border-radius);
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -292,7 +292,7 @@ header nav a {
     margin: 0;
     padding: 4px !important;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--border-radius);
     background: transparent;
     color: var(--muted-text);
     cursor: pointer;
@@ -494,7 +494,7 @@ header nav a {
     margin-top: 8px;
     padding: 5px 12px;
     border: 1px solid var(--opposite-x2);
-    border-radius: 999px;
+    border-radius: var(--border-radius);
     background: var(--opposite);
     color: var(--link-color);
     font: inherit;

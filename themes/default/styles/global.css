@@ -147,7 +147,7 @@ a:hover {
 a.button {
     cursor: pointer;
     border: 2px solid var(--primary);
-    border-radius: 50px;
+    border-radius: var(--border-radius);
     text-decoration: none;
 }
 
@@ -711,12 +711,17 @@ textarea:focus-visible {
     }
 }
 
+/* Search fields share the shape of the other fields */
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])[type="search"] {
+    border-radius: var(--border-radius);
+}
+
 /* File pickers match the theme's secondary buttons */
 input[type="file"]::file-selector-button {
     margin-inline-end: 12px;
     padding: 6px 14px;
     border: 1px solid var(--opposite-x2);
-    border-radius: 999px;
+    border-radius: var(--border-radius);
     background: var(--opposite-x2);
     color: var(--h2-color);
     font-weight: 600;

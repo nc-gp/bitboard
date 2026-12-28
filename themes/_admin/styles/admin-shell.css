@@ -100,7 +100,7 @@ body.admin-page {
     margin: 0;
     padding: 6px 12px;
     border: 1px solid var(--opposite-x2);
-    border-radius: 999px;
+    border-radius: var(--border-radius);
     background: transparent;
     color: var(--h2-color);
     font-family: inherit;

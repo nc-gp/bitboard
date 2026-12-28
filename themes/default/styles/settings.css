@@ -414,7 +414,7 @@
     width: auto;
     margin: 0;
     padding: 8px 14px;
-    border-radius: 999px;
+    border-radius: var(--border-radius);
     background: var(--primary);
     color: var(--primary-inverse);
     font-size: 0.82rem;
