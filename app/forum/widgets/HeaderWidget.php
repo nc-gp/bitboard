@@ -10,6 +10,7 @@ use App\Classes\Template;
 use App\Classes\Translator;
 use App\Classes\SessionManager;
 use App\Classes\AvatarUtils;
+use App\Classes\Branding;
 use App\Classes\Permissions;
 use App\Classes\UrlManager;
 use App\Classes\AdminPath;
@@ -37,6 +38,8 @@ class HeaderWidget
 
     private string $previewNotice = '';
 
+    private ?object $forumData;
+
     private Database $database;
     private bool $registrationEnabled = true;
 
@@ -46,12 +49,14 @@ class HeaderWidget
      * @param Database database       The database instance.
      * @param string   offlineNotice  Optional staff-only offline notice.
      * @param string   previewNotice  Optional admin theme-preview notice HTML.
+     * @param object|null forumData   Forum settings with the name, logo, and banner.
      */
-    public function __construct(Database $database, string $offlineNotice = '', string $previewNotice = '')
+    public function __construct(Database $database, string $offlineNotice = '', string $previewNotice = '', ?object $forumData = null)
     {
         $this->database = $database;
         $this->offlineNotice = $offlineNotice;
         $this->previewNotice = $previewNotice;
+        $this->forumData = $forumData;
         $this->template = new Template('header', 'header');
 
         try
@@ -87,6 +92,14 @@ class HeaderWidget
 
         $this->template->AddEntry('{offline_notice}', $offlineNotice);
         $this->template->AddEntry('{preview_notice}', $this->previewNotice);
+
+        $settings = $this->forumData ?? (object) [];
+        $bannerUrl = Branding::CustomUrl($settings, 'banner');
+        $this->template->AddEscapedEntry('{logo_url}', Branding::Url($settings, 'logo', Template::GetTheme()));
+        $this->template->AddEscapedEntry('{forum_name}', (string) ($settings->forum_name ?? 'BitBoard'));
+        $this->template->AddEntry('{banner_style}', $bannerUrl === ''
+            ? ''
+            : ' style="background-image: url(\'' . Template::Escape($bannerUrl) . '\')"');
         $this->template->AddEntry('{menu}', (string) ModManager::ApplyFilter('header.menu', $menuTemplate->template));
 
         if (SessionManager::IsLogged())

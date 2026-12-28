@@ -152,8 +152,9 @@ ranks, and the link between a held post and its attachments.
 have any permission, so nothing changes until an administrator removes it.
 `009_two_factor.php` adds the `bit_two_factor` and `bit_two_factor_codes` tables and
 the rank setting that requires two-factor authentication.
+`010_forum_branding.php` adds the uploaded logo and banner to the forum settings.
 
-- Future migrations continue sequentially from `010`.
+- Future migrations continue sequentially from `011`.
 - Each migration file returns `version`, `name`, and an `up` callable; versions
   must match filenames and stay sequential.
 - Migrations run on both drivers in order and are recorded only after the

@@ -81,7 +81,7 @@ class PageBase
         );
         $ogImage = $this->ogImage !== ''
             ? $this->ogImage
-            : $this->serverPath . 'themes/' . rawurlencode(Template::GetTheme()) . '/images/logo.webp';
+            : Branding::Url($this->forumData, 'logo', Template::GetTheme());
 
         $metadata = [
             'description' => $ogDescription,
@@ -107,7 +107,7 @@ class PageBase
                 $offlineNotice .= ' ' . $offlineMessage;
         }
 
-        $headerTemplate = new HeaderWidget($this->database, $offlineNotice, $this->BuildPreviewNotice());
+        $headerTemplate = new HeaderWidget($this->database, $offlineNotice, $this->BuildPreviewNotice(), $this->forumData);
         $footerTemplate = new FooterWidget($this->forumData->forum_credits ?? true, (string) $this->forumName, $this->database);
 
         /**

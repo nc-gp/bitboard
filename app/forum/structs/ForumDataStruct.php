@@ -59,6 +59,16 @@ class ForumDataStruct extends Struct
     public bool $forum_credits = true;
 
     /**
+     * @var string Uploaded logo file; empty uses the theme's logo.
+     */
+    public string $forum_logo = '';
+
+    /**
+     * @var string Uploaded header banner file; empty uses the theme's banner.
+     */
+    public string $forum_banner = '';
+
+    /**
      * @var bool Whether avatar uploads are enabled.
      */
     public bool $avatar_uploads = true;

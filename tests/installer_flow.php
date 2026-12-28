@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 9, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 10, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1315,6 +1315,45 @@ try
     @unlink($regJar);
     $securityDb->Query('DELETE FROM bit_account_tokens');
     $securityDb->Query('DELETE FROM bit_registration_attempts');
+
+    // Logo and banner: uploads replace the theme images, a reset brings them back.
+    $brandingUrl = $baseUrl . 'admin/settings/branding';
+    $brandingDir = $copy . '/assets/images/branding/';
+    $brandingFiles = static fn (): array => array_map('basename', glob($brandingDir . '*.*') ?: []);
+    $sendBranding = static function (array $fields) use ($brandingUrl, $jar): array {
+        $page = curlRequest('GET', $brandingUrl, $jar);
+        return curlRequest('POST', $brandingUrl, $jar, $fields + ['csrf_token' => extractCsrf($page['body']), 'branding_action' => 'upload'], false);
+    };
+    $brandingRow = static fn (): array => $securityDb->Query('SELECT forum_logo, forum_banner FROM bit_settings')->FetchArray();
+    $logoSource = $copy . '/themes/default/images/bb.webp';
+    $res = $sendBranding(['image' => 'logo', 'branding_file' => new CURLFile($logoSource, 'image/webp', 'my-logo.php')]);
+    $firstLogo = $brandingRow()['forum_logo'];
+    check($res['status'] === 302 && preg_match('/^logo-[a-f0-9]{16}\.webp$/', $firstLogo) === 1 && $brandingFiles() === [$firstLogo], $driver . ' branding: logo is stored under a generated name');
+    $sendBranding(['image' => 'banner', 'branding_file' => new CURLFile($logoSource, 'image/webp', 'banner.webp')]);
+    $home = curlRequest('GET', $baseUrl, $jar)['body'];
+    check(
+        preg_match('/<img src="[^"]*' . preg_quote($firstLogo, '/') . '"/', $home) === 1
+            && preg_match('/og:image" content="[^"]*' . preg_quote($firstLogo, '/') . '"/', $home) === 1
+            && preg_match('/id="bg" style="[^"]*' . preg_quote($brandingRow()['forum_banner'], '/') . '/', $home) === 1,
+        $driver . ' branding: header and link preview use the uploaded images'
+    );
+    $sendBranding(['image' => 'logo', 'branding_file' => new CURLFile($logoSource, 'image/webp', 'logo.webp')]);
+    check($brandingRow()['forum_logo'] !== $firstLogo && !in_array($firstLogo, $brandingFiles(), true) && count($brandingFiles()) === 2, $driver . ' branding: a new logo removes the previous file');
+    $beforeBranding = $brandingRow();
+    $fakeLogo = $copy . '/fake-logo.png';
+    file_put_contents($fakeLogo, '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>');
+    $sendBranding(['image' => 'logo', 'branding_file' => new CURLFile($fakeLogo, 'image/png', 'logo.png')]);
+    $sendBranding(['image' => 'logo']);
+    $sendBranding(['image' => 'logo', 'branding_action' => 'reset', 'csrf_token' => 'wrong']);
+    $guestJar = tempnam(sys_get_temp_dir(), 'bb_brand_');
+    $guestPage = curlRequest('GET', $baseUrl . 'login', $guestJar);
+    curlRequest('POST', $brandingUrl, $guestJar, ['csrf_token' => extractCsrf($guestPage['body']), 'image' => 'logo', 'branding_action' => 'reset']);
+    @unlink($guestJar);
+    check($brandingRow() === $beforeBranding && count($brandingFiles()) === 2, $driver . ' branding: other files, missing files, bad tokens, and guests change nothing');
+    $sendBranding(['image' => 'logo', 'branding_action' => 'reset']);
+    $sendBranding(['image' => 'banner', 'branding_action' => 'reset']);
+    $home = curlRequest('GET', $baseUrl, $jar)['body'];
+    check($brandingRow() === ['forum_logo' => '', 'forum_banner' => ''] && $brandingFiles() === [] && str_contains($home, 'themes/default/images/logo.webp') && str_contains($home, 'id="bg">'), $driver . ' branding: reset returns to the theme images');
 
     // Flood control: members wait between posts, reports, and searches; staff do not.
     $res = curlJson($baseUrl . 'api/limits', $jar, ['flood_post_delay' => '600', 'flood_search_delay' => '600', 'flood_report_delay' => '5000'], $apiCsrf);

@@ -52,6 +52,13 @@ Mod variables are namespaced by the mod folder slug, for example `{mod:chat.widg
 is trusted mod HTML, and unknown placeholders are left untouched. See
 [docs/MODS.md](MODS.md) for the mod-side API.
 
+## Logo and banner
+
+`images/logo.webp` and `images/bg.webp` are the defaults of a theme. Administrators can replace both
+under Settings > Logo and banner; the files are stored in `assets/images/branding/`. A theme with its
+own `header/header.html` must use `{logo_url}` for the logo and put `{banner_style}` inside the tag of
+the banner element, otherwise the uploaded images are not shown.
+
 ## Template variable reference
 
 Generated from the bundled default theme. Translation placeholders (`{t:...}`), `{mod:...}`,
@@ -89,7 +96,7 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `forum/thread/thread_unread.html` | `{url}` |
 | `forum/watch_button.html` | `{action}`, `{forum_id}`, `{icon}`, `{label}`, `{page}`, `{state_class}`, `{subforum_id}` |
 | `head/head.html` | `{forum_name}` |
-| `header/header.html` | `{login_register}`, `{menu}`, `{offline_notice}`, `{preview_notice}`, `{user}` |
+| `header/header.html` | `{banner_style}`, `{forum_name}`, `{login_register}`, `{logo_url}`, `{menu}`, `{offline_notice}`, `{preview_notice}`, `{user}` |
 | `header/nav/login_register.html` | `{register_link}` |
 | `header/nav/notifications.html` | `{badge_count}`, `{badge_hidden}`, `{label}` |
 | `header/nav/user.html` | `{avatar}`, `{notification_bell}`, `{user_menu}`, `{username}` |

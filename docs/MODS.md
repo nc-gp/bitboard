@@ -195,7 +195,7 @@ Posts held for first-post approval fire `thread.created`, `post.created`, and
 `attachment.uploaded` when staff approve them, with the author as `user_id`. Rejected posts fire
 nothing.
 
-`settings.updated` fires for the admin groups `general`, `avatars`, `attachments`, `registration`,
+`settings.updated` fires for the admin groups `general`, `branding`, `avatars`, `attachments`, `registration`,
 `limits`, and `mail`. The SMTP password is never included.
 
 Registration:

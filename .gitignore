@@ -21,6 +21,8 @@
 /dumps/*
 /assets/images/avatars/*
 !/assets/images/avatars/.gitkeep
+/assets/images/branding/*
+!/assets/images/branding/.gitkeep
 
 # Installed mods are deployment-specific. Bundled mods can be unignored explicitly.
 /app/mods/*

@@ -171,6 +171,13 @@ try
     check($db->TableExists('bit_two_factor') && $db->TableExists('bit_two_factor_codes'), 'upgrade: two-factor tables are added');
     check((int) $db->Query('SELECT COUNT(*) AS total FROM bit_ranks WHERE rank_require_two_factor <> 0')->FetchArray()['total'] === 0, 'upgrade: no rank requires two-factor authentication');
 
+    // An installation from before custom logos keeps the images of its theme.
+    $db->Query('ALTER TABLE bit_settings DROP COLUMN forum_logo');
+    $db->Query('ALTER TABLE bit_settings DROP COLUMN forum_banner');
+    $db->Query('DELETE FROM bit_migrations WHERE version = 10');
+    check(array_column(Migrator::Run($db), 'version') === [10], 'upgrade: logo and banner migration runs on an older database');
+    check($db->Query('SELECT forum_logo, forum_banner FROM bit_settings')->FetchArray() === ['forum_logo' => '', 'forum_banner' => ''], 'upgrade: no custom logo or banner is set');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)

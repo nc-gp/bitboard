@@ -116,6 +116,10 @@ header nav a {
     top: 50%;
     left: 50%;
     transform: translateX(-50%) translateY(-50%);
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 300px;
 }
 
 #user-managment img {
@@ -568,8 +572,8 @@ header nav a {
     }
 
     #i > img {
-        width: min(62%, 240px);
-        height: auto;
+        max-width: min(62%, 240px);
+        max-height: 90px;
     }
 
     header nav {

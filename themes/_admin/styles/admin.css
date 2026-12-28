@@ -1653,3 +1653,33 @@ a.admin-stat:hover {
         flex-direction: column;
     }
 }
+
+/* Forum logo and banner */
+.admin-branding {
+    margin-top: 18px;
+}
+
+.admin-branding .admin-theme-install-form button {
+    width: auto;
+    margin: 0;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+}
+
+.admin-branding .admin-theme-install-form .admin-branding-reset {
+    background: transparent;
+    border-color: var(--opposite-x2);
+    color: inherit;
+}
+
+.admin-branding .admin-theme-install-form .admin-branding-reset:hover {
+    border-color: var(--primary);
+}
+
+.admin-branding-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 160px;
+    margin-bottom: 14px;
+    border-radius: var(--border-radius);
+}

@@ -4,22 +4,105 @@ declare(strict_types=1);
 
 namespace App\Forum\Pages\Admin;
 
+use App\Classes\Branding;
 use App\Classes\FloodControl;
 use App\Classes\Mail\SmtpClient;
 use App\Classes\Mail\SmtpPassword;
+use App\Classes\Mods\ModManager;
+use App\Classes\Request;
+use App\Classes\SessionManager;
 use App\Classes\UrlManager;
 use App\Classes\Template;
 use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Forum\Controllers\AttachmentController;
+use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\MailController;
 use App\Forum\Controllers\RegistrationController;
 
+use Throwable;
+
 class SettingsSection extends AdminSection
 {
+    public function HandleRoute(): void
+    {
+        if (($this->forumData->actionParameters[2] ?? '') === 'branding' && Request::IsPost())
+            $this->UpdateBranding();
+    }
+
     public function Handle(): string
     {
         return $this->BuildSettings();
+    }
+
+    private function UpdateBranding(): void
+    {
+        $image = $this->PostedString('image');
+        $action = $this->PostedString('branding_action');
+        $error = '';
+
+        if (!$this->CsrfValid() || !isset(Branding::IMAGES[$image]) || !in_array($action, ['upload', 'reset'], true))
+            $error = 'admin.errors.invalid_request';
+        else
+        {
+            try
+            {
+                if ($action === 'reset')
+                    Branding::Reset($this->database, $this->forumData, $image);
+                else
+                    $error = Branding::Store($this->database, $this->forumData, $image, Request::File('branding_file'));
+            }
+            catch (Throwable $e)
+            {
+                error_log('BitBoard logo or banner update failed: ' . $e->getMessage());
+                $error = 'admin.branding.store_failed';
+            }
+        }
+
+        if ($error === '')
+        {
+            AuditController::Log($this->database, 'settings.branding', Translator::Get('audit_log.settings_branding'), 'settings', 0);
+            ModManager::Dispatch('settings.updated', [
+                'user_id' => SessionManager::UserId(),
+                'group' => 'branding',
+                'settings' => ['image' => $image, 'custom' => $action === 'upload'],
+            ]);
+        }
+
+        $this->Flash(
+            Translator::Get($error === '' ? 'admin.branding.updated' : $error, [
+                'size' => Branding::SizeLabel(),
+                'pixels' => Branding::MAX_DIMENSION,
+            ]),
+            $error === ''
+        );
+        UrlManager::Redirect($this->AdminUrl('settings/branding'));
+    }
+
+    private function BuildBrandingImages(): string
+    {
+        $items = '';
+
+        foreach (array_keys(Branding::IMAGES) as $image)
+        {
+            $reset = '';
+
+            if (Branding::CustomUrl($this->forumData, $image) !== '')
+                $reset = (new Template('admin/main/settings', 'branding_reset'))->template;
+
+            $item = new Template('admin/main/settings', 'branding_image');
+            $item->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+            $item->AddEscapedEntry('{image}', $image);
+            $item->AddEscapedEntry('{title}', Translator::Get('admin.branding.' . $image));
+            $item->AddEscapedEntry('{hint}', Translator::Get('admin.branding.' . $image . '_hint'));
+            $item->AddEscapedEntry('{limits}', Translator::Get('admin.branding.limits', ['size' => Branding::SizeLabel()]));
+            $item->AddEscapedEntry('{url}', Branding::Url($this->forumData, $image, (string) BB_THEME));
+            $item->AddEntry('{reset_button}', $reset);
+            $item->Replace();
+            $items .= $item->template;
+        }
+
+        return $items;
     }
 
     private function BuildRegistrationModeOptions(string $selected): string
@@ -103,6 +186,12 @@ class SettingsSection extends AdminSection
                 'settings',
                 Translator::Get('admin.settings_tabs.general_desc'),
             ],
+            'branding' => [
+                Translator::Get('admin.settings_tabs.branding'),
+                'ti-brush',
+                'settings/branding',
+                Translator::Get('admin.settings_tabs.branding_desc'),
+            ],
             'avatars' => [
                 Translator::Get('admin.settings_tabs.avatars'),
                 'ti-photo',
@@ -156,6 +245,8 @@ class SettingsSection extends AdminSection
             $content->AddEntry('{forum_timezone_options}', $this->BuildTimezoneOptions((string) ($this->forumData->forum_timezone ?? 'UTC')));
             $content->AddEscapedEntry('{forum_timezone}', (string) ($this->forumData->forum_timezone ?? 'UTC'));
         }
+        elseif ($tab === 'branding')
+            $content->AddEntry('{images}', $this->BuildBrandingImages());
         elseif ($tab === 'avatars')
         {
             $content->AddEntry('{avatar_uploads}', ($this->forumData->avatar_uploads ?? true) ? 'checked' : '');

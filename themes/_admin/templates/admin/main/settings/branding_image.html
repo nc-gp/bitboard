@@ -1,0 +1,17 @@
+<form class="admin-theme-install" method="post" action="{admin_url}/settings/branding" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+    <input type="hidden" name="image" value="{image}">
+
+    <h3>{title}</h3>
+    <img class="admin-branding-preview" src="{url}" alt="{title}">
+
+    <div class="admin-theme-install-form">
+        <label class="admin-theme-file">
+            <span class="admin-theme-file-label">{t:admin.branding.file}</span>
+            <input type="file" name="branding_file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+        </label>
+        <button type="submit" name="branding_action" value="upload">{t:admin.branding.upload}</button>
+        {reset_button}
+    </div>
+    <p class="admin-field-hint">{hint} {limits}</p>
+</form>

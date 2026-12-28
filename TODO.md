@@ -91,7 +91,9 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Custom navigation links** managed in the admin panel.
 - [ ] **Board announcement** shown at the top of the forum, managed in the admin panel.
 - [ ] **New version notice** in the admin panel, without automatic installation.
-- [ ] **Board logo and default avatar** uploaded from the admin panel.
+- [x] **Board logo and header banner** uploaded from the admin panel, with a way back to the
+  images of the theme.
+- [ ] **Default avatar** uploaded from the admin panel.
 - [ ] **Public rules page** managed in the admin panel and linked from the footer.
 
 ---
