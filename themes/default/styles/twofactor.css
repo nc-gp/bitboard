@@ -1,11 +1,25 @@
 .two-factor-steps {
     margin: 0;
-    padding-left: 1.2rem;
+    padding: 0;
 }
 
-.two-factor-qr {
-    width: min(220px, 100%);
-    margin: 12px auto;
+.two-factor-steps li {
+    margin: 0;
+    list-style: none;
+}
+
+.two-factor-steps li + li {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--opposite-x2);
+}
+
+.two-factor-key {
+    display: grid;
+    grid-template-columns: 144px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
 }
 
 .two-factor-qr svg {
@@ -14,11 +28,17 @@
     border-radius: var(--border-radius);
 }
 
+.two-factor-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    column-gap: 12px;
+}
+
 .two-factor-secret,
 .two-factor-codes {
     display: block;
     margin: 8px 0;
-    padding: 12px;
+    padding: 8px;
     border-radius: var(--border-radius);
     text-align: center;
     overflow-wrap: anywhere;
@@ -35,8 +55,7 @@
 }
 
 #login p + form,
-#login .settings-hint + .center,
-.two-factor-steps li + li {
+#login .settings-hint + .center {
     margin-top: 12px;
 }
 

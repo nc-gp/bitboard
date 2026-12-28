@@ -1,19 +1,25 @@
 <ol class="two-factor-steps">
     <li>
         <p>{t:two_factor.step_scan}</p>
-        <div class="two-factor-qr">{qr_code}</div>
-        <p class="settings-hint">{t:two_factor.step_manual}</p>
-        <code class="two-factor-secret">{secret}</code>
-        <p class="settings-hint"><a href="{setup_uri}">{t:two_factor.open_app}</a></p>
+        <div class="two-factor-key">
+            <div class="two-factor-qr">{qr_code}</div>
+            <div>
+                <p class="settings-hint">{t:two_factor.step_manual}</p>
+                <code class="two-factor-secret">{secret}</code>
+                <p class="settings-hint"><a href="{setup_uri}">{t:two_factor.open_app}</a></p>
+            </div>
+        </div>
     </li>
     <li>
         <p>{t:two_factor.step_confirm}</p>
         <form action="{server_url}twofactor/setup" method="post">
             <input type="hidden" name="csrf_token" value="{csrf_token}">
-            <input type="text" name="code" placeholder="{t:two_factor.app_code}" aria-label="{t:two_factor.app_code}"
-                inputmode="numeric" maxlength="16" autocomplete="one-time-code" required>
-            <input type="password" name="password" placeholder="{t:two_factor.password}" aria-label="{t:two_factor.password}"
-                autocomplete="current-password" required>
+            <div class="two-factor-fields">
+                <input type="text" name="code" placeholder="{t:two_factor.app_code}" aria-label="{t:two_factor.app_code}"
+                    inputmode="numeric" maxlength="16" autocomplete="one-time-code" required>
+                <input type="password" name="password" placeholder="{t:two_factor.password}" aria-label="{t:two_factor.password}"
+                    autocomplete="current-password" required>
+            </div>
             {password_hint}
             <button type="submit" name="action" value="enable">{t:two_factor.enable}</button>
         </form>
