@@ -26,6 +26,7 @@ header nav {
     --nav-item-size: 48px;
     --nav-item-gap: 8px;
     align-items: center;
+    gap: 24px;
     box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
     height: 80px;
     padding: 0 35px;
@@ -134,13 +135,25 @@ header nav a {
     border-radius: var(--border-radius);
     font-weight: bold;
     font-size: larger;
-    margin: 0 8px;
+    margin: 0 14px 0 12px;
+    max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-#user-managment > div:has(> #avatar) {
+/* Avatar and name read as one element, apart from the buttons */
+.nav-user {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: var(--nav-item-size);
+    border-radius: var(--border-radius);
+    background-color: var(--primary-focus);
+}
+
+.nav-user-avatar {
+    display: flex;
     flex-shrink: 0;
 }
 
@@ -554,6 +567,7 @@ header nav a {
         position: relative;
         --nav-item-size: 40px;
         --nav-item-gap: 6px;
+        gap: var(--nav-item-gap);
         height: 56px;
         padding: 0 16px;
         background: linear-gradient(var(--opposite), var(--opposite)), var(--background-color, #11191f);
