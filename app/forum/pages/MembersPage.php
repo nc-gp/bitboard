@@ -138,13 +138,9 @@ class MembersPage extends PageBase implements PageInterface
             $queryParameters
         )->FetchAll();
 
-        $onlineTemplate = '';
         foreach ($members as $member) 
         {
-            if(RelativeTime::IsUserActive($member['last_active']))
-                $onlineTemplate = new Template('members', 'member_online');
-            else
-                $onlineTemplate = new Template('members', 'member_offline');
+            $online = RelativeTime::IsUserActive($member['last_active']);
 
             $memberTemplate = new Template('members', 'member');
             $memberTemplate->AddEscapedEntry('{id}', $member['id']);
@@ -156,7 +152,8 @@ class MembersPage extends PageBase implements PageInterface
             $memberTemplate->AddEscapedEntry('{lastseen}', RelativeTime::Convert($member['last_active']));
             $memberTemplate->AddEscapedEntry('{posts}', $member['post_count']);
             $memberTemplate->AddEscapedEntry('{threads}', $member['thread_count']);
-            $memberTemplate->AddEntry('{online}', $onlineTemplate->template);
+            $memberTemplate->AddEntry('{online_class}', $online ? 'is-online' : 'is-offline');
+            $memberTemplate->AddEscapedEntry('{online_label}', Translator::Get($online ? 'members.online' : 'members.offline'));
             $memberTemplate->Replace();
 
             $this->members .= $memberTemplate->template;

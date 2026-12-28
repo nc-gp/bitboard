@@ -51,16 +51,13 @@
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
-#profile_avatar.is-online::after {
-    content: "";
+#profile_avatar .status-dot[data-tooltip-position] {
     position: absolute;
-    right: 6px;
-    bottom: 6px;
-    width: 16px;
-    height: 16px;
-    border: 3px solid var(--background-color, #000);
-    border-radius: 50%;
-    background: #2f9e44;
+    right: 3px;
+    bottom: 3px;
+    width: 30px;
+    height: 30px;
+    border-width: 4px;
 }
 
 #profile_identity {

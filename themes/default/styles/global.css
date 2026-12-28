@@ -707,3 +707,18 @@ input[type="file"]:hover::file-selector-button {
     border-color: var(--primary);
     background: var(--primary-focus);
 }
+
+/* Online status shown on an avatar. */
+.status-dot {
+    display: block;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 3px solid var(--background-color, #000);
+    border-radius: 50%;
+    background: #868e96;
+}
+
+.status-dot.is-online {
+    background: #22c55e;
+}

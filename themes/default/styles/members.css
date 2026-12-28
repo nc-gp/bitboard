@@ -179,6 +179,7 @@
     right: 5px;
     left: 5px;
     display: flex;
+    justify-content: flex-end;
     gap: 5px;
     align-items: flex-start;
 }
@@ -186,12 +187,6 @@
 .member-info_top button {
     width: auto;
     min-width: 52px;
-}
-
-/* The online status sits on the left, the stats on the right. */
-.member-info_top .member-info_status {
-    min-width: 36px;
-    margin-right: auto;
 }
 
 .member-info_side {
@@ -241,7 +236,19 @@
     background: var(--primary-focus);
 }
 
+.member-avatar {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.member-avatar .status-dot[data-tooltip-position] {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+}
+
 .member-avatar img {
+    display: block;
     width: 50px;
     height: 50px;
     border-radius: 50%;

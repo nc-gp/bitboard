@@ -1,14 +1,13 @@
 <div class="member">
     <div class="member-container">
         <div class="member-header">
-            <div class="member-avatar"><img src="{avatar}" alt=""></div>
+            <div class="member-avatar"><img src="{avatar}" alt=""><span class="status-dot {online_class}" role="img" aria-label="{online_label}" data-tooltip-position="bottom-left"></span></div>
             <div class="member-basic-info">
                 <a href="{server_url}profile/{id}" class="mebmer-username" data-hover-card="member">{username}</a>
                 <div class="member-rank">{rank}</div>
             </div>
         </div>
         <div class="member-info_top">
-            {online}
             <button class="member-info_side" aria-label="{t:members.reputation_label}: {reputation}"
                 data-tooltip-position="bottom-right">
                 <div class="member-info_icon"><i class="ti ti-thumb-up" aria-hidden="true"></i></div>

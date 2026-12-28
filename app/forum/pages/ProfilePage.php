@@ -173,6 +173,7 @@ class ProfilePage extends PageBase implements PageInterface
         $this->template->AddEscapedEntry('{thread_count}', $this->profile['thread_count']);
         $this->template->AddEscapedEntry('{post_count}', $this->profile['post_count']);
         $this->template->AddEscapedEntry('{online_class}', $online ? 'is-online' : 'is-offline');
+        $this->template->AddEscapedEntry('{online_label}', Translator::Get($online ? 'members.online' : 'members.offline'));
         $this->template->AddEscapedEntry('{joined}', RelativeTime::Format($this->profile['reg_date'], false));
         $this->template->AddEscapedEntry('{last_seen}', RelativeTime::Convert($this->profile['last_active']));
         $this->template->AddEntry('{bio_block}', $bioBlock);
