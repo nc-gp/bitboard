@@ -242,7 +242,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 34px;
-    padding: 6px 13px;
+    padding: 7px 13px 5px;
     border: 1px solid var(--opposite-x2);
     border-radius: var(--border-radius);
     background: var(--opposite);

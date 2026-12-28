@@ -131,7 +131,7 @@ footer .footer-language ul {
 footer .footer-language a {
     min-height: 30px;
     margin: 0;
-    padding: 4px 11px;
+    padding: 5px 11px 3px;
     border: 1px solid var(--opposite-x2);
     border-radius: var(--border-radius);
     background-color: var(--opposite);
@@ -321,7 +321,7 @@ footer nav a:not([role="button"]) {
 }
 
 footer nav.footer-language a:not([role="button"]) {
-    padding: 4px 11px;
+    padding: 5px 11px 3px;
 }
 
 footer nav.footer-language,
