@@ -1,5 +1,5 @@
 <div class="nav-drop">
-  <button aria-haspopup="true" aria-label="{t:header.user_menu}" data-tooltip-position="top"><i
+  <button aria-haspopup="true" aria-label="{t:header.user_menu}" data-tooltip-position="top-right"><i
       class="ti ti-menu-2" aria-hidden="true"></i></button>
   <ul>
     <li>
@@ -11,15 +11,13 @@
     <li><a href="{server_url}settings">{t:header.settings}</a></li>
     {reports_option}
     {user_options}
-  </ul>
-</div>
-
-<div class="nav-drop">
-  <button aria-haspopup="true" aria-label="{t:header.theme_switcher}" data-tooltip-position="top-right"><i
-      class="ti ti-sun-moon" aria-hidden="true"></i></button>
-  <ul>
-    <li><a href="#" data-theme-switcher="auto" title="{t:header.use_auto_scheme}"><i class="ti ti-circle-letter-a" aria-hidden="true"></i>{t:header.scheme_auto}</a></li>
-    <li><a href="#" data-theme-switcher="light" title="{t:header.use_light_scheme}"><i class="ti ti-sun" aria-hidden="true"></i>{t:header.scheme_light}</a></li>
-    <li><a href="#" data-theme-switcher="dark" title="{t:header.use_dark_scheme}"><i class="ti ti-moon-stars" aria-hidden="true"></i>{t:header.scheme_dark}</a></li>
+    <li class="nav-theme">
+      <span id="nav-theme-label">{t:header.theme_switcher}</span>
+      <div class="nav-theme-options" role="group" aria-labelledby="nav-theme-label">
+        <a href="#" data-theme-switcher="auto" title="{t:header.use_auto_scheme}" aria-label="{t:header.use_auto_scheme}"><i class="ti ti-circle-letter-a" aria-hidden="true"></i></a>
+        <a href="#" data-theme-switcher="light" title="{t:header.use_light_scheme}" aria-label="{t:header.use_light_scheme}"><i class="ti ti-sun" aria-hidden="true"></i></a>
+        <a href="#" data-theme-switcher="dark" title="{t:header.use_dark_scheme}" aria-label="{t:header.use_dark_scheme}"><i class="ti ti-moon-stars" aria-hidden="true"></i></a>
+      </div>
+    </li>
   </ul>
 </div>

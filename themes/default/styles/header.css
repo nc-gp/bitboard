@@ -673,3 +673,29 @@ header nav .nav-drop > ul li a i {
     background-color: var(--primary-focus);
     color: var(--link-color);
 }
+
+/* Theme choice at the bottom of the user menu */
+header nav .nav-drop > ul .nav-theme {
+    margin-top: 4px;
+    padding: 8px 6px 4px;
+    border-top: 1px solid var(--opposite-x2);
+}
+
+.nav-theme > span {
+    display: block;
+    padding: 0 6px 6px;
+    color: var(--muted-color);
+    font-size: 0.8rem;
+}
+
+.nav-theme-options {
+    display: flex;
+    gap: 4px;
+}
+
+header nav .nav-drop > ul .nav-theme-options a {
+    flex: 1;
+    justify-content: center;
+    height: 40px;
+    padding: 0;
+}
