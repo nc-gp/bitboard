@@ -310,13 +310,16 @@ footer .footer-column .footer-logout-form button {
     align-items: center;
     gap: 4px;
     margin: 0;
-    padding: 0;
+    padding: 0 !important;
     border: 0;
     background: transparent;
+    box-shadow: none;
     color: var(--muted-text);
     font: inherit;
+    font-size: 0.92rem;
     text-align: left;
     cursor: pointer;
+    transition: color 0.15s ease;
 }
 
 footer .footer-column .footer-logout-form button:hover,
