@@ -2247,31 +2247,30 @@ label>details[role=list] {
     cursor: progress
 }
 
-[aria-busy=true]:not(input, select, textarea, html)::before {
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-    border: .1875em solid currentColor;
-    border-radius: 1em;
+/* One spinner, over the hidden label, so the button keeps its size */
+:where(a, button, [role=button])[aria-busy=true] {
+    -webkit-text-fill-color: transparent
+}
+
+:where(a, button, [role=button])[aria-busy=true]::after {
+    -webkit-text-fill-color: currentColor
+}
+
+:where(a, button, [role=button]):where([aria-busy=true]) {
+    position: relative
+}
+
+:where(a, button, [role=button])[aria-busy=true]::before {
+    position: absolute;
+    inset: 0;
+    width: 1.1em;
+    height: 1.1em;
+    margin: auto;
+    border: .15em solid currentColor;
     border-right-color: transparent;
+    border-radius: 50%;
     content: "";
-    vertical-align: text-bottom;
-    vertical-align: -.125em;
-    animation: spinner .75s linear infinite;
-    opacity: var(--loading-spinner-opacity)
-}
-
-[aria-busy=true]:not(input, select, textarea, html):not(:empty)::before {
-    margin-right: calc(var(--spacing) * .5);
-    margin-left: 0;
-    -webkit-margin-start: 0;
-    margin-inline-start: 0;
-    -webkit-margin-end: calc(var(--spacing) * .5);
-    margin-inline-end: calc(var(--spacing) * .5)
-}
-
-[aria-busy=true]:not(input, select, textarea, html):empty {
-    text-align: center
+    animation: spinner .75s linear infinite
 }
 
 a[aria-busy=true],

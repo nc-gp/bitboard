@@ -395,36 +395,9 @@ form.is-busy [type="submit"] {
     cursor: progress;
 }
 
-button[aria-busy="true"]::after,
-input[aria-busy="true"]::after {
-    content: "";
-    display: inline-block;
-    width: 0.8em;
-    height: 0.8em;
-    margin-left: 0.55em;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    vertical-align: -0.08em;
-    animation: bb-spin 0.7s linear infinite;
-}
-
-@keyframes bb-spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
 @media (max-width: 620px) {
     .bb-state {
         padding: 18px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    button[aria-busy="true"]::after,
-    input[aria-busy="true"]::after {
-        animation: none;
     }
 }
 

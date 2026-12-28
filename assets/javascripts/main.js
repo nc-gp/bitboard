@@ -510,6 +510,21 @@ themeSwitcher.init();
             submitter.setAttribute("aria-busy", "true");
         }, 0);
     }, true);
+
+    // The browser can bring the page back exactly as it was left, still busy
+    window.addEventListener("pageshow", event => {
+        if (!event.persisted)
+            return;
+
+        document.querySelectorAll("form.is-busy").forEach(form => {
+            form.classList.remove("is-busy");
+            form.removeAttribute("aria-busy");
+            form.querySelectorAll('[type="submit"][aria-busy="true"]').forEach(button => {
+                button.disabled = false;
+                button.removeAttribute("aria-busy");
+            });
+        });
+    });
 })();
 
 
