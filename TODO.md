@@ -26,8 +26,8 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
   turn off email activation in the registration settings. Activation stays required by default.
 - [x] **IP and email bans.** Extend account bans with IP addresses/ranges and email addresses,
   enforced on registration and login, with reasons, expiry, and audit entries.
-- [ ] **Link posting permission.** A rank permission for posting links, so new accounts can be
-  restricted.
+- [x] **Link posting permission.** A rank permission for posting links to other sites, so new
+  accounts can be restricted. Links within the forum and quoted links stay allowed.
 - [x] **First-post approval.** Hold the first posts of new members for staff review, with a
   configurable count per rank, an approval queue, and notifications for staff and the author.
 - [ ] **Word filter.** Admin-managed list of censored words and replacements, applied to titles,

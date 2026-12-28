@@ -7,6 +7,7 @@ namespace App\Forum\Pages;
 use Exception;
 use Throwable;
 
+use App\Classes\LinkPolicy;
 use App\Classes\Database;
 use App\Classes\FloodControl;
 use App\Classes\HtmlSanitizer;
@@ -325,6 +326,20 @@ class PostPage extends PageBase implements PageInterface
         {
             $this->error = Translator::Get('post.message_db_long');
             return;
+        }
+
+        if (!LinkPolicy::IsAllowed())
+        {
+            $links = array_merge(LinkPolicy::InHtml($html), LinkPolicy::InText($this->titleValue));
+
+            if ($this->mode !== 'thread')
+                $links = LinkPolicy::NotInThread($this->database, $this->threadID, $links);
+
+            if ($links !== [])
+            {
+                $this->error = Translator::Get('post.links_denied');
+                return;
+            }
         }
 
         try

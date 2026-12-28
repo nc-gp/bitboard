@@ -77,6 +77,11 @@ registration, account settings, admin pages, and admin API flows.
   are exempt. Held posts live in their own table, so pages, search, and mods never see them before
   approval. Their attachments open only for the author and for staff who can view reports.
   A member can have at most 10 held posts.
+- **Link posting permission** (`app/Classes/LinkPolicy.php`): ranks without `POSTING_LINKS`
+  cannot add links, images, or plain web addresses of other sites to threads, replies, titles,
+  the bio, or the signature. Links within the forum stay allowed, and so do links that are already
+  in the edited text or in the same thread, for quotes. Set `base_url` in `app/config.php`, so the
+  forum's own address does not depend on the `Host` header.
 - **POST-only logout** (`app/forum/pages/LogoutPage.php` and bundled themes/widgets):
   logout requires a POST request with a valid CSRF token. GET requests and invalid
   tokens leave the session intact.

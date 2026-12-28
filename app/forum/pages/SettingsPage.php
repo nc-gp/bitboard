@@ -6,6 +6,7 @@ namespace App\Forum\Pages;
 
 use Exception;
 
+use App\Classes\LinkPolicy;
 use App\Classes\Database;
 use App\Classes\EmailUtils;
 use App\Classes\AvatarUtils;
@@ -106,6 +107,17 @@ class SettingsPage extends PageBase implements PageInterface
 
             if ($blocked !== null)
                 $this->Fail($blocked);
+        }
+
+        if (!LinkPolicy::IsAllowed())
+        {
+            foreach (['bio' => $bio, 'signature' => $signature] as $field => $text)
+            {
+                $known = LinkPolicy::InText((string) (SessionManager::UserValue($field, '') ?? ''));
+
+                if (array_diff(LinkPolicy::InText($text), $known) !== [])
+                    $this->Fail(Translator::Get('settings.links_denied'));
+            }
         }
 
         if ($password !== '' || $passwordConfirm !== '')

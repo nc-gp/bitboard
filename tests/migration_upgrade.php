@@ -154,6 +154,14 @@ try
     check($db->TableExists('bit_pending_posts') && $db->ColumnExists('bit_attachments', 'pending_id'), 'upgrade: approval queue is added');
     check((int) $db->Query('SELECT COUNT(*) AS total FROM bit_ranks WHERE rank_approval_posts <> 0')->FetchArray()['total'] === 0, 'upgrade: post approval stays off');
 
+    // Existing ranks keep posting links after the permission is added.
+    $db->Query('INSERT INTO bit_ranks (rank_name, rank_format, rank_flags) VALUES (?, ?, ?)', 'Upgrade member', '{username}', 5);
+    $db->Query('INSERT INTO bit_ranks (rank_name, rank_format, rank_flags) VALUES (?, ?, ?)', 'Upgrade banned', '{username}', 0);
+    $db->Query('DELETE FROM bit_migrations WHERE version = 8');
+    check(array_column(Migrator::Run($db), 'version') === [8], 'upgrade: link permission migration runs on an older database');
+    $flags = $db->Query("SELECT rank_flags FROM bit_ranks WHERE rank_name LIKE 'Upgrade %' ORDER BY id")->FetchAll();
+    check(array_map('intval', array_column($flags, 'rank_flags')) === [5 | App\Classes\Permissions::POSTING_LINKS, 0], 'upgrade: ranks with permissions may post links, empty ranks stay empty');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)

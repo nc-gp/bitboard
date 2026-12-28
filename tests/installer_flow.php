@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 7, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 8, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1504,6 +1504,32 @@ try
     check($res['status'] === 200 && array_column($authorNotices, 'type') === ['post_approved', 'post_rejected'] && str_contains($authorNotices[1]['message'], 'Off topic'), $driver . ' approval: the author learns about both decisions and the reason');
     check((int) $securityDb->Query("SELECT COUNT(*) AS total FROM bit_audit_log WHERE action IN ('pending.approve', 'pending.reject')")->FetchArray()['total'] === 2, $driver . ' approval: decisions are audited');
     $securityDb->Query('UPDATE bit_ranks SET rank_approval_posts = ? WHERE id = ?', (int) $floodRank['rank_approval_posts'], $floodRankID);
+
+    // Link posting permission: only new links to other sites are refused.
+    $linkFlag = App\Classes\Permissions::POSTING_LINKS;
+    $floodFlags = (int) $floodRank['rank_flags'];
+    check(($floodFlags & $linkFlag) !== 0, $driver . ' links: the default member rank may post links');
+    $reply = static fn(string $content): int => curlRequest('POST', $baseUrl . 'post', $floodJar, [
+        'csrf_token' => $floodCsrf, 'ajax' => '1', 'thread' => $floodThreads[0], 'page' => 1, 'content' => $content,
+    ], false)['status'];
+    check(($reply('See [this](https://known.example/a?b=1&c=2)')) === 200, $driver . ' links: a rank with the permission posts links');
+    $securityDb->Query('UPDATE bit_ranks SET rank_flags = ? WHERE id = ?', $floodFlags & ~$linkFlag, $floodRankID);
+    $refused = true;
+    foreach (['[x](https://spam.example)', '![x](http://spam.example/a.png)', '[x](//spam.example)', 'go to www.spam.example', 'ht**tps**://spam.example', '[x](https://known.example/other)'] as $content)
+        $refused = $refused && $reply($content) === 422;
+    check($refused, $driver . ' links: a rank without the permission cannot post links');
+    check(($reply("> See [this](https://known.example/a?b=1&c=2)\n\nAgreed, [home](" . $baseUrl . ') and [search](/search)')) === 200, $driver . ' links: quoted links and links within the forum stay allowed');
+    $linkPost = (int) $securityDb->Query('SELECT MAX(id) AS id FROM bit_posts WHERE user_id = ?', $floodUserID)->FetchArray()['id'];
+    $securityDb->Query('UPDATE bit_ranks SET rank_flags = ? WHERE id = ?', ($floodFlags & ~$linkFlag) | App\Classes\Permissions::EDITING_POSTS, $floodRankID);
+    $edit = static fn(string $content): ?array => json_decode(curlRequest('POST', $baseUrl . 'edit', $floodJar, [
+        'csrf_token' => $floodCsrf, 'type' => 'post', 'id' => $linkPost, 'action' => 'save', 'content' => $content,
+    ], false, ['X-Requested-With: XMLHttpRequest'])['body'], true);
+    check(($edit('New [x](https://spam.example)')['ok'] ?? true) === false && ($edit('Kept [this](https://known.example/a?b=1&c=2)')['ok'] ?? false) === true, $driver . ' links: edits keep old links but cannot add new ones');
+    $floodEmail = (string) $securityDb->Query('SELECT email FROM bit_accounts WHERE id = ?', $floodUserID)->FetchArray()['email'];
+    curlRequest('POST', $baseUrl . 'settings', $floodJar, ['csrf_token' => $floodCsrf, 'email' => $floodEmail, 'bio' => 'Hi', 'signature' => 'https://spam.example'], false);
+    $signature = $securityDb->Query('SELECT bio, signature FROM bit_accounts WHERE id = ?', $floodUserID)->FetchArray();
+    check((string) $signature['bio'] === '' && (string) $signature['signature'] === '', $driver . ' links: the signature follows the same rule');
+    $securityDb->Query('UPDATE bit_ranks SET rank_flags = ? WHERE id = ?', $floodFlags, $floodRankID);
 
     $securityDb->Query('DELETE FROM bit_reports WHERE reporter_id = ?', $floodUserID);
     foreach ($floodThreads as $floodThreadID)

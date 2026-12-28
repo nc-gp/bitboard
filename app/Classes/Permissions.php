@@ -16,6 +16,7 @@ class Permissions
     const EDITING_THREADS = 64;
     const CREATING_THREADS_LOCKED = 128;
     const CREATING_POSTS_LOCKED = 256;
+    const POSTING_LINKS = 524288;
 
     // Some 'admin' permissions
     const DELETING_THREADS = 512;
@@ -52,6 +53,7 @@ class Permissions
             self::CREATING_POSTS => 'Reply to threads',
             self::CREATING_THREADS_LOCKED => 'Create threads in locked forums',
             self::CREATING_POSTS_LOCKED => 'Reply in locked forums',
+            self::POSTING_LINKS => 'Post links to other sites',
             self::EDITING_THREADS => 'Edit threads',
             self::EDITING_POSTS => 'Edit posts',
             self::DELETING_THREADS => 'Delete threads',
@@ -86,6 +88,7 @@ class Permissions
     self::LOCKING_THREADS |
     self::CREATING_THREADS_LOCKED |
     self::CREATING_POSTS_LOCKED |
+    self::POSTING_LINKS |
     self::ADMIN_PANEL_ACCESS |
     self::MANAGING_USERS |
     self::MANAGING_ROLES |

@@ -197,7 +197,7 @@ class Step_3 extends StepBase implements StepInterface
 
             RankController::CreateTable($InstallDatabase);
             RankController::Create($InstallDatabase, 'Admin', '<span class="rank-admin">{username}</span>', Permissions::$All, RankController::ADMIN_POSITION);
-            RankController::Create($InstallDatabase, 'User', '<span style="font-weight: bold">{username}</span>', Permissions::VIEWING_FORUM | Permissions::CREATING_POSTS | Permissions::CREATING_THREADS, RankController::USER_POSITION);
+            RankController::Create($InstallDatabase, 'User', '<span style="font-weight: bold">{username}</span>', Permissions::VIEWING_FORUM | Permissions::CREATING_POSTS | Permissions::CREATING_THREADS | Permissions::POSTING_LINKS, RankController::USER_POSITION);
             RankController::Create($InstallDatabase, 'Banned', '<span style="text-decoration: line-through">{username}</span>', 0, RankController::BANNED_POSITION);
 
             $adminRankID = RankController::GetIDByName($InstallDatabase, 'Admin');

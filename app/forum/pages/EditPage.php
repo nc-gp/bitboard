@@ -6,6 +6,7 @@ namespace App\Forum\Pages;
 
 use Exception;
 
+use App\Classes\LinkPolicy;
 use App\Classes\Database;
 use App\Classes\HtmlSanitizer;
 use App\Classes\Mods\ModManager;
@@ -372,6 +373,22 @@ class EditPage extends PageBase implements PageInterface
         {
             $this->FailEdit(Translator::Get('edit.message_db_long'));
             return;
+        }
+
+        if (!LinkPolicy::IsAllowed())
+        {
+            $isThread = $this->type === 'thread';
+            $links = array_merge(LinkPolicy::InHtml($html), LinkPolicy::InText($isThread ? $this->titleValue : ''));
+            $known = array_merge(
+                LinkPolicy::InHtml((string) $this->content[$isThread ? 'thread_content' : 'post_content']),
+                LinkPolicy::InText((string) $this->content['thread_title'])
+            );
+
+            if (array_diff($links, $known) !== [])
+            {
+                $this->FailEdit(Translator::Get('edit.links_denied'));
+                return;
+            }
         }
 
         try
