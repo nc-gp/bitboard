@@ -51,6 +51,11 @@ registration, account settings, admin pages, and admin API flows.
 - **Forgot-password throttle** (`app/Classes/PasswordResetThrottle.php`,
   `app/forum/pages/ForgotPage.php`, `app/migrations/002_password_reset_attempts.php`):
   recovery requests are limited to five per IP in a 15-minute window.
+- **Flood control** (`app/Classes/FloodControl.php`, `app/migrations/003_flood_control.php`):
+  configurable minimum delays between new threads/replies, searches, and reports, set under
+  Settings > Limits. Members are tracked by account and guests by IP address; staff are exempt.
+  Rejected requests get status 429 with a `Retry-After` header. If the check itself fails, the
+  request is allowed and the error is logged.
 - **POST-only logout** (`app/forum/pages/LogoutPage.php` and bundled themes/widgets):
   logout requires a POST request with a valid CSRF token. GET requests and invalid
   tokens leave the session intact.

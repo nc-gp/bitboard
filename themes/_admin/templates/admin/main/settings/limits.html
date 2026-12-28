@@ -1,0 +1,52 @@
+<form id="settingsForm" method="post" action="{admin_url}/settings/limits">
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+
+    <label for="settings-flood-post">{t:admin.settings.flood_post}</label>
+    <input type="number" id="settings-flood-post" name="flood_post_delay" min="0" max="3600" step="1"
+        value="{flood_post_delay}" aria-describedby="settings-flood-post-hint">
+    <p id="settings-flood-post-hint" class="admin-field-hint">{t:admin.settings.flood_post_hint}</p>
+
+    <label for="settings-flood-search">{t:admin.settings.flood_search}</label>
+    <input type="number" id="settings-flood-search" name="flood_search_delay" min="0" max="3600" step="1"
+        value="{flood_search_delay}" aria-describedby="settings-flood-search-hint">
+    <p id="settings-flood-search-hint" class="admin-field-hint">{t:admin.settings.flood_search_hint}</p>
+
+    <label for="settings-flood-report">{t:admin.settings.flood_report}</label>
+    <input type="number" id="settings-flood-report" name="flood_report_delay" min="0" max="3600" step="1"
+        value="{flood_report_delay}" aria-describedby="settings-flood-report-hint">
+    <p id="settings-flood-report-hint" class="admin-field-hint">{t:admin.settings.flood_report_hint}</p>
+</form>
+<button id="settings">{t:admin.settings.update_limits}</button>
+
+<script>
+    window.onload = () => {
+        const btn = document.querySelector('#settings');
+        btn.addEventListener('click', () => {
+            const formData = new FormData(document.getElementById('settingsForm'));
+
+            const formObject = {};
+            formData.forEach((value, key) => {
+                formObject[key] = value;
+            });
+
+            toast((window.BB_I18N && window.BB_I18N.tryingUpdate) || 'Trying to update..', 2, '180, 180, 53');
+            req('POST', '{server_url}api/limits', JSON.stringify(formObject), (msg, data) => {
+                if(msg !== null) {
+                    toast(msg);
+                    return;
+                }
+
+                try {
+                    if (data !== null) {
+                        let d = JSON.parse(data);
+                        toast(d.data.message, 5, '53, 255, 53');
+                    } else {
+                        toast((window.BB_I18N && window.BB_I18N.dataNull) || 'Data is null');
+                    }
+                } catch (error) {
+                    toast(((window.BB_I18N && window.BB_I18N.parseError) || 'Error parsing JSON data: ') + error.message);
+                }
+            });
+        });
+    }
+</script>

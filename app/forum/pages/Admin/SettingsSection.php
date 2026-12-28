@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Forum\Pages\Admin;
 
+use App\Classes\FloodControl;
 use App\Classes\UrlManager;
 use App\Classes\Template;
 use App\Classes\Timezone;
@@ -108,6 +109,12 @@ class SettingsSection extends AdminSection
                 'settings/registration',
                 Translator::Get('admin.settings_tabs.registration_desc'),
             ],
+            'limits' => [
+                Translator::Get('admin.settings_tabs.limits'),
+                'ti-clock',
+                'settings/limits',
+                Translator::Get('admin.settings_tabs.limits_desc'),
+            ],
             'mail' => [
                 Translator::Get('admin.settings_tabs.mail'),
                 'ti-mail',
@@ -152,6 +159,11 @@ class SettingsSection extends AdminSection
             $content->AddEscapedEntry('{attachment_max_size}', $config['max_size_kb']);
             $content->AddEscapedEntry('{attachment_max_files}', $config['max_files']);
             $content->AddEntry('{attachment_format_options}', $this->BuildAttachmentFormatOptions($config['formats']));
+        }
+        elseif ($tab === 'limits')
+        {
+            foreach (FloodControl::SETTINGS as $action => $setting)
+                $content->AddEscapedEntry('{' . $setting['column'] . '}', FloodControl::Delay($this->forumData, $action));
         }
         else
         {

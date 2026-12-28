@@ -17,7 +17,7 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 
 ### Stage 1 — Abuse protection and mail
 
-- [ ] **Posting flood control.** Configurable minimum delay between threads/replies, searches, and
+- [x] **Posting flood control.** Configurable minimum delay between threads/replies, searches, and
   reports, with a staff exemption and a clear message showing the remaining time.
 - [ ] **SMTP mail transport.** Host, port, encryption, and credentials next to the existing log and
   PHP `mail()` transports, plus a "send test message" action. The password is never shown again

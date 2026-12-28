@@ -114,6 +114,21 @@ class ForumDataStruct extends Struct
     public int $registration_ip_limit = 5;
 
     /**
+     * @var int Minimum seconds between new threads and replies.
+     */
+    public int $flood_post_delay = 15;
+
+    /**
+     * @var int Minimum seconds between searches.
+     */
+    public int $flood_search_delay = 5;
+
+    /**
+     * @var int Minimum seconds between reports.
+     */
+    public int $flood_report_delay = 30;
+
+    /**
      * @var bool Whether post attachments are enabled.
      */
     public bool $attachment_uploads = true;

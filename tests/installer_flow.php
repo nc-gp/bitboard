@@ -587,11 +587,13 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 2, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 3, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
     check(($resetAttemptsRow['name'] ?? '') === 'password reset attempts', $driver . ' installer: password reset migration is recorded');
+    $floodRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 3')->FetchArray();
+    check(($floodRow['name'] ?? '') === 'flood control', $driver . ' installer: flood control migration is recorded');
     $db->Close();
 
     // Login with the installed admin via HTTP.
@@ -1167,6 +1169,93 @@ try
             && empty($accountRow['email_verified_at']),
         $driver . ' security: email change with current password updates email and requires reactivation'
     );
+
+    // Flood control: members wait between posts, reports, and searches; staff do not.
+    $res = curlJson($baseUrl . 'api/limits', $jar, ['flood_post_delay' => '600', 'flood_search_delay' => '600', 'flood_report_delay' => '5000'], $apiCsrf);
+    check($res['status'] === 400, $driver . ' flood: settings API rejects an out-of-range delay');
+    $res = curlJson($baseUrl . 'api/limits', $jar, ['flood_post_delay' => '600', 'flood_search_delay' => '45', 'flood_report_delay' => '45'], $apiCsrf);
+    $floodSettings = $securityDb->Query('SELECT flood_post_delay, flood_search_delay, flood_report_delay FROM bit_settings')->FetchArray();
+    check($res['status'] === 200 && array_map('intval', array_values($floodSettings)) === [600, 45, 45], $driver . ' flood: settings API saves the delays');
+    $res = curlRequest('GET', $baseUrl . 'admin/settings/limits', $jar);
+    check($res['status'] === 200 && str_contains($res['body'], 'name="flood_post_delay"') && str_contains($res['body'], 'value="600"'), $driver . ' flood: admin limits page shows the saved delays');
+
+    $floodRankID = App\Forum\Controllers\RankController::GetIDByName($securityDb, 'User');
+    App\Forum\Controllers\AccountController::Create($securityDb, 'floodmember', App\Classes\PasswordUtils::GetHash('FloodPass1!'), 'flood@example.test', $floodRankID);
+    $floodUserID = (int) $securityDb->LastInsertID();
+    $securityDb->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ?', App\Classes\Timezone::StorageNow(), $floodUserID);
+    $floodForumID = (int) ($securityDb->Query('SELECT id FROM bit_forums WHERE is_locked = 0 ORDER BY id ASC LIMIT 1')->FetchArray()['id'] ?? 0);
+    $floodThreads = [];
+    foreach (['Flood thread one', 'Flood thread two'] as $floodTitle)
+        $floodThreads[] = App\Forum\Controllers\ThreadController::Create($securityDb, $adminID, $floodTitle, '<p>Flood test</p>', false, false, 0, $floodForumID, -1);
+
+    $floodJar = $work . DIRECTORY_SEPARATOR . 'flood-cookies.txt';
+    $res = curlRequest('GET', $baseUrl . 'login', $floodJar);
+    curlRequest('POST', $baseUrl . 'login/process', $floodJar, [
+        'username' => 'floodmember',
+        'password' => 'FloodPass1!',
+        'csrf_token' => extractCsrf($res['body']),
+    ], false);
+    $res = curlRequest('GET', $baseUrl . 'post?thread=' . $floodThreads[0], $floodJar);
+    $floodCsrf = extractCsrf($res['body']);
+    $ajaxHeaders = ['X-Requested-With: XMLHttpRequest', 'Accept: application/json'];
+    $reply = static fn(string $cookies, string $token, string $content, array $headers): array => curlRequest('POST', $baseUrl . 'post', $cookies, [
+        'csrf_token' => $token,
+        'thread' => $floodThreads[0],
+        'content' => $content,
+    ], false, $headers);
+
+    $res = $reply($floodJar, $floodCsrf, '', $ajaxHeaders);
+    check($res['status'] === 422, $driver . ' flood: an invalid reply is rejected by validation');
+    $res = $reply($floodJar, $floodCsrf, 'First flood reply', $ajaxHeaders);
+    check($res['status'] === 200, $driver . ' flood: an invalid reply does not delay the first valid one');
+    $res = $reply($floodJar, $floodCsrf, 'Second flood reply', $ajaxHeaders);
+    $floodError = (string) (json_decode($res['body'], true)['error'] ?? '');
+    check($res['status'] === 429 && preg_match('/wait another (10|9) minutes/', $floodError) === 1 && stripos($res['headers'], 'Retry-After:') !== false, $driver . ' flood: a quick second reply returns the remaining time');
+    $res = $reply($floodJar, $floodCsrf, 'Typed text to keep', []);
+    check($res['status'] === 429 && str_contains($res['body'], 'You are posting too quickly') && str_contains($res['body'], 'Typed text to keep'), $driver . ' flood: the reply form keeps the typed text');
+    $res = curlRequest('POST', $baseUrl . 'post', $floodJar, [
+        'csrf_token' => $floodCsrf,
+        'forum' => $floodForumID,
+        'thread_title' => 'Too quick thread',
+        'content' => 'Thread body',
+    ], false, $ajaxHeaders);
+    check($res['status'] === 429, $driver . ' flood: replies and new threads share one delay');
+    $floodPosts = (int) ($securityDb->Query('SELECT COUNT(*) AS total FROM bit_posts WHERE user_id = ?', $floodUserID)->FetchArray()['total'] ?? 0);
+    check($floodPosts === 1, $driver . ' flood: rejected replies are not stored');
+
+    $staffStatuses = [];
+    foreach (['Staff reply one', 'Staff reply two'] as $content)
+        $staffStatuses[] = $reply($jar, $apiCsrf, $content, $ajaxHeaders)['status'];
+    check($staffStatuses === [200, 200], $driver . ' flood: staff can post without waiting');
+
+    $reports = [];
+    foreach ($floodThreads as $floodThreadID)
+        $reports[] = curlRequest('POST', $baseUrl . 'report', $floodJar, [
+            'csrf_token' => $floodCsrf,
+            'type' => 'thread',
+            'id' => $floodThreadID,
+            'reason' => 'spam',
+            'details' => 'Report details to keep',
+        ], false);
+    check($reports[0]['status'] === 200 && $reports[1]['status'] === 429 && str_contains($reports[1]['body'], 'Report details to keep'), $driver . ' flood: a quick second report is delayed and keeps its details');
+
+    $searches = [];
+    foreach (['search/page/1?q=flood', 'search/page/1?q=other', 'search/page/1?q=flood'] as $searchPath)
+        $searches[] = curlRequest('GET', $baseUrl . $searchPath, $floodJar);
+    check(array_column($searches, 'status') === [200, 429, 200], $driver . ' flood: a new search is delayed but the current one can be reopened');
+    check(str_contains($searches[1]['body'], 'You are searching too quickly'), $driver . ' flood: delayed search explains the wait');
+
+    $guestJar = $work . DIRECTORY_SEPARATOR . 'flood-guest-cookies.txt';
+    $guestFirst = curlRequest('GET', $baseUrl . 'search/page/1?q=flood', $guestJar);
+    @unlink($guestJar);
+    $guestSecond = curlRequest('GET', $baseUrl . 'search/page/1?q=other', $guestJar);
+    check($guestFirst['status'] === 200 && $guestSecond['status'] === 429, $driver . ' flood: guests are limited by IP even without cookies');
+
+    $securityDb->Query('DELETE FROM bit_reports WHERE reporter_id = ?', $floodUserID);
+    foreach ($floodThreads as $floodThreadID)
+        App\Forum\Controllers\ContentController::DeleteThread($securityDb, $floodThreadID);
+    @unlink($floodJar);
+    @unlink($guestJar);
 
     // Security: forgot-password requests are rate limited per IP.
     $forgotJar = $work . DIRECTORY_SEPARATOR . 'forgot-cookies.txt';

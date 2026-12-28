@@ -19,6 +19,7 @@ app/Classes/Migrator.php                     numbered migration runner
 app/Classes/Install/ConfigWriter.php         installer config writer
 app/migrations/001_initial_schema.php        baseline schema migration
 app/migrations/002_password_reset_attempts.php  password reset throttle table
+app/migrations/003_flood_control.php         flood control settings and table
 ```
 
 Controllers, pages, widgets, mods, and tools keep calling the same facade:
@@ -134,9 +135,10 @@ core tables, including `bit_settings` and `bit_migrations`. Every
 `app/migrations/001_initial_schema.php` is the squashed baseline. It calls
 `Schema::CreateCurrentSchema()` idempotently and is recorded as version `1` in
 `bit_migrations` on fresh installs. `002_password_reset_attempts.php` adds the
-forgot-password throttle table for existing installs.
+forgot-password throttle table for existing installs. `003_flood_control.php`
+adds the flood control settings and the `bit_flood_control` table.
 
-- Future migrations continue sequentially from `003`.
+- Future migrations continue sequentially from `004`.
 - Each migration file returns `version`, `name`, and an `up` callable; versions
   must match filenames and stay sequential.
 - Migrations run on both drivers in order and are recorded only after the

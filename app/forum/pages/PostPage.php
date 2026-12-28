@@ -7,12 +7,14 @@ namespace App\Forum\Pages;
 use Exception;
 
 use App\Classes\Database;
+use App\Classes\FloodControl;
 use App\Classes\HtmlSanitizer;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\Mods\ModManager;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
@@ -57,6 +59,7 @@ class PostPage extends PageBase implements PageInterface
     private string $titleValue = '';
     private string $contentValue = '';
     private string $error = '';
+    private int $floodWait = 0;
     private string $cancelUrl = '';
     private int $prefixID = 0;
     private array $customPrefixes = [];
@@ -122,7 +125,7 @@ class PostPage extends PageBase implements PageInterface
         $this->HandleSubmission();
 
         if ($this->ajax && $this->error !== '')
-            $this->RespondJson(['error' => $this->error], 422);
+            $this->RespondJson(['error' => $this->error], $this->floodWait > 0 ? 429 : 422);
     }
 
     private function SetupReply(int $threadID, int $page, string $quote = ''): void
@@ -338,6 +341,15 @@ class PostPage extends PageBase implements PageInterface
             return;
         }
 
+        $this->floodWait = FloodControl::Attempt($this->database, $this->forumData, FloodControl::POST);
+
+        if ($this->floodWait > 0)
+        {
+            $this->error = FloodControl::Message(FloodControl::POST, $this->floodWait);
+            Response::RetryAfter($this->floodWait);
+            return;
+        }
+
         try
         {
             $userId = SessionManager::UserId();
@@ -529,6 +541,7 @@ class PostPage extends PageBase implements PageInterface
         }
         catch (Exception $e)
         {
+            FloodControl::Release($this->database, FloodControl::POST);
             error_log('BitBoard post creation failed: ' . $e->getMessage());
             $this->error = Translator::Get('post.save_failed');
         }

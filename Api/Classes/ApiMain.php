@@ -34,6 +34,10 @@ class ApiMain
                 'class' => 'Registration',
                 'permission' => Permissions::MANAGING_SETTINGS,
             ],
+            'api/limits' => [
+                'class' => 'Limits',
+                'permission' => Permissions::MANAGING_SETTINGS,
+            ],
             'api/attachments' => [
                 'class' => 'Attachments',
                 'permission' => Permissions::MANAGING_SETTINGS,

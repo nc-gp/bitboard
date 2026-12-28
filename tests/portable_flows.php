@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Classes\Database;
 use App\Classes\Database\MySqlDriver;
+use App\Classes\FloodControl;
 use App\Classes\LoginThrottle;
 use App\Classes\PasswordUtils;
 use App\Classes\Permissions;
@@ -211,6 +212,20 @@ function runPortableFlowSuite(string $label, Database $db): void
     check(!$throttle->IsIpBlocked() && !$throttle->IsAccountBlocked($userId), $label . ': failed login attempt is recorded');
     $throttle->ClearFailures($userId);
     check(!$throttle->IsAccountBlocked($userId), $label . ': login failures can be cleared');
+
+    // Flood control: one claim per actor and action until the delay passes.
+    check(FloodControl::Claim($db, FloodControl::POST, 'user:1', 15) === 0, $label . ': first post is not delayed');
+    $wait = FloodControl::Claim($db, FloodControl::POST, 'user:1', 15);
+    check($wait >= 1 && $wait <= 15, $label . ': immediate second post reports the remaining time');
+    check(FloodControl::Claim($db, FloodControl::POST, 'user:2', 15) === 0, $label . ': flood control is separate for each member');
+    check(FloodControl::Claim($db, FloodControl::REPORT, 'user:1', 15) === 0, $label . ': flood control is separate for each action');
+    check(FloodControl::Claim($db, FloodControl::POST, 'user:1', 0) === 0, $label . ': zero delay disables flood control');
+    $db->Query('UPDATE bit_flood_control SET acted_at = ? WHERE actor_key = ?', Timezone::StorageTimestamp(time() - 10), 'user:1');
+    $wait = FloodControl::Claim($db, FloodControl::POST, 'user:1', 15);
+    check($wait >= 3 && $wait <= 5, $label . ': remaining time counts down');
+    $db->Query('UPDATE bit_flood_control SET acted_at = ? WHERE actor_key = ?', Timezone::StorageTimestamp(time() - 16), 'user:1');
+    check(FloodControl::Claim($db, FloodControl::POST, 'user:1', 15) === 0, $label . ': posting works again after the delay');
+    check(FloodControl::Claim($db, FloodControl::POST, 'user:1', 15) > 0, $label . ': the next delay starts from the latest post');
 
     // Threads, replies, edits, history.
     $threadId = ThreadController::Create($db, $userId, 'Flow thread', 'Flow content', false, false, 0, $forumId, -1);

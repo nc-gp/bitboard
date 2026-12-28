@@ -32,6 +32,7 @@ final class Schema
         'bit_login_attempts',
         'bit_registration_attempts',
         'bit_password_reset_attempts',
+        'bit_flood_control',
         'bit_login_links',
         'bit_threads',
         'bit_threads_likes',
@@ -364,6 +365,9 @@ final class Schema
                     'registration_ip_limit' => ['type' => 'int', 'length' => 6, 'default' => 5],
                     'registration_email_mode' => ['type' => 'varchar', 'length' => 16, 'default' => 'off'],
                     'registration_email_domains' => ['type' => 'varchar', 'length' => 1000, 'default' => 'gmail.com,outlook.com,hotmail.com,yahoo.com,icloud.com,protonmail.com'],
+                    'flood_post_delay' => ['type' => 'int', 'length' => 6, 'default' => 15],
+                    'flood_search_delay' => ['type' => 'int', 'length' => 6, 'default' => 5],
+                    'flood_report_delay' => ['type' => 'int', 'length' => 6, 'default' => 30],
                     'attachment_uploads' => ['type' => 'tinyint', 'length' => 1, 'default' => 1],
                     'attachment_max_size' => ['type' => 'int', 'length' => 6, 'default' => 5120],
                     'attachment_max_files' => ['type' => 'int', 'length' => 6, 'default' => 5],
@@ -573,6 +577,18 @@ final class Schema
                 'indexes' => [
                     ['name' => 'idx_password_reset_ip', 'columns' => ['ip', 'attempted_at']],
                     ['name' => 'idx_password_reset_time', 'columns' => ['attempted_at']],
+                ],
+            ],
+
+            'bit_flood_control' => [
+                'columns' => [
+                    'action_key' => ['type' => 'varchar', 'length' => 16],
+                    'actor_key' => ['type' => 'varchar', 'length' => 64],
+                    'acted_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
+                ],
+                'primary' => ['action_key', 'actor_key'],
+                'indexes' => [
+                    ['name' => 'idx_flood_control_time', 'columns' => ['acted_at']],
                 ],
             ],
 

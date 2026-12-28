@@ -113,6 +113,16 @@ try
     check(count($status) === $expectedApplied && !empty($lastStatus['applied_at']), 'upgrade: status lists applied migration metadata');
     check(Migrator::Run($db) === [], 'upgrade: rerun skips already applied migrations');
 
+    // An installation from before flood control gets the columns and table.
+    foreach (['flood_post_delay', 'flood_search_delay', 'flood_report_delay'] as $column)
+        $db->Query('ALTER TABLE bit_settings DROP COLUMN ' . $column);
+
+    $db->Query('DROP TABLE bit_flood_control');
+    $db->Query('DELETE FROM bit_migrations WHERE version = 3');
+    check(array_column(Migrator::Run($db), 'version') === [3], 'upgrade: flood control migration runs on an older database');
+    $flood = $db->Query('SELECT flood_post_delay, flood_search_delay, flood_report_delay FROM bit_settings')->FetchArray();
+    check(array_map('intval', array_values($flood)) === [15, 5, 30] && $db->TableExists('bit_flood_control'), 'upgrade: flood control defaults and table are added');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)

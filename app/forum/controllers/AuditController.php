@@ -21,6 +21,7 @@ class AuditController
     public const LABELS = [
         'settings.update' => 'Settings updated',
         'settings.registration' => 'Registration settings updated',
+        'settings.limits' => 'Limit settings updated',
         'settings.attachments' => 'Attachment settings updated',
         'settings.mail' => 'Mail settings updated',
         'audit.prune' => 'Audit log pruned',

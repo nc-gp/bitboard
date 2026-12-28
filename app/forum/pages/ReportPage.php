@@ -7,11 +7,13 @@ namespace App\Forum\Pages;
 use Throwable;
 
 use App\Classes\Database;
+use App\Classes\FloodControl;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
 use App\Classes\Mods\ModManager;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
 use App\Classes\Template;
@@ -176,6 +178,15 @@ class ReportPage extends PageBase implements PageInterface
             return;
         }
 
+        $wait = FloodControl::Attempt($this->database, $this->forumData, FloodControl::REPORT);
+
+        if ($wait > 0)
+        {
+            $this->error = FloodControl::Message(FloodControl::REPORT, $wait);
+            Response::RetryAfter($wait);
+            return;
+        }
+
         try
         {
             $reportID = ReportController::Create(
@@ -198,6 +209,7 @@ class ReportPage extends PageBase implements PageInterface
         }
         catch (Throwable $e)
         {
+            FloodControl::Release($this->database, FloodControl::REPORT);
             error_log('BitBoard report creation failed: ' . $e->getMessage());
             $this->error = Translator::Get('report.failed');
         }

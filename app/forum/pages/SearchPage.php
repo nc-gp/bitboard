@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Forum\Pages;
 
 use App\Classes\Database;
+use App\Classes\FloodControl;
 use App\Classes\Timezone;
 use App\Classes\PageBase;
 use App\Classes\Template;
 use App\Classes\Permissions;
 use App\Classes\RelativeTime;
 use App\Classes\Request;
+use App\Classes\Response;
 use App\Classes\Router;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
@@ -59,6 +61,7 @@ class SearchPage extends PageBase implements PageInterface
     private bool $useFulltext = false;
 
     private string $results = '';
+    private int $floodWait = 0;
 
     public function __construct(Database $db, object $data)
     {
@@ -322,12 +325,44 @@ class SearchPage extends PageBase implements PageInterface
         return $location;
     }
 
+    /**
+     * Paging through or reloading the current search does not count as a new one.
+     */
+    private function CheckFlood(): int
+    {
+        $search = hash('sha256', http_build_query($this->FilterParameters()));
+
+        if (SessionManager::Get('last_search') === $search)
+            return 0;
+
+        $wait = FloodControl::Attempt($this->database, $this->forumData, FloodControl::SEARCH);
+
+        if ($wait === 0)
+            SessionManager::Put('last_search', $search);
+
+        return $wait;
+    }
+
     private function FetchResults(): void
     {
         if ($this->query === '')
         {
             $promptTemplate = new Template('search', 'prompt');
             $this->results = $promptTemplate->template;
+
+            return;
+        }
+
+        $this->floodWait = $this->CheckFlood();
+
+        if ($this->floodWait > 0)
+        {
+            Response::RetryAfter($this->floodWait);
+
+            $waitTemplate = new Template('search', 'wait');
+            $waitTemplate->AddEscapedEntry('{message}', FloodControl::Message(FloodControl::SEARCH, $this->floodWait));
+            $waitTemplate->Replace();
+            $this->results = $waitTemplate->template;
 
             return;
         }
@@ -431,7 +466,7 @@ class SearchPage extends PageBase implements PageInterface
 
     private function BuildSummary(): string
     {
-        if ($this->query === '')
+        if ($this->query === '' || $this->floodWait > 0)
             return '';
 
         $label = Translator::Choice('search.results', $this->totalResults);

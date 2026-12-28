@@ -19,6 +19,15 @@ final class Response
         header('Referrer-Policy: strict-origin-when-cross-origin');
     }
 
+    /**
+     * Mark the response as rate limited and announce when to retry.
+     */
+    public static function RetryAfter(int $seconds): void
+    {
+        http_response_code(429);
+        header('Retry-After: ' . max(1, $seconds));
+    }
+
     public static function Json(array $data, int $status = 200): void
     {
         http_response_code($status);
