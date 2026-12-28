@@ -13,16 +13,16 @@
                 <div class="member-info_icon"><i class="ti ti-thumb-up" aria-hidden="true"></i></div>
                 <span class="member-info_value">{reputation}</span>
             </button>
-            <button class="member-info_side" aria-label="{t:members.threads_label}: {threads}"
+            <a href="{server_url}profile/{id}/threads/page/1" class="member-info_side" aria-label="{t:members.threads_label}: {threads}"
                 data-tooltip-position="bottom-right">
                 <div class="member-info_icon"><i class="ti ti-message-2" aria-hidden="true"></i></div>
                 <span class="member-info_value">{threads}</span>
-            </button>
-            <button class="member-info_side" aria-label="{t:members.posts_label}: {posts}" data-tooltip-position="bottom-right"
-               >
+            </a>
+            <a href="{server_url}profile/{id}/posts/page/1" class="member-info_side" aria-label="{t:members.posts_label}: {posts}"
+                data-tooltip-position="bottom-right">
                 <div class="member-info_icon"><i class="ti ti-edit" aria-hidden="true"></i></div>
                 <span class="member-info_value">{posts}</span>
-            </button>
+            </a>
         </div>
     </div>
     <div class="member-info">

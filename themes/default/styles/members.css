@@ -184,9 +184,22 @@
     align-items: flex-start;
 }
 
-.member-info_top button {
+.member-info_top .member-info_side {
     width: auto;
     min-width: 52px;
+}
+
+.member-info_top a.member-info_side {
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: var(--primary-inverse);
+    text-decoration: none;
+}
+
+.member-info_top a.member-info_side:hover,
+.member-info_top a.member-info_side:focus {
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
 }
 
 .member-info_side {

@@ -52,8 +52,8 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Custom user title** shown under the username, controlled by a rank permission.
 - [ ] **More profile fields:** website, location, birthday, Discord, Mastodon, and Bluesky. All
   optional.
-- [ ] **All threads and posts by a member:** full paginated lists linked from the profile, which
-  currently shows only the latest five.
+- [x] **All threads and posts by a member:** full paginated lists linked from the profile and the
+  member cards. Each post links to its exact place in the thread.
 - [ ] **Clickable plain URLs.** Turn bare `https://` addresses in posts into safe links.
 - [ ] **Display preferences:** threads and posts per page, and hiding avatars or signatures. Links
   to specific posts must respect the chosen page size.

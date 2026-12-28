@@ -107,7 +107,7 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `index/stats/last_registered.html` | `{avatar}`, `{id}`, `{regdate}`, `{username}` |
 | `login/login.html` | `{forgot_url}`, `{login_providers}`, `{login_title}`, `{register_prompt}` |
 | `login/register_prompt.html` | `{register_url}` |
-| `members/member.html` | `{avatar}`, `{contact}`, `{id}`, `{lastseen}`, `{online}`, `{rank}`, `{regdate}`, `{username}` |
+| `members/member.html` | `{avatar}`, `{id}`, `{lastseen}`, `{online_class}`, `{online_label}`, `{posts}`, `{rank}`, `{regdate}`, `{reputation}`, `{threads}`, `{username}` |
 | `members/members.html` | `{members}`, `{pagination}`, `{search}`, `{sort_options}` |
 | `move/move.html` | `{cancel_url}`, `{destinations}`, `{heading}`, `{subheading}`, `{thread_id}` |
 | `notify/main.html` | `{duration}`, `{notify_msg}`, `{rgb}` |
@@ -132,9 +132,11 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `post/title_field.html` | `{thread_title}` |
 | `prefixes/main.html` | `{prefix_class}`, `{prefix_name}` |
 | `profile/bio.html` | `{bio}` |
-| `profile/post.html` | `{location}`, `{post_date}`, `{post_excerpt}`, `{thread_title}`, `{thread_url}` |
-| `profile/profile.html` | `{bio_block}`, `{joined}`, `{last_seen}`, `{online_class}`, `{post_count}`, `{thread_count}`, `{user_avatar}`, `{user_name}`, `{user_posts}`, `{user_rank}`, `{user_reputation}`, `{user_threads}` |
-| `profile/thread.html` | `{post_count}`, `{thread_date}`, `{thread_title}`, `{thread_url}` |
+| `profile/list.html` | `{icon}`, `{items}`, `{pagination}`, `{title}` |
+| `profile/overview.html` | `{user_posts}`, `{user_threads}` |
+| `profile/post.html` | `{location}`, `{post_date}`, `{post_excerpt}`, `{post_url}`, `{thread_title}` |
+| `profile/profile.html` | `{activity}`, `{bio_block}`, `{joined}`, `{last_seen}`, `{layout_class}`, `{online_class}`, `{online_label}`, `{post_count}`, `{profile_url}`, `{tabs}`, `{thread_count}`, `{user_avatar}`, `{user_name}`, `{user_rank}`, `{user_reputation}` |
+| `profile/thread.html` | `{location}`, `{post_count}`, `{thread_date}`, `{thread_title}`, `{thread_url}` |
 | `reaction/button.html` | `{active_class}`, `{count}`, `{icon}`, `{label}`, `{pressed}`, `{reaction}` |
 | `reaction/form.html` | `{id}`, `{options}`, `{page}`, `{type}` |
 | `reaction/option.html` | `{active_class}`, `{count}`, `{icon}`, `{label}`, `{pressed}`, `{reaction}` |

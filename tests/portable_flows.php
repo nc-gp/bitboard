@@ -20,6 +20,7 @@ use App\Forum\Controllers\ForumController;
 use App\Forum\Controllers\ForumSubscriptionController;
 use App\Forum\Controllers\LikeController;
 use App\Forum\Controllers\MailController;
+use App\Forum\Controllers\MemberContentController;
 use App\Forum\Controllers\NotificationController;
 use App\Forum\Controllers\PostController;
 use App\Forum\Controllers\RankController;
@@ -390,6 +391,30 @@ function runPortableFlowSuite(string $label, Database $db): void
     // Thread list pagination (LIMIT ? OFFSET ?).
     $threadsPage1 = ThreadController::GetThreads($db, $forumId, -1, 0, 1);
     check(count($threadsPage1) <= 1, $label . ': thread list pagination accepts offset and limit');
+
+    // Full thread and post lists of one member.
+    AccountController::Create($db, 'flow_writer', PasswordUtils::GetHash('WriterPass1!'), 'flow_writer@example.test', $userRankId);
+    $writerId = (int) $db->LastInsertID();
+    $writerThreadId = ThreadController::Create($db, $writerId, 'Writer thread', 'Writer content', false, false, 0, $forumId, -1);
+    $writerPosts = [];
+    for ($i = 0; $i <= PostController::POSTS_PER_PAGE; $i++)
+        $writerPosts[] = PostController::Create($db, $writerId, $writerThreadId, 'Writer post ' . $i);
+
+    ForumController::Create($db, $categoryId, 'Locked Forum', 'Locked description', 'lock', 1, true);
+    $lockedForum = $db->Query('SELECT id FROM bit_forums WHERE is_locked = 1 ORDER BY id DESC LIMIT 1')->FetchArray();
+    $lockedThreadId = ThreadController::Create($db, $writerId, 'Locked thread', 'Locked content', false, false, 0, (int) ($lockedForum['id'] ?? 0), -1);
+    PostController::Create($db, $writerId, $lockedThreadId, 'Locked post');
+
+    $total = count($writerPosts);
+    check(MemberContentController::CountThreads($db, $writerId, false) === 1, $label . ': member thread count hides locked forums');
+    check(MemberContentController::CountThreads($db, $writerId, true) === 2, $label . ': member thread count includes locked forums for staff');
+    check(MemberContentController::CountPosts($db, $writerId, false) === $total, $label . ': member post count hides locked forums');
+    check(MemberContentController::CountPosts($db, $writerId, true) === $total + 1, $label . ': member post count includes locked forums for staff');
+    check(array_column(MemberContentController::GetThreads($db, $writerId, false, 0, 10), 'thread_title') === ['Writer thread'], $label . ': member thread list hides locked forums');
+    $listed = MemberContentController::GetPosts($db, $writerId, false, 0, 3);
+    $rest = MemberContentController::GetPosts($db, $writerId, false, 3, 100);
+    check(array_map('intval', array_column(array_merge($listed, $rest), 'id')) === array_reverse($writerPosts), $label . ': member post pages list every post once, newest first');
+    check($listed[0]['thread_page'] === 2 && end($rest)['thread_page'] === 1, $label . ': member posts know their page in the thread');
 
     // Account anonymization recalculation and correlated updates.
     AccountController::Create($db, 'flow_author', PasswordUtils::GetHash('AuthorPass1!'), 'flow_author@example.test', $userRankId);

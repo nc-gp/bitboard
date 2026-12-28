@@ -18,25 +18,18 @@
 							<span class="profile-rank">{user_rank}</span>
 						</div>
 						<div id="profile_stats">
-							<div class="profile_stats_count"><span>{thread_count}</span> {t:profile.threads}</div>
-							<div class="profile_stats_count"><span>{post_count}</span> {t:profile.posts}</div>
+							<a href="{profile_url}/threads/page/1" class="profile_stats_count"><span>{thread_count}</span> {t:profile.threads}</a>
+							<a href="{profile_url}/posts/page/1" class="profile_stats_count"><span>{post_count}</span> {t:profile.posts}</a>
 							<div class="profile_stats_count"><span>{user_reputation}</span> {t:profile.reputation}</div>
 						</div>
 					</div>
 				</div>
 			</section>
 
-			<div id="profile_layout">
+			<div id="profile_layout" class="{layout_class}">
 				<main id="profile_activity">
-					<section class="profile-section">
-						<h2><i class="ti ti-message-2"></i> {t:profile.recent_posts}</h2>
-						{user_posts}
-					</section>
-
-					<section class="profile-section">
-						<h2><i class="ti ti-book"></i> {t:profile.recent_threads}</h2>
-						{user_threads}
-					</section>
+					<nav class="profile-tabs" aria-label="{t:profile.content}">{tabs}</nav>
+					{activity}
 				</main>
 
 				<aside id="profile_sidebar">
