@@ -1,11 +1,68 @@
 # BitBoard TODO
 
 Backlog and completed work record for BitBoard. All P0-P3 items and the release gate below were
-completed for the `v0.1.0` release. Remaining deferred hardening recommendations live in
+completed for the `v0.1.0` release. Open work is listed under
+[Planned](#planned--next-releases). Remaining deferred hardening recommendations live in
 [docs/SECURITY.md](docs/SECURITY.md#residual-hardening-recommendations).
 
 Legend: `P0` blocker/security · `P1` correctness · `P2` features · `P3` developer experience.
 Items marked **good first issue** are small and self-contained.
+
+---
+
+## Planned — next releases
+
+Open work, in the order it should be picked up. Every item needs English and Polish strings, and
+schema changes need a migration that works on both MySQL/MariaDB and SQLite.
+
+### Stage 1 — Abuse protection and mail
+
+- [ ] **Posting flood control.** Configurable minimum delay between threads/replies, searches, and
+  reports, with a staff exemption and a clear message showing the remaining time.
+- [ ] **SMTP mail transport.** Host, port, encryption, and credentials next to the existing log and
+  PHP `mail()` transports, plus a "send test message" action. The password is never shown again
+  after saving.
+- [ ] **IP and email bans.** Extend account bans with IP addresses/ranges and email addresses,
+  enforced on registration and login, with reasons, expiry, and audit entries.
+- [ ] **Link posting permission.** A rank permission for posting links, so new accounts can be
+  restricted.
+
+### Stage 2 — Discovery and profiles
+
+- [ ] **Thread lists:** new since last visit, recently active, and unanswered threads.
+- [ ] **Mark as read** for a single forum and for the whole board.
+- [ ] **Thread view counter** in forum/subforum listings and on the thread page.
+- [ ] **"You posted here" marker** in thread listings.
+- [ ] **Custom user title** shown under the username, controlled by a rank permission.
+- [ ] **More profile fields:** website, location, birthday, Discord, Mastodon, and Bluesky. All
+  optional.
+
+### Stage 3 — Moderation tools
+
+- [ ] **Merge threads** and **split selected posts** into a new thread.
+- [ ] **Bulk actions:** select multiple threads or posts to move, lock, or delete.
+- [ ] **Moved-thread redirect:** optionally leave a link in the original forum.
+- [ ] **Staff notes** on member accounts, visible only to staff.
+- [ ] **Post IP addresses:** store the author IP for threads and replies, show it only to authorized
+  staff, find accounts sharing an address, and purge old addresses after a retention period.
+
+### Stage 4 — Permissions and engagement
+
+- [ ] **Per-forum permissions:** view, reply, and create-thread access per rank for each forum and
+  subforum. Must also cover search, feeds, sitemap, profiles, notifications, and attachments.
+- [ ] **Email notifications** for replies in subscribed threads and new threads in watched forums,
+  with account preferences and an unsubscribe link. Depends on the SMTP transport.
+- [ ] **Automatic rank promotion** after a configurable number of posts.
+- [ ] **"Remember me" sign-in** with rotating, revocable tokens, cleared on password change.
+- [ ] **Longer posts:** raise the 4000-character content limit and make it configurable.
+
+### Stage 5 — Convenience
+
+- [ ] **Custom navigation links** managed in the admin panel.
+- [ ] **Board announcement** shown at the top of the forum, managed in the admin panel.
+- [ ] **Forum quick jump** at the bottom of forum and thread pages.
+- [ ] **Recent posts below the full reply editor.**
+- [ ] **New version notice** in the admin panel, without automatic installation.
 
 ---
 
