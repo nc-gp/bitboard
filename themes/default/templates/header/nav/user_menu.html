@@ -2,12 +2,6 @@
   <button aria-haspopup="true" aria-label="{t:header.user_menu}" data-tooltip-position="top-right"><i
       class="ti ti-menu-2" aria-hidden="true"></i></button>
   <ul>
-    <li>
-      <form class="nav-logout-form" action="{server_url}logout" method="post">
-        <input type="hidden" name="csrf_token" value="{csrf_token}">
-        <button type="submit">{t:header.logout}</button>
-      </form>
-    </li>
     <li><a href="{server_url}settings">{t:header.settings}</a></li>
     {reports_option}
     {user_options}
@@ -18,6 +12,12 @@
         <a href="#" data-theme-switcher="light" title="{t:header.use_light_scheme}" aria-label="{t:header.use_light_scheme}"><i class="ti ti-sun" aria-hidden="true"></i></a>
         <a href="#" data-theme-switcher="dark" title="{t:header.use_dark_scheme}" aria-label="{t:header.use_dark_scheme}"><i class="ti ti-moon-stars" aria-hidden="true"></i></a>
       </div>
+    </li>
+    <li class="nav-logout">
+      <form class="nav-logout-form" action="{server_url}logout" method="post">
+        <input type="hidden" name="csrf_token" value="{csrf_token}">
+        <button type="submit">{t:header.logout}</button>
+      </form>
     </li>
   </ul>
 </div>

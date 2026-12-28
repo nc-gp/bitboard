@@ -643,9 +643,10 @@ header nav .nav-drop > ul li .nav-logout-form button {
     align-items: center;
     gap: 10px;
     margin: 0;
-    padding: 8px 12px;
+    padding: 8px 12px !important;
     border: 0;
     border-radius: 8px;
+    box-shadow: none;
     background: transparent;
     color: inherit;
     font: inherit;
@@ -654,10 +655,9 @@ header nav .nav-drop > ul li .nav-logout-form button {
     cursor: pointer;
 }
 
-header nav .nav-drop > ul li .nav-logout-form button:hover,
-header nav .nav-drop > ul li .nav-logout-form button:focus-visible {
-    background: var(--primary-focus);
-    color: var(--link-color);
+header nav .nav-drop > ul li a:not(.is-active):is(:hover, :focus-visible),
+header nav .nav-drop > ul li .nav-logout-form button:is(:hover, :focus-visible) {
+    background: var(--dropdown-hover-background-color);
 }
 
 header nav .nav-drop > ul li .nav-logout-form {
@@ -674,16 +674,16 @@ header nav .nav-drop > ul li a i {
     color: var(--link-color);
 }
 
-/* Theme choice at the bottom of the user menu */
-header nav .nav-drop > ul .nav-theme {
+/* Theme choice and logout close the user menu, each under its own line */
+header nav .nav-drop > ul :is(.nav-theme, .nav-logout) {
     margin-top: 4px;
-    padding: 8px 6px 4px;
+    padding-top: 6px;
     border-top: 1px solid var(--opposite-x2);
 }
 
 .nav-theme > span {
     display: block;
-    padding: 0 6px 6px;
+    padding: 0 12px 6px;
     color: var(--muted-color);
     font-size: 0.8rem;
 }
@@ -697,5 +697,5 @@ header nav .nav-drop > ul .nav-theme-options a {
     flex: 1;
     justify-content: center;
     height: 40px;
-    padding: 0;
+    padding: 0 !important;
 }
