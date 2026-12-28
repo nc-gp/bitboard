@@ -47,10 +47,8 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Clickable plain URLs.** Turn bare `https://` addresses in posts into safe links.
 - [ ] **Display preferences:** threads and posts per page, and hiding avatars or signatures. Links
   to specific posts must respect the chosen page size.
-- [ ] **Feeds per forum and per thread** next to the board-wide feed.
 - [ ] **Subscriptions page:** one list of watched threads and forums with unsubscribe actions, plus
   an account option to subscribe automatically to threads after replying.
-- [ ] **Theme choice per member** from the installed themes, with an admin switch to allow it.
 
 ### Stage 3 — Moderation tools
 
@@ -64,9 +62,6 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
   subforums, and list them on the forum page.
 - [ ] **More account actions for staff:** rename a member, edit or clear profile fields, avatar, and
   signature, and delete an account with a choice of keeping or removing its content.
-- [ ] **Bulk member actions:** change rank, ban, or delete several accounts at once.
-- [ ] **Thread pruning:** remove threads inactive for a chosen number of days, per forum, with a
-  preview of the count and an option to keep pinned threads.
 - [ ] **Staff alerts** for new reports and, optionally, new registrations, as notifications and
   email.
 - [ ] **Advanced member search for staff:** by email, IP address, registration date, last activity,
@@ -82,8 +77,6 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **"Remember me" sign-in** with rotating, revocable tokens, cleared on password change.
 - [ ] **Longer posts:** raise the 4000-character content limit and make it configurable.
 - [ ] **Email digests:** optional daily or weekly activity summary. Depends on the SMTP transport.
-- [ ] **Contact a member by email** through a board form, without revealing addresses. Opt-out in
-  account settings, rate limited. Depends on the SMTP transport.
 - [ ] **Rank permissions for browsing:** separate access to search, the member list, and profiles,
   including guests.
 - [ ] **Default rank for new members** selectable in the admin panel.
@@ -92,15 +85,11 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 
 - [ ] **Custom navigation links** managed in the admin panel.
 - [ ] **Board announcement** shown at the top of the forum, managed in the admin panel.
-- [ ] **Forum quick jump** at the bottom of forum and thread pages.
-- [ ] **Recent posts below the full reply editor.**
 - [ ] **New version notice** in the admin panel, without automatic installation.
 - [ ] **Board logo and default avatar** uploaded from the admin panel.
 - [ ] **Embedded video:** click-to-load players for YouTube links in posts, using the no-cookie
   domain.
 - [ ] **Counter rebuild command** in `tools/bitboard.php` for cached post, like, and last-post data.
-- [ ] **Link forums:** forum entries on the index that lead to an external address.
-- [ ] **Default thread order per forum:** last reply, creation date, or title.
 - [ ] **Public rules page** managed in the admin panel and linked from the footer.
 
 ---
