@@ -154,13 +154,22 @@ a.button {
 }
 
 i {
-    pointer-events: none;
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-shrink: 0;
     align-items: center;
-    align-content: center;
+    justify-content: center;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* An icon in a button is always centered, on its own or next to a label.
+   :where() keeps the rule weak, so a component can still set its own layout. */
+button:where(:has(> .ti)),
+[role=button]:where(:has(> .ti)) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4em;
 }
 
 embedder {
