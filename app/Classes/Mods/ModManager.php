@@ -12,6 +12,7 @@ use App\Classes\Request;
 use App\Classes\Response;
 use App\Classes\SessionManager;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use RuntimeException;
 use Throwable;
@@ -179,7 +180,7 @@ final class ModManager
         if (!self::Exists($slug))
         {
             $valid = false;
-            $error = $error !== '' ? $error : 'Mod directory not found.';
+            $error = $error !== '' ? $error : Translator::Get('admin.mods.messages.directory_missing');
         }
         elseif ($manifestError !== '')
         {
@@ -188,27 +189,27 @@ final class ModManager
         elseif ($metadata['name'] === '')
         {
             $valid = false;
-            $error = 'Mod name is required.';
+            $error = Translator::Get('admin.mods.messages.name_required');
         }
         elseif ($metadata['slug'] !== '' && $metadata['slug'] !== $slug)
         {
             $valid = false;
-            $error = 'Manifest slug must match the mod folder name.';
+            $error = Translator::Get('admin.mods.messages.slug_mismatch');
         }
         elseif ($metadata['api'] !== self::API_VERSION)
         {
             $valid = false;
-            $error = 'Unsupported mod API version.';
+            $error = Translator::Get('admin.mods.messages.api_unsupported');
         }
         elseif (!is_file(self::ModDirectory($slug) . '/Mod.php'))
         {
             $valid = false;
-            $error = 'Missing Mod.php.';
+            $error = Translator::Get('admin.mods.messages.entry_missing');
         }
         elseif (self::HasBom(self::ModDirectory($slug) . '/Mod.php'))
         {
             $valid = false;
-            $error = 'Mod.php must not start with a UTF-8 BOM.';
+            $error = Translator::Get('admin.mods.messages.entry_bom');
         }
         else
         {
@@ -217,7 +218,7 @@ final class ModManager
             if ($php !== '' && version_compare(PHP_VERSION, $php, '<'))
             {
                 $valid = false;
-                $error = 'This mod requires PHP ' . $php . ' or newer.';
+                $error = Translator::Get('admin.mods.messages.requires_php', ['version' => $php]);
             }
 
             $core = (string) ($metadata['requires']['core'] ?? '');
@@ -225,7 +226,7 @@ final class ModManager
             if ($core !== '' && version_compare(self::CORE_VERSION, $core, '<'))
             {
                 $valid = false;
-                $error = 'This mod requires BitBoard ' . $core . ' or newer.';
+                $error = Translator::Get('admin.mods.messages.requires_core', ['version' => $core]);
             }
         }
 
@@ -279,14 +280,14 @@ final class ModManager
     public static function SetEnabled(string $slug, bool $enabled): array
     {
         if (!self::Exists($slug))
-            return ['ok' => false, 'message' => 'Mod not found.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.not_found')];
 
         if ($enabled)
         {
             $inspection = self::Inspect($slug);
 
             if (!$inspection['valid'])
-                return ['ok' => false, 'message' => 'Unable to enable mod: ' . $inspection['error']];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.enable_failed', ['error' => $inspection['error']])];
         }
 
         $result = self::WithStateLock(static function () use ($slug, $enabled): array {
@@ -302,12 +303,12 @@ final class ModManager
             unset($state['errors'][$slug]);
 
             if (!self::WriteState($state))
-                return ['ok' => false, 'message' => 'Unable to update the mod state file.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.state_write_failed')];
 
-            return ['ok' => true, 'message' => $enabled ? 'Mod enabled.' : 'Mod disabled.'];
+            return ['ok' => true, 'message' => $enabled ? Translator::Get('admin.mods.messages.enabled') : Translator::Get('admin.mods.messages.disabled')];
         });
 
-        return is_array($result) ? $result : ['ok' => false, 'message' => 'Unable to lock the mod state file.'];
+        return is_array($result) ? $result : ['ok' => false, 'message' => Translator::Get('admin.mods.messages.state_lock_failed')];
     }
 
     /**

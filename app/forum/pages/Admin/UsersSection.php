@@ -121,7 +121,7 @@ class UsersSection extends AdminSection
                     AuditController::Log(
                         $this->database,
                         'user.ban',
-                        Translator::Get('audit_log.user_banned', [
+                        Translator::Get($durationDays === 0 ? 'audit_log.user_banned_permanently' : 'audit_log.user_banned', [
                             'name' => $user['username'],
                             'duration' => strtolower(BanController::DurationLabel($durationDays)),
                             'reason' => $reason,

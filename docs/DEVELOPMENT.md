@@ -44,9 +44,10 @@ in `app/Classes/Translator.php`.
 
 English and Polish currently cover the public forum, authentication, account settings, search,
 posting/editing, reports, notifications, emails, relative and timezone-aware dates, JavaScript messages, and the admin
-shell, dashboard, settings, categories, forums, prefixes, users, bans, themes, and audit controls.
-Remaining untranslated strings are historical audit-log entries written before localization was
-added. Custom/test themes are intentionally left to theme authors.
+shell, dashboard, settings, categories, forums, prefixes, users, bans, themes, mods, and audit
+controls. Still English only: the installer, setting labels declared in `mod.json`, manifest
+validation errors meant for mod authors, and historical audit-log entries written before
+localization was added. Custom/test themes are intentionally left to theme authors.
 
 JavaScript reads a generated `window.BB_I18N` object emitted with the footer scripts. Add keys to
 `Translator::Js()` when a script needs a new translated string.

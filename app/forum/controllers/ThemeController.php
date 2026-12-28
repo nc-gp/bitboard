@@ -13,6 +13,7 @@ use Throwable;
 use App\Classes\Database;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 
 /**
@@ -199,7 +200,7 @@ class ThemeController
     public static function IsValidTheme(string $slug): array
     {
         if (!self::Exists($slug))
-            return ['valid' => false, 'error' => 'Theme directory not found.'];
+            return ['valid' => false, 'error' => Translator::Get('admin.themes.messages.directory_missing')];
 
         $required = [
             'templates/index/index.html',
@@ -211,7 +212,7 @@ class ThemeController
         foreach ($required as $file)
         {
             if (!is_file(self::THEMES_DIR . '/' . $slug . '/' . $file))
-                return ['valid' => false, 'error' => 'Missing ' . $file . '.'];
+                return ['valid' => false, 'error' => Translator::Get('admin.themes.messages.file_missing', ['file' => $file])];
         }
 
         return ['valid' => true, 'error' => ''];
@@ -241,7 +242,7 @@ class ThemeController
         $validation = self::IsValidTheme($slug);
 
         if (!$validation['valid'])
-            return ['ok' => false, 'message' => 'Unable to activate theme: ' . $validation['error']];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.activate_invalid', ['error' => $validation['error']])];
 
         try
         {
@@ -251,10 +252,10 @@ class ThemeController
         catch (Throwable $e)
         {
             error_log('BitBoard theme activation failed: ' . $e->getMessage());
-            return ['ok' => false, 'message' => 'Unable to activate the theme. Please try again.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.activate_failed')];
         }
 
-        return ['ok' => true, 'message' => 'Theme activated.'];
+        return ['ok' => true, 'message' => Translator::Get('admin.themes.messages.activated')];
     }
 
     /**
@@ -263,19 +264,19 @@ class ThemeController
     public static function Delete(Database $db, string $slug): array
     {
         if ($slug === 'default')
-            return ['ok' => false, 'message' => 'The default theme cannot be deleted.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.default_delete')];
 
         if ($slug === self::ActiveTheme($db))
-            return ['ok' => false, 'message' => 'The active theme cannot be deleted. Activate another theme first.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.active_delete')];
 
         if (!self::Exists($slug))
-            return ['ok' => false, 'message' => 'Theme not found.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.not_found')];
 
         $root = realpath(self::THEMES_DIR);
         $target = realpath(self::THEMES_DIR . '/' . $slug);
 
         if ($root === false || $target === false || dirname($target) !== $root)
-            return ['ok' => false, 'message' => 'Invalid theme path.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.invalid_path')];
 
         if (self::PreviewTheme() === $slug)
             self::ClearPreview();
@@ -287,10 +288,10 @@ class ThemeController
         catch (Throwable $e)
         {
             error_log('BitBoard theme delete failed: ' . $e->getMessage());
-            return ['ok' => false, 'message' => 'Unable to delete the theme.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.delete_failed')];
         }
 
-        return ['ok' => true, 'message' => 'Theme deleted.'];
+        return ['ok' => true, 'message' => Translator::Get('admin.themes.messages.deleted')];
     }
 
     /**
@@ -303,40 +304,40 @@ class ThemeController
     public static function Install(array $file): array
     {
         if (!class_exists(PharData::class))
-            return ['ok' => false, 'message' => 'ZIP support is not available on this server.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.zip_unavailable')];
 
         $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
 
         if ($error === UPLOAD_ERR_NO_FILE)
-            return ['ok' => false, 'message' => 'Choose a theme ZIP file to install.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.choose_zip')];
 
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE)
-            return ['ok' => false, 'message' => 'The theme ZIP is too large for this server.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.zip_server_limit')];
 
         if ($error !== UPLOAD_ERR_OK)
-            return ['ok' => false, 'message' => 'The upload failed. Please try again.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.upload_failed')];
 
         if ((int) ($file['size'] ?? 0) > self::MAX_UPLOAD_BYTES)
-            return ['ok' => false, 'message' => 'The theme ZIP must be 10 MB or smaller.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.zip_too_large')];
 
         if (!is_uploaded_file((string) ($file['tmp_name'] ?? '')))
-            return ['ok' => false, 'message' => 'Invalid upload.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.upload_invalid')];
 
         $name = (string) ($file['name'] ?? '');
         if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== 'zip')
-            return ['ok' => false, 'message' => 'Only .zip theme archives are supported.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.zip_only')];
 
         $temporary = tempnam(sys_get_temp_dir(), 'bb-theme-');
 
         if ($temporary === false)
-            return ['ok' => false, 'message' => 'Unable to prepare the upload.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.upload_prepare_failed')];
 
         $archivePath = $temporary . '.zip';
 
         if (!move_uploaded_file((string) $file['tmp_name'], $archivePath))
         {
             @unlink($temporary);
-            return ['ok' => false, 'message' => 'Unable to store the upload.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.upload_store_failed')];
         }
 
         @unlink($temporary);
@@ -355,7 +356,7 @@ class ThemeController
     public static function InstallFromArchive(string $archivePath): array
     {
         if (!self::isWritableDirectory(self::THEMES_DIR))
-            return ['ok' => false, 'message' => 'The themes directory is not writable.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.directory_not_writable')];
 
         try
         {
@@ -363,7 +364,7 @@ class ThemeController
         }
         catch (Throwable $e)
         {
-            return ['ok' => false, 'message' => 'The archive could not be opened.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.archive_open_failed')];
         }
 
         $prefix = 'phar://' . str_replace('\\', '/', (string) realpath($archivePath)) . '/';
@@ -387,20 +388,20 @@ class ThemeController
                     continue;
 
                 if (!self::IsSafeRelativePath($name))
-                    return ['ok' => false, 'message' => 'The archive contains an unsafe path.'];
+                    return ['ok' => false, 'message' => Translator::Get('admin.packages.archive_unsafe_path')];
 
                 $size = (int) $file->getSize();
                 $total += $size;
 
                 if ($total > self::MAX_EXTRACTED_BYTES || count($files) >= self::MAX_FILES)
-                    return ['ok' => false, 'message' => 'The theme archive is too large.'];
+                    return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.archive_too_large')];
 
                 $files[$name] = $file->getPathname();
             }
         }
         catch (Throwable $e)
         {
-            return ['ok' => false, 'message' => 'The archive could not be read.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.archive_read_failed')];
         }
 
         $manifest = null;
@@ -426,7 +427,7 @@ class ThemeController
         }
 
         if ($manifest === null)
-            return ['ok' => false, 'message' => 'The ZIP must contain theme.json at its root or inside one top-level folder.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.manifest_missing')];
 
         $slug = $top !== '' ? strtolower($top) : '';
 
@@ -439,15 +440,15 @@ class ThemeController
         }
 
         if (!self::IsValidSlug($slug))
-            return ['ok' => false, 'message' => 'The theme folder name must use lowercase letters, numbers, hyphens, or underscores.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.folder_name_invalid')];
 
         if ($slug === 'default' || self::Exists($slug))
-            return ['ok' => false, 'message' => 'A theme with that folder name already exists.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.exists')];
 
         $destination = self::THEMES_DIR . '/' . $slug;
 
         if (!mkdir($destination, 0777, true))
-            return ['ok' => false, 'message' => 'Unable to create the theme directory.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.directory_failed')];
 
         foreach ($files as $name => $source)
         {
@@ -459,7 +460,7 @@ class ThemeController
             if ($relative === '' || !self::IsSafeRelativePath($relative))
             {
                 self::RemoveDirectory($destination);
-                return ['ok' => false, 'message' => 'The archive contains an unsafe path.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.packages.archive_unsafe_path')];
             }
 
             $target = $destination . '/' . $relative;
@@ -467,7 +468,7 @@ class ThemeController
             if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0777, true))
             {
                 self::RemoveDirectory($destination);
-                return ['ok' => false, 'message' => 'Unable to create the theme files.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.files_create_failed')];
             }
 
             $contents = @file_get_contents($source);
@@ -475,7 +476,7 @@ class ThemeController
             if ($contents === false || file_put_contents($target, $contents) === false)
             {
                 self::RemoveDirectory($destination);
-                return ['ok' => false, 'message' => 'Unable to write the theme files.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.files_write_failed')];
             }
         }
 
@@ -484,12 +485,12 @@ class ThemeController
         if (!$validation['valid'])
         {
             self::RemoveDirectory($destination);
-            return ['ok' => false, 'message' => 'Installed theme is incomplete: ' . $validation['error']];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.installed_incomplete', ['error' => $validation['error']])];
         }
 
         $metadata = self::Metadata($slug);
 
-        return ['ok' => true, 'message' => 'Installed "' . $metadata['name'] . '".'];
+        return ['ok' => true, 'message' => Translator::Get('admin.themes.messages.installed', ['name' => $metadata['name']])];
     }
 
     /**
@@ -532,27 +533,27 @@ class ThemeController
         $name = trim($name);
 
         if ($name === '' || mb_strlen($name) > 64)
-            return ['ok' => false, 'message' => 'Theme name must be between 1 and 64 characters.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.name_length')];
 
         $slug = self::SlugFromName($slug !== '' ? $slug : $name);
 
         if (!self::IsValidSlug($slug))
-            return ['ok' => false, 'message' => 'Theme folder must use letters, numbers, hyphens, or underscores.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.folder_invalid')];
 
         if ($slug === 'default')
-            return ['ok' => false, 'message' => 'The default theme cannot be replaced.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.default_replace')];
 
         if (self::Exists($slug))
-            return ['ok' => false, 'message' => 'A theme with that folder name already exists.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.exists')];
 
         if (!self::isWritableDirectory(self::THEMES_DIR))
-            return ['ok' => false, 'message' => 'The themes directory is not writable.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.directory_not_writable')];
 
         $source = realpath(self::THEMES_DIR . '/default');
         $validation = self::IsValidTheme('default');
 
         if ($source === false || !$validation['valid'])
-            return ['ok' => false, 'message' => 'The default theme is missing or incomplete.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.default_incomplete')];
 
         $destination = self::THEMES_DIR . '/' . $slug;
 
@@ -578,7 +579,7 @@ class ThemeController
             self::RemoveDirectory($destination);
             error_log('BitBoard theme create failed: ' . $e->getMessage());
 
-            return ['ok' => false, 'message' => 'Unable to create the theme.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.create_failed')];
         }
 
         $validation = self::IsValidTheme($slug);
@@ -586,10 +587,10 @@ class ThemeController
         if (!$validation['valid'])
         {
             self::RemoveDirectory($destination);
-            return ['ok' => false, 'message' => 'Created theme is incomplete: ' . $validation['error']];
+            return ['ok' => false, 'message' => Translator::Get('admin.themes.messages.created_incomplete', ['error' => $validation['error']])];
         }
 
-        return ['ok' => true, 'message' => 'Theme "' . $name . '" created from the default theme.', 'slug' => $slug];
+        return ['ok' => true, 'message' => Translator::Get('admin.themes.messages.created', ['name' => $name]), 'slug' => $slug];
     }
 
     private static function CopyTheme(string $source, string $destination): void

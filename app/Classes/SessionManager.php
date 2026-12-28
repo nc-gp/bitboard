@@ -65,7 +65,9 @@ class SessionManager
 
         if (($now - $loginTime) >= self::ABSOLUTE_TIMEOUT || ($now - $lastActivity) >= self::IDLE_TIMEOUT)
         {
-            self::Invalidate('Your session expired. Please log in again.');
+            self::Invalidate();
+            // The locale is not resolved yet, so the notice is translated when it is read.
+            $_SESSION['bb-info-login']['key'] = 'auth.session_expired';
             return;
         }
 
@@ -354,7 +356,13 @@ class SessionManager
     {
         $info = $_SESSION['bb-info-' . $informationType] ?? null;
 
-        return is_array($info) ? $info : null;
+        if (!is_array($info))
+            return null;
+
+        if (!isset($info['msg']) && isset($info['key']))
+            $info['msg'] = Translator::Get((string) $info['key']);
+
+        return $info;
     }
 
     /**

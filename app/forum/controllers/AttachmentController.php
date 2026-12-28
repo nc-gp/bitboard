@@ -10,6 +10,7 @@ use App\Classes\AttachmentException;
 use App\Classes\Database;
 use App\Classes\Schema;
 use App\Classes\Template;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\Mods\ModManager;
 
@@ -133,10 +134,10 @@ class AttachmentController
             return [];
 
         if (!$config['enabled'])
-            throw new AttachmentException('Attachments are disabled.');
+            throw new AttachmentException(Translator::Get('attachments.errors.disabled'));
 
         if (count($files) > $config['max_files'])
-            throw new AttachmentException('You can attach up to ' . $config['max_files'] . ' files at once.');
+            throw new AttachmentException(Translator::Get('attachments.errors.too_many', ['count' => $config['max_files']]));
 
         $validated = [];
 
@@ -146,25 +147,25 @@ class AttachmentController
                 throw new AttachmentException(self::UploadErrorMessage($file['error']));
 
             if ($file['size'] <= 0 || $file['size'] > $config['max_size'])
-                throw new AttachmentException('Each attachment must be ' . self::MaxSizeLabel($config['max_size']) . ' or smaller.');
+                throw new AttachmentException(Translator::Get('attachments.errors.size_limit', ['size' => self::MaxSizeLabel($config['max_size'])]));
 
             $name = self::CleanFileName((string) $file['name']);
             $extension = strtolower((string) pathinfo($name, PATHINFO_EXTENSION));
             $canonical = $extension === 'jpeg' ? 'jpg' : $extension;
 
             if (!array_key_exists($extension, self::TYPES))
-                throw new AttachmentException('That attachment type is not allowed.');
+                throw new AttachmentException(Translator::Get('attachments.errors.type_not_allowed'));
 
             if (!in_array($canonical, $config['formats'], true))
-                throw new AttachmentException('That attachment type is not allowed.');
+                throw new AttachmentException(Translator::Get('attachments.errors.type_not_allowed'));
 
             $mime = self::DetectMime((string) $file['tmp_name']);
 
             if (!in_array($mime, self::TYPES[$extension], true))
-                throw new AttachmentException('The file contents do not match the "' . $extension . '" extension.');
+                throw new AttachmentException(Translator::Get('attachments.errors.content_mismatch', ['extension' => $extension]));
 
             if (in_array($extension, self::IMAGE_TYPES, true) && @getimagesize((string) $file['tmp_name']) === false)
-                throw new AttachmentException('That image could not be read.');
+                throw new AttachmentException(Translator::Get('attachments.errors.image_unreadable'));
 
             $validated[] = [
                 'tmp_name' => (string) $file['tmp_name'],
@@ -208,14 +209,14 @@ class AttachmentController
                 $directory = $root . '/' . $relativeDirectory;
 
                 if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory))
-                    throw new AttachmentException('The attachment storage directory could not be created.');
+                    throw new AttachmentException(Translator::Get('attachments.errors.directory_failed'));
 
                 $storedName = bin2hex(random_bytes(16)) . '.' . $file['extension'];
                 $relativePath = $relativeDirectory . '/' . $storedName;
                 $fullPath = $root . '/' . $relativePath;
 
                 if (!move_uploaded_file($file['tmp_name'], $fullPath))
-                    throw new AttachmentException('The attachment could not be saved.');
+                    throw new AttachmentException(Translator::Get('attachments.errors.save_failed'));
 
                 $stored[] = $fullPath;
 
@@ -509,10 +510,10 @@ class AttachmentController
     {
         return match ($error)
         {
-            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'That attachment is too large.',
-            UPLOAD_ERR_PARTIAL => 'The upload did not finish. Please try again.',
-            UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION => 'The server could not store that attachment.',
-            default => 'The attachment could not be uploaded.',
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => Translator::Get('attachments.errors.too_large'),
+            UPLOAD_ERR_PARTIAL => Translator::Get('attachments.errors.partial'),
+            UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION => Translator::Get('attachments.errors.server_failed'),
+            default => Translator::Get('attachments.errors.upload_failed'),
         };
     }
 

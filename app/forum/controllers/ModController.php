@@ -13,6 +13,7 @@ use Throwable;
 use App\Classes\Mods\ModManager;
 use App\Classes\SessionManager;
 use App\Classes\Slug;
+use App\Classes\Translator;
 
 /**
  * Admin-side mod installation, creation, and deletion.
@@ -50,10 +51,10 @@ class ModController
     public static function Upgrade(string $slug, array $file): array
     {
         if (!ModManager::Exists($slug))
-            return ['ok' => false, 'message' => 'Mod not found.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.not_found')];
 
         if (ModManager::IsEnabled($slug))
-            return ['ok' => false, 'message' => 'Disable the mod before upgrading it.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.disable_before_upgrade')];
 
         return self::Install($file, true, $slug);
     }
@@ -64,16 +65,16 @@ class ModController
     public static function Delete(string $slug): array
     {
         if (!ModManager::Exists($slug))
-            return ['ok' => false, 'message' => 'Mod not found.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.not_found')];
 
         if (ModManager::IsEnabled($slug))
-            return ['ok' => false, 'message' => 'Disable the mod before deleting it.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.disable_before_delete')];
 
         $root = realpath(ModManager::Directory());
         $target = realpath(ModManager::ModDirectory($slug));
 
         if ($root === false || $target === false || dirname($target) !== $root)
-            return ['ok' => false, 'message' => 'Invalid mod path.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.invalid_path')];
 
         try
         {
@@ -83,10 +84,10 @@ class ModController
         catch (Throwable $e)
         {
             error_log('BitBoard mod delete failed: ' . $e->getMessage());
-            return ['ok' => false, 'message' => 'Unable to delete the mod.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.delete_failed')];
         }
 
-        return ['ok' => true, 'message' => 'Mod deleted.'];
+        return ['ok' => true, 'message' => Translator::Get('admin.mods.messages.deleted')];
     }
 
     /**
@@ -124,10 +125,10 @@ class ModController
         $inspection = ModManager::Inspect($slug);
 
         if (!$inspection['valid'])
-            return ['ok' => false, 'message' => 'Unable to save settings: ' . $inspection['error']];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.settings_invalid', ['error' => $inspection['error']])];
 
         if ($inspection['settings'] === [])
-            return ['ok' => false, 'message' => 'This mod does not declare any settings.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.no_settings')];
 
         $current = ModManager::Settings($slug);
         $values = [];
@@ -165,7 +166,7 @@ class ModController
                 }
 
                 if (!is_numeric($raw))
-                    return ['ok' => false, 'message' => 'Invalid number for "' . $label . '".'];
+                    return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.invalid_number', ['label' => $label])];
 
                 $values[$key] = str_contains($raw, '.') ? (float) $raw : (int) $raw;
                 continue;
@@ -186,10 +187,10 @@ class ModController
             $raw = trim($raw);
 
             if ($type === 'url' && $raw !== '' && filter_var($raw, FILTER_VALIDATE_URL) === false)
-                return ['ok' => false, 'message' => 'Invalid URL for "' . $label . '".'];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.invalid_url', ['label' => $label])];
 
             if ($type === 'email' && $raw !== '' && filter_var($raw, FILTER_VALIDATE_EMAIL) === false)
-                return ['ok' => false, 'message' => 'Invalid email address for "' . $label . '".'];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.invalid_email', ['label' => $label])];
 
             $values[$key] = $raw;
         }
@@ -202,7 +203,7 @@ class ModController
         {
             error_log('BitBoard mod settings save failed: ' . $e->getMessage());
 
-            return ['ok' => false, 'message' => 'Unable to save mod settings.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.settings_failed')];
         }
 
         ModManager::Dispatch('mod.settings.updated', [
@@ -211,7 +212,7 @@ class ModController
             'settings' => $values,
         ]);
 
-        return ['ok' => true, 'message' => 'Mod settings saved.'];
+        return ['ok' => true, 'message' => Translator::Get('admin.mods.messages.settings_saved')];
     }
 
     /**
@@ -224,21 +225,21 @@ class ModController
         $author = trim($author);
 
         if ($name === '' || mb_strlen($name) > 64)
-            return ['ok' => false, 'message' => 'Mod name must be between 1 and 64 characters.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.name_length')];
 
         if (mb_strlen($description) > 256)
-            return ['ok' => false, 'message' => 'Mod description must be 256 characters or fewer.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.description_length')];
 
         $slug = self::SlugFromName($slug !== '' ? $slug : $name);
 
         if (!ModManager::IsValidSlug($slug))
-            return ['ok' => false, 'message' => 'Mod folder must use lowercase letters, numbers, hyphens, or underscores.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.folder_invalid')];
 
         if (ModManager::Exists($slug))
-            return ['ok' => false, 'message' => 'A mod with that folder name already exists.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.exists')];
 
         if (!self::IsWritableDirectory(ModManager::Directory()))
-            return ['ok' => false, 'message' => 'The mods directory is not writable.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.directory_not_writable')];
 
         $destination = ModManager::ModDirectory($slug);
 
@@ -274,7 +275,7 @@ class ModController
             self::RemoveDirectory($destination);
             error_log('BitBoard mod create failed: ' . $e->getMessage());
 
-            return ['ok' => false, 'message' => 'Unable to create the mod.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.create_failed')];
         }
 
         $inspection = ModManager::Inspect($slug);
@@ -282,10 +283,10 @@ class ModController
         if (!$inspection['valid'])
         {
             self::RemoveDirectory($destination);
-            return ['ok' => false, 'message' => 'Created mod is incomplete: ' . $inspection['error']];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.created_incomplete', ['error' => $inspection['error']])];
         }
 
-        return ['ok' => true, 'message' => 'Mod "' . $name . '" created.', 'slug' => $slug, 'name' => $name];
+        return ['ok' => true, 'message' => Translator::Get('admin.mods.messages.created', ['name' => $name]), 'slug' => $slug, 'name' => $name];
     }
 
     /**
@@ -294,39 +295,39 @@ class ModController
     public static function Install(array $file, bool $replace = false, ?string $expectedSlug = null): array
     {
         if (!class_exists(PharData::class))
-            return ['ok' => false, 'message' => 'ZIP support is not available on this server.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.zip_unavailable')];
 
         $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
 
         if ($error === UPLOAD_ERR_NO_FILE)
-            return ['ok' => false, 'message' => 'Choose a mod ZIP file to install.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.choose_zip')];
 
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE)
-            return ['ok' => false, 'message' => 'The mod ZIP is too large for this server.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.zip_server_limit')];
 
         if ($error !== UPLOAD_ERR_OK)
-            return ['ok' => false, 'message' => 'The upload failed. Please try again.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.upload_failed')];
 
         if ((int) ($file['size'] ?? 0) > self::MAX_UPLOAD_BYTES)
-            return ['ok' => false, 'message' => 'The mod ZIP must be 10 MB or smaller.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.zip_too_large')];
 
         if (!is_uploaded_file((string) ($file['tmp_name'] ?? '')))
-            return ['ok' => false, 'message' => 'Invalid upload.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.upload_invalid')];
 
         if (strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION)) !== 'zip')
-            return ['ok' => false, 'message' => 'Only .zip mod archives are supported.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.zip_only')];
 
         $temporary = tempnam(sys_get_temp_dir(), 'bb-mod-');
 
         if ($temporary === false)
-            return ['ok' => false, 'message' => 'Unable to prepare the upload.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.upload_prepare_failed')];
 
         $archivePath = $temporary . '.zip';
 
         if (!move_uploaded_file((string) $file['tmp_name'], $archivePath))
         {
             @unlink($temporary);
-            return ['ok' => false, 'message' => 'Unable to store the upload.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.upload_store_failed')];
         }
 
         @unlink($temporary);
@@ -344,7 +345,7 @@ class ModController
     public static function InstallFromArchive(string $archivePath, bool $replace = false, ?string $expectedSlug = null): array
     {
         if (!self::IsWritableDirectory(ModManager::Directory()))
-            return ['ok' => false, 'message' => 'The mods directory is not writable.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.directory_not_writable')];
 
         try
         {
@@ -352,7 +353,7 @@ class ModController
         }
         catch (Throwable $e)
         {
-            return ['ok' => false, 'message' => 'The archive could not be opened.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.archive_open_failed')];
         }
 
         $prefix = 'phar://' . str_replace('\\', '/', (string) realpath($archivePath)) . '/';
@@ -376,19 +377,19 @@ class ModController
                     continue;
 
                 if (!self::IsSafeRelativePath($name))
-                    return ['ok' => false, 'message' => 'The archive contains an unsafe path or file type.'];
+                    return ['ok' => false, 'message' => Translator::Get('admin.packages.archive_unsafe')];
 
                 $total += (int) $file->getSize();
 
                 if ($total > self::MAX_EXTRACTED_BYTES || count($files) >= self::MAX_FILES)
-                    return ['ok' => false, 'message' => 'The mod archive is too large.'];
+                    return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.archive_too_large')];
 
                 $files[$name] = $file->getPathname();
             }
         }
         catch (Throwable $e)
         {
-            return ['ok' => false, 'message' => 'The archive could not be read.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.packages.archive_read_failed')];
         }
 
         $manifest = null;
@@ -414,7 +415,7 @@ class ModController
         }
 
         if ($manifest === null)
-            return ['ok' => false, 'message' => 'The ZIP must contain mod.json at its root or inside one top-level folder.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.manifest_missing')];
 
         $slug = $top !== '' ? strtolower($top) : '';
 
@@ -435,18 +436,18 @@ class ModController
         }
 
         if (!ModManager::IsValidSlug($slug))
-            return ['ok' => false, 'message' => 'The mod folder name must use lowercase letters, numbers, hyphens, or underscores.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.folder_name_invalid')];
 
         if ($expectedSlug !== null && $expectedSlug !== $slug)
-            return ['ok' => false, 'message' => 'The archive does not contain the expected mod.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.unexpected_mod')];
 
         $exists = ModManager::Exists($slug);
 
         if ($exists && !$replace)
-            return ['ok' => false, 'message' => 'A mod with that folder name already exists.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.exists')];
 
         if ($exists && ModManager::IsEnabled($slug))
-            return ['ok' => false, 'message' => 'Disable the mod before upgrading it.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.disable_before_upgrade')];
 
         $replace = $replace && $exists;
         $destination = ModManager::ModDirectory($slug);
@@ -455,7 +456,7 @@ class ModController
             : $destination;
 
         if (!mkdir($staging, 0777, true))
-            return ['ok' => false, 'message' => 'Unable to create the mod directory.'];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.directory_failed')];
 
         foreach ($files as $name => $source)
         {
@@ -467,7 +468,7 @@ class ModController
             if ($relative === '' || !self::IsSafeRelativePath($relative))
             {
                 self::RemoveDirectory($staging);
-                return ['ok' => false, 'message' => 'The archive contains an unsafe path or file type.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.packages.archive_unsafe')];
             }
 
             $target = $staging . '/' . $relative;
@@ -475,7 +476,7 @@ class ModController
             if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0777, true))
             {
                 self::RemoveDirectory($staging);
-                return ['ok' => false, 'message' => 'Unable to create the mod files.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.files_create_failed')];
             }
 
             $contents = @file_get_contents($source);
@@ -483,7 +484,7 @@ class ModController
             if ($contents === false)
             {
                 self::RemoveDirectory($staging);
-                return ['ok' => false, 'message' => 'Unable to write the mod files.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.files_write_failed')];
             }
 
             if (in_array(strtolower(pathinfo($relative, PATHINFO_EXTENSION)), ['php', 'json', 'html', 'css', 'js', 'md', 'txt', 'svg'], true))
@@ -492,7 +493,7 @@ class ModController
             if (@file_put_contents($target, $contents) === false)
             {
                 self::RemoveDirectory($staging);
-                return ['ok' => false, 'message' => 'Unable to write the mod files.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.files_write_failed')];
             }
         }
 
@@ -505,7 +506,7 @@ class ModController
             if (!@rename($destination, $backup))
             {
                 self::RemoveDirectory($staging);
-                return ['ok' => false, 'message' => 'Unable to prepare the existing mod for upgrade.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.upgrade_prepare_failed')];
             }
 
             if (!@rename($staging, $destination))
@@ -514,7 +515,7 @@ class ModController
                     error_log('BitBoard mod upgrade restore failed: ' . $slug);
 
                 self::RemoveDirectory($staging);
-                return ['ok' => false, 'message' => 'Unable to replace the existing mod.'];
+                return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.replace_failed')];
             }
         }
 
@@ -537,7 +538,7 @@ class ModController
                 self::RemoveDirectory($destination);
             }
 
-            return ['ok' => false, 'message' => 'Installed mod is incomplete: ' . $inspection['error']];
+            return ['ok' => false, 'message' => Translator::Get('admin.mods.messages.installed_incomplete', ['error' => $inspection['error']])];
         }
 
         if ($replace)
@@ -548,7 +549,7 @@ class ModController
 
         return [
             'ok' => true,
-            'message' => ($replace ? 'Upgraded "' : 'Installed "') . $inspection['name'] . '".',
+            'message' => Translator::Get($replace ? 'admin.mods.messages.upgraded' : 'admin.mods.messages.installed', ['name' => $inspection['name']]),
             'slug' => $slug,
             'name' => $inspection['name'],
         ];

@@ -132,6 +132,37 @@ check(Translator::Resolve('', 'en', 'pl', 'pl') === 'en', 'locale: switcher cook
 check(Translator::Resolve('', 'xx', 'pl', 'en') === 'pl', 'locale: browser language is used without a valid choice');
 check(Translator::Resolve('', '', 'de', 'pl') === 'pl', 'locale: site default is the last resort');
 
+// Both locale files must offer the same keys and placeholders. Plural forms may differ.
+$flattenLocale = static function (array $strings, string $prefix = '') use (&$flattenLocale): array {
+    $flat = [];
+
+    foreach ($strings as $key => $value)
+    {
+        if (is_array($value) && !array_key_exists('other', $value))
+            $flat += $flattenLocale($value, $prefix . $key . '.');
+        else
+        {
+            preg_match_all('/\{\w+\}/', is_array($value) ? (string) $value['other'] : (string) $value, $matches);
+            $placeholders = array_unique($matches[0]);
+            sort($placeholders);
+            $flat[$prefix . $key] = implode(',', $placeholders);
+        }
+    }
+
+    ksort($flat);
+
+    return $flat;
+};
+$englishKeys = $flattenLocale(require dirname(__DIR__) . '/app/locales/en.php');
+$polishKeys = $flattenLocale(require dirname(__DIR__) . '/app/locales/pl.php');
+check($englishKeys === $polishKeys, 'locale: English and Polish share keys and placeholders');
+
+$_SESSION['bb-info-login'] = ['key' => 'auth.session_expired'];
+Translator::Init('pl');
+check((SessionManager::GetInformation('login')['msg'] ?? '') === 'Twoja sesja wygasła. Zaloguj się ponownie.', 'session: deferred notices use the active locale');
+SessionManager::RemoveInformation('login');
+Translator::Init('en');
+
 // Inline attachment tokens resolve only to uploaded attachments and escape names.
 $inlineHtml = AttachmentController::ResolveInline(
     '<p>Photo {{attachment:1}}, file {{attachment:2}}, missing {{attachment:9}}</p>',
