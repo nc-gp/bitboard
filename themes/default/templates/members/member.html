@@ -9,17 +9,20 @@
         </div>
         <div class="member-info_top">
             {online}
-            <button class="member-info_side" aria-label="{t:members.reputation_label}"
+            <button class="member-info_side" aria-label="{t:members.reputation_label}: {reputation}"
                 data-tooltip-position="bottom-right">
-                <div class="member-info_icon"><i class="ti ti-thumb-up"></i></div>
+                <div class="member-info_icon"><i class="ti ti-thumb-up" aria-hidden="true"></i></div>
+                <span class="member-info_value">{reputation}</span>
             </button>
-            <button class="member-info_side" aria-label="{t:members.threads_label}"
+            <button class="member-info_side" aria-label="{t:members.threads_label}: {threads}"
                 data-tooltip-position="bottom-right">
-                <div class="member-info_icon"><i class="ti ti-message-2"></i></div>
+                <div class="member-info_icon"><i class="ti ti-message-2" aria-hidden="true"></i></div>
+                <span class="member-info_value">{threads}</span>
             </button>
-            <button class="member-info_side" aria-label="{t:members.posts_label}" data-tooltip-position="bottom-right"
+            <button class="member-info_side" aria-label="{t:members.posts_label}: {posts}" data-tooltip-position="bottom-right"
                >
-                <div class="member-info_icon"><i class="ti ti-edit"></i></div>
+                <div class="member-info_icon"><i class="ti ti-edit" aria-hidden="true"></i></div>
+                <span class="member-info_value">{posts}</span>
             </button>
         </div>
     </div>
@@ -31,5 +34,8 @@
         <div class="member-info-title">{t:members.last_seen}</div>
         <div class="member-info-data">{lastseen}</div>
     </div>
-    {contact}
+    <a href="{server_url}profile/{id}" class="member-profile-link">
+        <i class="ti ti-user" aria-hidden="true"></i>
+        {t:members.view_profile}
+    </a>
 </div>

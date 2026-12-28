@@ -11,7 +11,6 @@ use App\Classes\AvatarUtils;
 use App\Classes\RelativeTime;
 use App\Classes\Request;
 use App\Classes\Router;
-use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
@@ -139,13 +138,6 @@ class MembersPage extends PageBase implements PageInterface
             $queryParameters
         )->FetchAll();
 
-        $memberContact = '';
-        if(SessionManager::IsLogged())
-        {
-            $memberContact = new Template('members', 'member_contact');
-            $memberContact = $memberContact->template;
-        }
-
         $onlineTemplate = '';
         foreach ($members as $member) 
         {
@@ -165,7 +157,6 @@ class MembersPage extends PageBase implements PageInterface
             $memberTemplate->AddEscapedEntry('{posts}', $member['post_count']);
             $memberTemplate->AddEscapedEntry('{threads}', $member['thread_count']);
             $memberTemplate->AddEntry('{online}', $onlineTemplate->template);
-            $memberTemplate->AddEntry('{contact}', $memberContact);
             $memberTemplate->Replace();
 
             $this->members .= $memberTemplate->template;

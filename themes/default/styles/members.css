@@ -181,18 +181,17 @@
 }
 
 .member-info_top button {
-    width: 32px;
+    width: auto;
+    min-width: 32px;
 }
 
 .member-info_side {
     border-radius: 0px 0px var(--border-radius) var(--border-radius);
     margin: 0 5px 0 0;
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    align-content: center;
     padding: 5px;
     transition: padding 0.2s;
 }
@@ -209,29 +208,32 @@
 
 .member-info_icon {
     font-size: 22px;
-    margin-left: 2px;
 }
 
-.member-f_contact {
+.member-info_value {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.member-profile-link {
     display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: center;
     align-items: center;
-    align-content: center;
-    height: 70px;
-    background-color: var(--opposite);
-}
-
-.member-f_contact button {
-    border-radius: var(--border-radius);
+    justify-content: center;
+    gap: 8px;
+    margin: 4px 20px 20px;
     padding: 10px;
-    font-size: larger;
-    margin: 0;
+    border: 1px solid var(--opposite-x2);
+    border-radius: var(--border-radius);
+    color: var(--link-color);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
 }
 
-.member-f_contact form {
-    margin: auto;
+.member-profile-link:hover,
+.member-profile-link:focus-visible {
+    background: var(--primary-focus);
 }
 
 .member-avatar img {
@@ -286,7 +288,7 @@
 /* Narrow cards: the stat tabs hang above the name instead of squeezing it. */
 @container (max-width: 335px) {
     .member-header {
-        padding: 44px 16px 16px;
+        padding: 64px 16px 16px;
     }
 
     .member-info {
