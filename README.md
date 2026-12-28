@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/PHP-8.0%2B-blue" alt="PHP 8.0+" />
   <img src="https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB%20%2F%20SQLite-orange" alt="MySQL / MariaDB / SQLite" />
   <img src="https://img.shields.io/badge/Dependencies-none-brightgreen" alt="No dependencies" />
-  <img src="https://img.shields.io/badge/Status-v0.1.0%20early%20development-red" alt="Status: v0.1.0 early development" />
+  <img src="https://img.shields.io/badge/Status-v0.2.0%20early%20development-red" alt="Status: v0.2.0 early development" />
   <img src="https://github.com/nc-gp/bitboard/actions/workflows/ci.yml/badge.svg" alt="CI" />
 </div>
 
@@ -18,7 +18,7 @@
 <p align="center">
   <small>
     <!-- line-count:start -->
-    49,062 lines of code across 536 files
+    56,075 lines of code across 612 files
     <!-- line-count:end -->
   </small>
 </p>
@@ -55,15 +55,22 @@ CDN.
 - **Content:** private attachments with a drag-and-drop, paste, and thumbnail tray; inline placement
   in posts, upload progress, validation, and cleanup; safe Markdown rendering; SEO slugs,
   canonical URLs, OpenGraph/Twitter metadata, sitemap, and feed.
-- **Accounts:** registration controls, email activation, password reset, account settings and
-  deletion, bans, CSRF protection, and configurable email delivery.
-- **Administration:** reports queue, pin/lock/move moderation, edit history, prefixes, ranks and
-  permissions, users, bans, audit log with CSV export, dashboard, settings, and theme/mod managers.
+- **Accounts:** registration controls, optional email activation, password reset, two-factor
+  authentication with backup codes, account settings and deletion, CSRF protection, and email
+  delivery through PHP `mail()` or SMTP.
+- **Abuse protection:** flood control, first-post approval, a rank permission for posting links, and
+  bans for accounts, IP addresses and ranges, and email addresses.
+- **Administration:** reports and approval queues, pin/lock/move moderation, edit history, prefixes,
+  ranks and permissions, users, audit log with CSV export, dashboard, settings, and theme/mod
+  managers.
+- **Branding:** forum logo, footer logo, header banner or color, and accent color, all set in the
+  admin panel.
 - **Extensible:** bundled default theme with light/dark/auto modes, installable themes, and trusted
   mods with hooks, routes, assets, settings, migrations, admin pages, live chat, and social login.
 - **Database:** MySQL 5.7+ / MariaDB 10.2+ or SQLite 3.27+, central schema and automatic
   migrations, with CLI health, backup, and restore for both drivers.
-- **Responsive:** layouts for desktop, tablet, and phone, with English and Polish locales.
+- **Responsive:** layouts for desktop, tablet, and phone, with English and Polish locales and automatic
+  browser language detection.
 
 ## Quick start
 
