@@ -36,7 +36,6 @@ require_once dirname(__DIR__) . '/auto_loader.php';
 
 $failed = 0;
 $sqliteCleanupFiles = [];
-$tempMigrationFile = null;
 
 function check(bool $condition, string $message): void
 {
@@ -496,8 +495,17 @@ foreach (glob(dirname(__DIR__) . '/app/migrations/[0-9][0-9][0-9]_*.php') ?: [] 
 
 $testMigrationVersion = $latestRealMigration + 1;
 
+// Work on a copy of the migrations: a running forum applies whatever it finds in app/migrations.
+$tempMigrationDir = sys_get_temp_dir() . '/bb_migrations_' . $suffix;
+mkdir($tempMigrationDir, 0700);
+
+foreach (glob(dirname(__DIR__) . '/app/migrations/[0-9][0-9][0-9]_*.php') ?: [] as $existingMigration)
+    copy($existingMigration, $tempMigrationDir . '/' . basename($existingMigration));
+
+Migrator::UseDirectory($tempMigrationDir);
+
 // Write a temporary sequential migration before Migrator loads its file cache.
-$tempMigrationFile = dirname(__DIR__) . '/app/migrations/' . sprintf('%03d', $testMigrationVersion) . '_step3_test_' . $suffix . '.php';
+$tempMigrationFile = $tempMigrationDir . '/' . sprintf('%03d', $testMigrationVersion) . '_step3_test_' . $suffix . '.php';
 $tempMigrationCode = <<<'PHP'
 <?php
 
@@ -517,9 +525,12 @@ PHP;
 $tempMigrationCode = str_replace('__VERSION__', (string) $testMigrationVersion, $tempMigrationCode);
 file_put_contents($tempMigrationFile, $tempMigrationCode . PHP_EOL);
 
-register_shutdown_function(static function () use (&$tempMigrationFile): void {
-    if (is_string($tempMigrationFile) && is_file($tempMigrationFile))
-        @unlink($tempMigrationFile);
+register_shutdown_function(static function () use ($tempMigrationDir): void {
+    foreach (glob($tempMigrationDir . '/*.php') ?: [] as $file)
+        @unlink($file);
+
+    if (is_dir($tempMigrationDir))
+        @rmdir($tempMigrationDir);
 
     cleanupSqliteFiles();
 });
@@ -547,9 +558,6 @@ try
 }
 finally
 {
-    if (is_file($tempMigrationFile))
-        @unlink($tempMigrationFile);
-
     cleanupSqliteFiles();
 }
 

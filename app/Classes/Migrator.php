@@ -30,6 +30,17 @@ class Migrator
 
     /** @var array<int, array{version: int, name: string, up: callable}>|null */
     private static ?array $migrations = null;
+    private static string $directory = __DIR__ . '/../migrations';
+
+    /**
+     * Read migrations from another directory. Tests use it, so a trial
+     * migration never reaches the database of a running forum.
+     */
+    public static function UseDirectory(string $directory): void
+    {
+        self::$directory = $directory;
+        self::$migrations = null;
+    }
 
     /**
      * Apply every pending migration in order.
@@ -282,7 +293,7 @@ class Migrator
      */
     private static function Files(): array
     {
-        $files = glob(__DIR__ . '/../migrations/[0-9][0-9][0-9]_*.php') ?: [];
+        $files = glob(self::$directory . '/[0-9][0-9][0-9]_*.php') ?: [];
         sort($files, SORT_STRING);
 
         return $files;
