@@ -220,19 +220,6 @@ header nav a {
         0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
-.notification-panel::before {
-    content: "";
-    position: absolute;
-    top: -6px;
-    right: 22px;
-    width: 11px;
-    height: 11px;
-    border-top: 1px solid var(--opposite-x2);
-    border-left: 1px solid var(--opposite-x2);
-    background: var(--background-color, #141e26);
-    transform: rotate(45deg);
-}
-
 .notification-panel:not([hidden]) {
     animation: notification-panel-in 0.16s ease-out;
 }
@@ -636,10 +623,6 @@ header nav a {
         width: auto;
         max-width: none;
         max-height: calc(100vh - 72px);
-    }
-
-    .notification-panel::before {
-        display: none;
     }
 }
 
