@@ -253,10 +253,26 @@ class SettingsPage extends PageBase implements PageInterface
             $this->Fail(Translator::Get('auth.account_update_failed'));
         }
 
+        // Returning to automatic also drops the language switcher choice.
+        if ($localeChanged && $locale === '')
+        {
+            setcookie(Translator::COOKIE, '', [
+                'expires' => time() - 3600,
+                'path' => '/',
+                'domain' => '',
+                'secure' => Request::IsSecure(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+
         $newAvatar = $avatarName !== null ? $avatarName : $oldAvatar;
-        $messageLocale = $locale !== ''
-            ? $locale
-            : Translator::Normalize((string) ($this->forumData->forum_locale ?? 'en'));
+        $messageLocale = Translator::Resolve(
+            $locale,
+            '',
+            Request::Header('Accept-Language'),
+            (string) ($this->forumData->forum_locale ?? 'en')
+        );
         $successMessage = $localeChanged
             ? Translator::GetFor($messageLocale, 'auth.account_updated')
             : Translator::Get('auth.account_updated');
@@ -417,13 +433,10 @@ class SettingsPage extends PageBase implements PageInterface
     private function BuildLanguageOptions(): string
     {
         $selected = (string) SessionManager::UserValue('locale', '');
-        $siteLocale = Translator::Normalize((string) ($this->forumData->forum_locale ?? 'en'));
 
         $options = new Template('settings', 'language_option');
         $options->AddEscapedEntry('{value}', '');
-        $options->AddEscapedEntry('{label}', Translator::Get('settings.language_site_default', [
-            'language' => Translator::Label($siteLocale),
-        ]));
+        $options->AddEscapedEntry('{label}', Translator::Get('settings.language_automatic'));
         $options->AddEntry('{checked}', $selected === '' ? ' checked' : '');
         $options->Replace();
         $html = $options->template;

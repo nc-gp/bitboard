@@ -159,16 +159,13 @@ class ApiMain
 
     private function InitTranslator(Database $db): void
     {
-        $locale = '';
-
-        if (SessionManager::IsLogged())
-            $locale = (string) SessionManager::UserValue('locale', '');
-
-        if ($locale === '')
-        {
-            $settings = $db->Query("SELECT forum_locale FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
-            $locale = (string) ($settings['forum_locale'] ?? 'en');
-        }
+        $settings = $db->Query("SELECT forum_locale FROM bit_settings WHERE settings_key = 'core'")->FetchArray();
+        $locale = Translator::Resolve(
+            SessionManager::IsLogged() ? (string) SessionManager::UserValue('locale', '') : '',
+            Request::Cookie(Translator::COOKIE),
+            Request::Header('Accept-Language'),
+            (string) ($settings['forum_locale'] ?? 'en')
+        );
 
         Translator::Init($locale, 'en');
     }

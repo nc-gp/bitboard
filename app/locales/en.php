@@ -711,7 +711,7 @@ return [
         'language_desc' => 'Choose the language used across the forum.',
         'language_label' => 'Forum language',
         'language_hint' => 'Applies to forum pages, emails, and admin screens.',
-        'language_site_default' => 'Site default ({language})',
+        'language_automatic' => 'Automatic (browser language)',
         'language_invalid' => 'Please choose a supported language.',
         'preferences' => 'Preferences',
         'preferences_desc' => 'Control how dates and notifications work for you.',
@@ -818,7 +818,7 @@ return [
         'footer' => 'BitBoard administration',
         'sections' => 'Admin sections',
         'settings_sections' => 'Settings sections',
-        'forum_locale_hint' => 'Default language for guests and members without a preference.',
+        'forum_locale_hint' => 'Used when a visitor has not chosen a language and their browser language is not supported.',
         'nav' => [
             'dashboard' => 'Dashboard',
             'settings' => 'Settings',

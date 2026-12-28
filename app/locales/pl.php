@@ -711,7 +711,7 @@ return [
         'language_desc' => 'Wybierz język używany na forum.',
         'language_label' => 'Język forum',
         'language_hint' => 'Dotyczy stron forum, e-maili i ekranów administracji.',
-        'language_site_default' => 'Domyślny język serwisu ({language})',
+        'language_automatic' => 'Automatycznie (język przeglądarki)',
         'language_invalid' => 'Wybierz obsługiwany język.',
         'preferences' => 'Preferencje',
         'preferences_desc' => 'Określ, jak działają dla Ciebie daty i powiadomienia.',
@@ -818,7 +818,7 @@ return [
         'footer' => 'Administracja BitBoard',
         'sections' => 'Sekcje administracji',
         'settings_sections' => 'Sekcje ustawień',
-        'forum_locale_hint' => 'Domyślny język dla gości i użytkowników bez preferencji.',
+        'forum_locale_hint' => 'Używany, gdy odwiedzający nie wybrał języka, a język jego przeglądarki nie jest obsługiwany.',
         'nav' => [
             'dashboard' => 'Pulpit',
             'settings' => 'Ustawienia',

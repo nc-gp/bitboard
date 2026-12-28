@@ -30,8 +30,9 @@ docs/                     Mod, theme, template, database, and setup documentatio
 ## Localization
 
 Interface strings live in `app/locales/en.php` and `app/locales/pl.php`. English is the fallback.
-The runtime loads the signed-in member's locale, then the guest `bb_locale` cookie, then the site
-default from Admin → Settings, then English.
+The runtime loads the signed-in member's locale, then the `bb_locale` cookie set by the footer
+switcher, then the best supported language from the browser's `Accept-Language` header, then the
+site default from Admin → Settings, then English. A manual choice always wins over detection.
 
 Templates use `{t:key}` placeholders and `{locale}` on the document element. Pages and widgets
 use `Translator::Get()` or `Translator::Choice()` for dynamic strings and plurals.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Classes\EmailUtils;
 use App\Classes\Request;
 use App\Classes\SessionManager;
+use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 use App\Forum\Controllers\AttachmentController;
@@ -119,6 +120,17 @@ $probeInfo = SessionManager::GetInformation('probe');
 check($probeInfo !== null && ($probeInfo['msg'] ?? '') === 'Saved' && ($probeInfo['rgb'] ?? '') === '1, 2, 3', 'session: flash information is readable');
 SessionManager::RemoveInformation('probe');
 check(SessionManager::GetInformation('probe') === null, 'session: removed flash information is gone');
+
+// Browser language detection never overrides a manual choice.
+check(Translator::FromAcceptLanguage('pl-PL,pl;q=0.9,en;q=0.8') === 'pl', 'locale: regional browser language matches');
+check(Translator::FromAcceptLanguage('en;q=0.4, PL;q=0.9') === 'pl', 'locale: highest quality wins');
+check(Translator::FromAcceptLanguage('de-DE,de;q=0.9,en;q=0.5') === 'en', 'locale: unsupported languages are skipped');
+check(Translator::FromAcceptLanguage('pl;q=0, *;q=0.5') === null, 'locale: rejected and wildcard languages are ignored');
+check(Translator::FromAcceptLanguage('') === null && Translator::FromAcceptLanguage('../pl') === null, 'locale: empty and malformed headers are ignored');
+check(Translator::Resolve('en', 'pl', 'pl', 'pl') === 'en', 'locale: member preference wins');
+check(Translator::Resolve('', 'en', 'pl', 'pl') === 'en', 'locale: switcher cookie wins over the browser');
+check(Translator::Resolve('', 'xx', 'pl', 'en') === 'pl', 'locale: browser language is used without a valid choice');
+check(Translator::Resolve('', '', 'de', 'pl') === 'pl', 'locale: site default is the last resort');
 
 // Inline attachment tokens resolve only to uploaded attachments and escape names.
 $inlineHtml = AttachmentController::ResolveInline(

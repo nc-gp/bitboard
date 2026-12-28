@@ -513,6 +513,8 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [x] Add English/Polish locale files, a dependency-free translator, `{t:key}` template support,
   `{locale}` document attributes, member and site locale storage, account and footer language
   switchers, and locale-aware activation/password-reset emails.
+- [x] Detect the browser language for visitors and members without a saved choice, keeping manual
+  language selection in charge.
 - [x] Translate shared chrome, authentication pages, account settings, the admin shell, admin
   navigation, dashboard, settings forms, categories, forums, prefixes, users, bans, themes, and
   audit controls.

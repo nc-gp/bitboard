@@ -70,22 +70,17 @@ class BitBoard
     }
 
     /**
-     * Resolve the request locale: member preference, guest cookie, site default.
+     * Resolve the request locale: member preference, switcher cookie,
+     * browser language, site default.
      */
     private function InitLocale(): void
     {
-        $locale = '';
-
-        if (SessionManager::IsLogged())
-            $locale = (string) SessionManager::UserValue('locale', '');
-
-        $cookieLocale = Request::Cookie(Translator::COOKIE);
-
-        if ($locale === '' && !SessionManager::IsLogged() && $cookieLocale !== '')
-            $locale = trim($cookieLocale);
-
-        if ($locale === '')
-            $locale = (string) ($this->data->forum_locale ?? 'en');
+        $locale = Translator::Resolve(
+            SessionManager::IsLogged() ? (string) SessionManager::UserValue('locale', '') : '',
+            Request::Cookie(Translator::COOKIE),
+            Request::Header('Accept-Language'),
+            (string) ($this->data->forum_locale ?? 'en')
+        );
 
         Translator::Init($locale, 'en');
     }

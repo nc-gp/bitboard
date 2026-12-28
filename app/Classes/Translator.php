@@ -65,6 +65,48 @@ class Translator
         return self::Exists($locale) ? $locale : self::$fallback;
     }
 
+    /**
+     * Resolve the request locale: member preference, language switcher cookie,
+     * browser languages, then the site default.
+     */
+    public static function Resolve(string $memberLocale, string $cookieLocale, string $acceptLanguage, string $siteLocale): string
+    {
+        foreach ([trim($memberLocale), trim($cookieLocale)] as $choice)
+        {
+            if (self::Exists($choice))
+                return $choice;
+        }
+
+        return self::FromAcceptLanguage($acceptLanguage) ?? self::Normalize($siteLocale);
+    }
+
+    /**
+     * Pick the best supported locale from an Accept-Language header. Regional
+     * tags match their base language, so "pl-PL" selects "pl".
+     */
+    public static function FromAcceptLanguage(string $header): ?string
+    {
+        $best = null;
+        $bestQuality = 0.0;
+
+        foreach (explode(',', substr($header, 0, 512)) as $entry)
+        {
+            if (!preg_match('/^\s*([a-z]{2,3})(?:-[a-z0-9]+)*\s*(?:;\s*q\s*=\s*([01](?:\.\d{0,3})?))?\s*$/i', $entry, $match))
+                continue;
+
+            $locale = strtolower($match[1]);
+            $quality = isset($match[2]) ? min(1.0, (float) $match[2]) : 1.0;
+
+            if ($quality > $bestQuality && self::Exists($locale))
+            {
+                $best = $locale;
+                $bestQuality = $quality;
+            }
+        }
+
+        return $best;
+    }
+
     public static function Label(string $locale): string
     {
         return self::LOCALES[$locale]['label'] ?? strtoupper($locale);
