@@ -244,7 +244,7 @@
     min-height: 34px;
     padding: 6px 13px;
     border: 1px solid var(--opposite-x2);
-    border-radius: 999px;
+    border-radius: var(--border-radius);
     background: var(--opposite);
     color: var(--muted-text);
     font-size: 0.82rem;

@@ -133,7 +133,7 @@ footer .footer-language a {
     margin: 0;
     padding: 4px 11px;
     border: 1px solid var(--opposite-x2);
-    border-radius: 999px;
+    border-radius: var(--border-radius);
     background-color: var(--opposite);
     font-size: 0.78rem;
     font-weight: 600;
