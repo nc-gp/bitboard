@@ -118,8 +118,12 @@ header nav a {
     transform: translateX(-50%) translateY(-50%);
     width: auto;
     height: auto;
-    max-width: 100%;
-    max-height: 300px;
+    max-width: min(100% - 48px, 800px);
+    max-height: calc(100% - 56px);
+}
+
+header.is-bare #i {
+    display: none;
 }
 
 #user-managment img {
@@ -573,7 +577,11 @@ header nav a {
 
     #i > img {
         max-width: min(62%, 240px);
-        max-height: 90px;
+        max-height: calc(100% - 24px);
+    }
+
+    .bit-container > header.is-bare {
+        top: 0;
     }
 
     header nav {

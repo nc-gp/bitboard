@@ -54,10 +54,15 @@ is trusted mod HTML, and unknown placeholders are left untouched. See
 
 ## Logo and banner
 
-`images/logo.webp` and `images/bg.webp` are the defaults of a theme. Administrators can replace both
+`images/logo.webp`, `images/bg.webp`, and `images/bb.webp` (the footer logo) are the defaults of a
+theme. Administrators can replace them
 under Settings > Appearance; the files are stored in `assets/images/branding/`. A theme with its
-own `header/header.html` must use `{logo_url}` for the logo and put `{banner_style}` inside the tag of
-the banner element, otherwise the uploaded images are not shown.
+own `header/header.html` must use `{logo}` (the image from `header/logo.html`, empty when the logo is
+turned off) and put `{banner_style}` inside the tag of the banner element, otherwise these settings do
+not work. `{logo_url}` still gives the address of the logo, but ignores that it is turned off.
+`{header_class}` inside the `<header>` tag adds the class `is-bare` when both the logo and the banner
+are turned off, so that the theme can remove the empty space. In `footer/footer.html`, `{logo}` is the linked image
+from `footer/logo.html`.
 
 ## Accent color
 
@@ -98,8 +103,9 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `edit/history.html` | `{items}` |
 | `edit/history_item.html` | `{content}`, `{date}`, `{title}`, `{username}` |
 | `edit/prefix_field.html` | `{options}` |
-| `footer/footer.html` | `{language}` |
+| `footer/footer.html` | `{language}`, `{logo}` |
 | `footer/js_i18n.html` | `{json}` |
+| `footer/logo.html` | `{forum_name}`, `{logo_url}` |
 | `footer/language.html` | `{items}` |
 | `footer/language_item.html` | `{active_class}`, `{aria_current}`, `{code}`, `{label}`, `{url}` |
 | `forgot/forgot.html` | `{login_url}` |
@@ -112,7 +118,8 @@ Generated from the bundled default theme. Translation placeholders (`{t:...}`), 
 | `forum/thread/thread_unread.html` | `{url}` |
 | `forum/watch_button.html` | `{action}`, `{forum_id}`, `{icon}`, `{label}`, `{page}`, `{state_class}`, `{subforum_id}` |
 | `head/head.html` | `{forum_name}` |
-| `header/header.html` | `{banner_style}`, `{forum_name}`, `{login_register}`, `{logo_url}`, `{menu}`, `{offline_notice}`, `{preview_notice}`, `{user}` |
+| `header/header.html` | `{banner_style}`, `{forum_name}`, `{header_class}`, `{login_register}`, `{logo}`, `{logo_url}`, `{menu}`, `{offline_notice}`, `{preview_notice}`, `{user}` |
+| `header/logo.html` | `{forum_name}`, `{logo_url}` |
 | `header/nav/login_register.html` | `{register_link}` |
 | `header/nav/notifications.html` | `{badge_count}`, `{badge_hidden}`, `{label}` |
 | `header/nav/user.html` | `{avatar}`, `{notification_bell}`, `{user_menu}`, `{username}` |

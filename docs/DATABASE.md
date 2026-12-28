@@ -154,8 +154,11 @@ have any permission, so nothing changes until an administrator removes it.
 the rank setting that requires two-factor authentication.
 `010_forum_branding.php` adds the uploaded logo and banner to the forum settings.
 `011_accent_color.php` adds the accent color to the forum settings.
+`012_branding_modes.php` adds the choice between an image, a color, and nothing for the
+logo and banner.
+`013_footer_logo.php` adds the uploaded footer logo.
 
-- Future migrations continue sequentially from `012`.
+- Future migrations continue sequentially from `014`.
 - Each migration file returns `version`, `name`, and an `up` callable; versions
   must match filenames and stay sequential.
 - Migrations run on both drivers in order and are recorded only after the

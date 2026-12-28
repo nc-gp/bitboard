@@ -81,7 +81,7 @@ class PageBase
         );
         $ogImage = $this->ogImage !== ''
             ? $this->ogImage
-            : Branding::Url($this->forumData, 'logo', Template::GetTheme());
+            : (Branding::Mode($this->forumData, 'logo') === 'none' ? '' : Branding::Url($this->forumData, 'logo', Template::GetTheme()));
 
         $metadata = [
             'description' => $ogDescription,
@@ -108,7 +108,7 @@ class PageBase
         }
 
         $headerTemplate = new HeaderWidget($this->database, $offlineNotice, $this->BuildPreviewNotice(), $this->forumData);
-        $footerTemplate = new FooterWidget($this->forumData->forum_credits ?? true, (string) $this->forumName, $this->database);
+        $footerTemplate = new FooterWidget($this->forumData->forum_credits ?? true, (string) $this->forumName, $this->database, $this->forumData);
 
         /**
          * Here we can add more global variables in HTML.

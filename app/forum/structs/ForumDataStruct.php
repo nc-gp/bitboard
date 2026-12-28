@@ -214,6 +214,31 @@ class ForumDataStruct extends Struct
     public string $forum_accent = '';
 
     /**
+     * @var string "image" or "none".
+     */
+    public string $forum_logo_mode = 'image';
+
+    /**
+     * @var string "image", "color", or "none".
+     */
+    public string $forum_banner_mode = 'image';
+
+    /**
+     * @var string Header color as #rrggbb, used in the "color" mode.
+     */
+    public string $forum_banner_color = '';
+
+    /**
+     * @var string Uploaded footer logo file; empty uses the theme's one.
+     */
+    public string $forum_footer_logo = '';
+
+    /**
+     * @var string "image" or "none".
+     */
+    public string $forum_footer_logo_mode = 'image';
+
+    /**
      * @var array The array of splitted URL. (/)
      * Note: Can be empty.
      */

@@ -27,7 +27,9 @@ footer .footer-logo {
 
 footer .footer-logo img {
     display: block;
-    width: 130px;
+    width: auto;
+    max-width: min(100%, 240px);
+    max-height: 130px;
 }
 
 footer .footer-brand p {

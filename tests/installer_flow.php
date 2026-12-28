@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 11, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 13, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1319,6 +1319,8 @@ try
     // Logo and banner: uploads replace the theme images, a reset brings them back.
     $brandingUrl = $baseUrl . 'admin/settings/branding';
     $brandingDir = $copy . '/assets/images/branding/';
+    // The copied project may bring images uploaded to the local forum.
+    array_map('unlink', glob($brandingDir . '*.*') ?: []);
     $brandingFiles = static fn (): array => array_map('basename', glob($brandingDir . '*.*') ?: []);
     $sendBranding = static function (array $fields) use ($brandingUrl, $jar): array {
         $page = curlRequest('GET', $brandingUrl, $jar);
@@ -1354,6 +1356,42 @@ try
     $sendBranding(['image' => 'banner', 'branding_action' => 'reset']);
     $home = curlRequest('GET', $baseUrl, $jar)['body'];
     check($brandingRow() === ['forum_logo' => '', 'forum_banner' => ''] && $brandingFiles() === [] && str_contains($home, 'themes/default/images/logo.webp') && str_contains($home, 'id="bg">'), $driver . ' branding: reset returns to the theme images');
+
+    // Modes: the logo and banner can be turned off, and the banner can be a color; files stay.
+    $modes = static fn (): array => array_values($securityDb->Query('SELECT forum_logo_mode, forum_banner_mode, forum_banner_color FROM bit_settings')->FetchArray());
+    $sendBranding(['image' => 'logo', 'branding_file' => new CURLFile($logoSource, 'image/webp', 'logo.webp')]);
+    $setMode = static fn (string $image, string $mode, string $color = '', array $more = []): array => $sendBranding($more + ['branding_action' => 'mode', 'image' => $image, 'mode' => $mode, 'color' => $color]);
+    $setMode('banner', 'color', '#1D4ED8');
+    $home = curlRequest('GET', $baseUrl, $jar)['body'];
+    check($modes() === ['image', 'color', '#1d4ed8'] && str_contains($home, 'id="bg" style="background: #1d4ed8; opacity: 1"'), $driver . ' branding: the banner can be a color');
+    foreach (['red', '#123456;}', ''] as $badColor)
+        $setMode('banner', 'color', $badColor);
+    $setMode('logo', 'color', '#123456');
+    $setMode('banner', 'video');
+    $setMode('banner', 'none', '', ['csrf_token' => 'wrong']);
+    check($modes() === ['image', 'color', '#1d4ed8'], $driver . ' branding: invalid colors, modes, and bad tokens change nothing');
+    $setMode('logo', 'none');
+    $home = curlRequest('GET', $baseUrl, $jar)['body'];
+    check(!str_contains($home, $brandingRow()['forum_logo']) && !str_contains($home, 'og:image"') && !str_contains($home, '<header class="is-bare">') && count($brandingFiles()) === 1, $driver . ' branding: the logo can be turned off without losing its file');
+    $setMode('banner', 'none');
+    $home = curlRequest('GET', $baseUrl, $jar)['body'];
+    check(str_contains($home, '<header class="is-bare">') && str_contains($home, 'id="bg" style="background: none"'), $driver . ' branding: the header is bare with both turned off');
+    $setMode('logo', 'image');
+    check(str_contains(curlRequest('GET', $baseUrl, $jar)['body'], $brandingRow()['forum_logo']), $driver . ' branding: the uploaded logo comes back');
+    $sendBranding(['image' => 'logo', 'branding_action' => 'reset']);
+    $sendBranding(['image' => 'banner', 'branding_action' => 'reset']);
+    $home = curlRequest('GET', $baseUrl, $jar)['body'];
+    check(array_slice($modes(), 0, 2) === ['image', 'image'] && $brandingFiles() === [] && str_contains($home, 'id="bg">'), $driver . ' branding: reset also turns the images back on');
+
+    // The footer logo works like the one in the header.
+    $sendBranding(['image' => 'footer_logo', 'branding_file' => new CURLFile($logoSource, 'image/webp', 'footer.webp')]);
+    $footerLogo = (string) $securityDb->Query('SELECT forum_footer_logo FROM bit_settings')->FetchArray()['forum_footer_logo'];
+    $home = curlRequest('GET', $baseUrl, $jar)['body'];
+    check(preg_match('/^footer_logo-[a-f0-9]{16}\.webp$/', $footerLogo) === 1 && preg_match('/class="footer-logo"[^>]*>\s*<img src="[^"]*' . preg_quote($footerLogo, '/') . '"/', $home) === 1 && str_contains($home, 'themes/default/images/logo.webp'), $driver . ' branding: the footer logo is replaced on its own');
+    $setMode('footer_logo', 'none');
+    check(!str_contains(curlRequest('GET', $baseUrl, $jar)['body'], 'class="footer-logo"') && $brandingFiles() === [$footerLogo], $driver . ' branding: the footer logo can be turned off');
+    $sendBranding(['image' => 'footer_logo', 'branding_action' => 'reset']);
+    check($brandingFiles() === [] && str_contains(curlRequest('GET', $baseUrl, $jar)['body'], 'themes/default/images/bb.webp'), $driver . ' branding: reset returns to the footer logo of the theme');
 
     // Accent color: a saved color or preset restyles every page, a reset returns to the theme.
     $accent = static fn (): string => (string) $securityDb->Query('SELECT forum_accent FROM bit_settings')->FetchArray()['forum_accent'];

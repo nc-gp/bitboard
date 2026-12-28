@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Forum\Widgets;
 
+use App\Classes\Branding;
 use App\Classes\Database;
 use App\Classes\Mods\ModManager;
 use App\Classes\SessionManager;
@@ -23,17 +24,33 @@ class FooterWidget
      * @param bool $showCredits Whether to show the BitBoard credit line.
      * @param string $forumName Forum name for the logo alt text and copyright line.
      * @param Database|null $database Used to check whether registration is open.
+     * @param object|null $settings Forum settings with the footer logo.
      */
-    public function __construct(bool $showCredits = true, string $forumName = 'BitBoard', ?Database $database = null)
+    public function __construct(bool $showCredits = true, string $forumName = 'BitBoard', ?Database $database = null, ?object $settings = null)
     {
+        $forumName = $forumName !== '' ? $forumName : 'BitBoard';
         $this->template = new Template('footer', 'footer');
+        $this->template->AddEntry('{logo}', $this->BuildLogo($settings ?? (object) [], $forumName));
         $this->template->AddEntry('{language}', $this->BuildLanguageSwitcher());
         $this->template->AddEntry('{account_links}', $this->BuildAccountLinks($database));
         $this->template->AddEntry('{credits}', $showCredits ? $this->Render('credits') : '');
-        $this->template->AddEscapedEntry('{forum_name}', $forumName !== '' ? $forumName : 'BitBoard');
+        $this->template->AddEscapedEntry('{forum_name}', $forumName);
         $this->template->AddEscapedEntry('{year}', date('Y'));
         $this->template->Replace();
         $this->template = (string) ModManager::ApplyFilter('footer.content', $this->template->template);
+    }
+
+    private function BuildLogo(object $settings, string $forumName): string
+    {
+        if (Branding::Mode($settings, 'footer_logo') === 'none')
+            return '';
+
+        $logo = new Template('footer', 'logo');
+        $logo->AddEscapedEntry('{logo_url}', Branding::Url($settings, 'footer_logo', Template::GetTheme()));
+        $logo->AddEscapedEntry('{forum_name}', $forumName);
+        $logo->Replace();
+
+        return $logo->template;
     }
 
     /**

@@ -9,19 +9,83 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Forum logo and header banner uploaded in the admin panel.
+ * Forum logo, header banner, and footer logo uploaded in the admin panel.
  *
- * An empty setting means the image of the active theme is used.
+ * An empty setting means the image of the active theme is used. Each image can be turned off,
+ * and the banner can be a plain color instead.
  */
 final class Branding
 {
     public const IMAGES = [
-        'logo' => ['column' => 'forum_logo', 'theme_file' => 'logo.webp'],
-        'banner' => ['column' => 'forum_banner', 'theme_file' => 'bg.webp'],
+        'logo' => ['column' => 'forum_logo', 'theme_file' => 'logo.webp', 'modes' => ['image', 'none']],
+        'banner' => ['column' => 'forum_banner', 'theme_file' => 'bg.webp', 'modes' => ['image', 'color', 'none']],
+        'footer_logo' => ['column' => 'forum_footer_logo', 'theme_file' => 'bb.webp', 'modes' => ['image', 'none']],
     ];
 
     public const MAX_SIZE_KB = 5120;
     public const MAX_DIMENSION = 5000;
+
+    /**
+     * What is shown in place of the image: "image", "color" (banner only), or "none".
+     */
+    public static function Mode(object $settings, string $image): string
+    {
+        $mode = (string) ($settings->{self::IMAGES[$image]['column'] . '_mode'} ?? '');
+
+        if (!in_array($mode, self::IMAGES[$image]['modes'], true))
+            return 'image';
+
+        return $mode === 'color' && self::BannerColor($settings) === '' ? 'image' : $mode;
+    }
+
+    public static function BannerColor(object $settings): string
+    {
+        return AccentColor::Normalize((string) ($settings->forum_banner_color ?? ''));
+    }
+
+    /**
+     * Style attribute of the banner element, or an empty string for the banner of the theme.
+     */
+    public static function BannerStyle(object $settings): string
+    {
+        $url = self::CustomUrl($settings, 'banner');
+        $style = match (self::Mode($settings, 'banner'))
+        {
+            'none' => 'background: none',
+            'color' => 'background: ' . self::BannerColor($settings) . '; opacity: 1',
+            default => $url === '' ? '' : "background-image: url('" . Template::Escape($url) . "')",
+        };
+
+        return $style === '' ? '' : ' style="' . $style . '"';
+    }
+
+    /**
+     * Choose between the image, a color, and nothing. The uploaded image is kept.
+     *
+     * @return string Translation key of the error, or an empty string on success.
+     */
+    public static function SetMode(Database $db, string $image, string $mode, string $color): string
+    {
+        if (!in_array($mode, self::IMAGES[$image]['modes'], true))
+            return 'admin.errors.invalid_request';
+
+        $column = self::IMAGES[$image]['column'];
+
+        if ($mode !== 'color')
+        {
+            $db->Query("UPDATE bit_settings SET {$column}_mode = ? WHERE settings_key = 'core'", $mode);
+            return '';
+        }
+
+        $color = AccentColor::Normalize($color);
+
+        if ($color === '')
+            return 'admin.branding.accent_invalid';
+
+        $db->Query("UPDATE bit_settings SET forum_banner_mode = 'color', forum_banner_color = ? WHERE settings_key = 'core'", $color);
+
+        return '';
+    }
 
     /**
      * URL of the uploaded image, or an empty string when there is none.
@@ -147,7 +211,10 @@ final class Branding
 
         $previous = self::FileName($settings, $image);
 
-        $db->Query('UPDATE bit_settings SET ' . self::IMAGES[$image]['column'] . " = ? WHERE settings_key = 'core'", $name);
+        $column = self::IMAGES[$image]['column'];
+
+        // A new image, like the one of the theme, is meant to be seen.
+        $db->Query("UPDATE bit_settings SET {$column} = ?, {$column}_mode = 'image' WHERE settings_key = 'core'", $name);
 
         if ($previous !== '')
             @unlink(self::Directory() . '/' . $previous);
@@ -157,7 +224,7 @@ final class Branding
     {
         $name = (string) ($settings->{self::IMAGES[$image]['column']} ?? '');
 
-        if (preg_match('/^(logo|banner)-[a-f0-9]{16}\.(jpg|png|webp|gif)$/D', $name) !== 1)
+        if (preg_match('/^(logo|banner|footer_logo)-[a-f0-9]{16}\.(jpg|png|webp|gif)$/D', $name) !== 1)
             return '';
 
         return is_file(self::Directory() . '/' . $name) ? $name : '';

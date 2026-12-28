@@ -94,12 +94,26 @@ class HeaderWidget
         $this->template->AddEntry('{preview_notice}', $this->previewNotice);
 
         $settings = $this->forumData ?? (object) [];
-        $bannerUrl = Branding::CustomUrl($settings, 'banner');
-        $this->template->AddEscapedEntry('{logo_url}', Branding::Url($settings, 'logo', Template::GetTheme()));
-        $this->template->AddEscapedEntry('{forum_name}', (string) ($settings->forum_name ?? 'BitBoard'));
-        $this->template->AddEntry('{banner_style}', $bannerUrl === ''
-            ? ''
-            : ' style="background-image: url(\'' . Template::Escape($bannerUrl) . '\')"');
+        $logoUrl = Branding::Url($settings, 'logo', Template::GetTheme());
+        $forumName = (string) ($settings->forum_name ?? 'BitBoard');
+        $logo = '';
+
+        if (Branding::Mode($settings, 'logo') !== 'none')
+        {
+            $logoTemplate = new Template('header', 'logo');
+            $logoTemplate->AddEscapedEntry('{logo_url}', $logoUrl);
+            $logoTemplate->AddEscapedEntry('{forum_name}', $forumName);
+            $logoTemplate->Replace();
+            $logo = $logoTemplate->template;
+        }
+
+        // With nothing to show above the navigation, that space is removed.
+        $isBare = $logo === '' && Branding::Mode($settings, 'banner') === 'none';
+        $this->template->AddEntry('{header_class}', $isBare ? ' class="is-bare"' : '');
+        $this->template->AddEntry('{logo}', $logo);
+        $this->template->AddEscapedEntry('{logo_url}', $logoUrl);
+        $this->template->AddEscapedEntry('{forum_name}', $forumName);
+        $this->template->AddEntry('{banner_style}', Branding::BannerStyle($settings));
         $this->template->AddEntry('{menu}', (string) ModManager::ApplyFilter('header.menu', $menuTemplate->template));
 
         if (SessionManager::IsLogged())

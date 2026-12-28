@@ -3,7 +3,16 @@
     <input type="hidden" name="image" value="{image}">
 
     <h3>{title}</h3>
-    <img class="admin-branding-preview" src="{url}" alt="{title}">
+    {preview}
+
+    <div class="admin-theme-install-form admin-branding-mode">
+        <label class="admin-theme-file">
+            <span class="admin-theme-file-label">{t:admin.branding.show}</span>
+            <select name="mode">{modes}</select>
+        </label>
+        {color_field}
+        <button type="submit" name="branding_action" value="mode" formnovalidate>{t:admin.branding.save}</button>
+    </div>
 
     <div class="admin-theme-install-form">
         <label class="admin-theme-file">

@@ -39,7 +39,16 @@ foreach (glob(dirname(__DIR__) . '/app/migrations/[0-9][0-9][0-9]_*.php') ?: [] 
 
 ksort($baselineMigrations);
 $upgradeVersion = $latest + 1;
-$tempMigrationFile = dirname(__DIR__) . '/app/migrations/' . sprintf('%03d', $upgradeVersion) . '_upgrade_test_' . $suffix . '.php';
+// Work on a copy of the migrations: a running forum applies whatever it finds in app/migrations.
+$tempMigrationDir = sys_get_temp_dir() . '/bb_migrations_' . $suffix;
+mkdir($tempMigrationDir, 0700);
+
+foreach (glob(dirname(__DIR__) . '/app/migrations/[0-9][0-9][0-9]_*.php') ?: [] as $existingMigration)
+    copy($existingMigration, $tempMigrationDir . '/' . basename($existingMigration));
+
+Migrator::UseDirectory($tempMigrationDir);
+
+$tempMigrationFile = $tempMigrationDir . '/' . sprintf('%03d', $upgradeVersion) . '_upgrade_test_' . $suffix . '.php';
 $migrationCode = <<<'PHP'
 <?php
 
@@ -58,13 +67,19 @@ file_put_contents($tempMigrationFile, str_replace('__VERSION__', (string) $upgra
 
 $relativePath = 'app/storage/bb_upgrade_test_' . $suffix . '.sqlite';
 $fullPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
-$cleanupFiles = [$tempMigrationFile, $fullPath, $fullPath . '-wal', $fullPath . '-shm', $fullPath . '-journal'];
-$cleanup = static function () use ($cleanupFiles): void {
+$cleanupFiles = [$fullPath, $fullPath . '-wal', $fullPath . '-shm', $fullPath . '-journal'];
+$cleanup = static function () use ($cleanupFiles, $tempMigrationDir): void {
     foreach ($cleanupFiles as $file)
     {
         if (is_file($file))
             @unlink($file);
     }
+
+    foreach (glob($tempMigrationDir . '/*.php') ?: [] as $file)
+        @unlink($file);
+
+    if (is_dir($tempMigrationDir))
+        @rmdir($tempMigrationDir);
 };
 register_shutdown_function($cleanup);
 
@@ -182,6 +197,18 @@ try
     $db->Query('DELETE FROM bit_migrations WHERE version = 11');
     check(array_column(Migrator::Run($db), 'version') === [11], 'upgrade: accent color migration runs on an older database');
     check($db->Query('SELECT forum_accent FROM bit_settings')->FetchArray() === ['forum_accent' => ''], 'upgrade: the colors of the theme stay in use');
+
+    foreach (['forum_logo_mode', 'forum_banner_mode', 'forum_banner_color'] as $column)
+        $db->Query('ALTER TABLE bit_settings DROP COLUMN ' . $column);
+    $db->Query('DELETE FROM bit_migrations WHERE version = 12');
+    check(array_column(Migrator::Run($db), 'version') === [12], 'upgrade: branding modes migration runs on an older database');
+    check($db->Query('SELECT forum_logo_mode, forum_banner_mode, forum_banner_color FROM bit_settings')->FetchArray() === ['forum_logo_mode' => 'image', 'forum_banner_mode' => 'image', 'forum_banner_color' => ''], 'upgrade: the logo and banner stay visible');
+
+    $db->Query('ALTER TABLE bit_settings DROP COLUMN forum_footer_logo');
+    $db->Query('ALTER TABLE bit_settings DROP COLUMN forum_footer_logo_mode');
+    $db->Query('DELETE FROM bit_migrations WHERE version = 13');
+    check(array_column(Migrator::Run($db), 'version') === [13], 'upgrade: footer logo migration runs on an older database');
+    check($db->Query('SELECT forum_footer_logo, forum_footer_logo_mode FROM bit_settings')->FetchArray() === ['forum_footer_logo' => '', 'forum_footer_logo_mode' => 'image'], 'upgrade: the footer logo of the theme stays in use');
 
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }

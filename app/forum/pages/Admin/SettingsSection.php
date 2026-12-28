@@ -48,7 +48,7 @@ class SettingsSection extends AdminSection
         $action = $this->PostedString('branding_action');
         $error = '';
 
-        if (!$this->CsrfValid() || !isset(Branding::IMAGES[$image]) || !in_array($action, ['upload', 'reset'], true))
+        if (!$this->CsrfValid() || !isset(Branding::IMAGES[$image]) || !in_array($action, ['upload', 'reset', 'mode'], true))
             $error = 'admin.errors.invalid_request';
         else
         {
@@ -56,6 +56,8 @@ class SettingsSection extends AdminSection
             {
                 if ($action === 'reset')
                     Branding::Reset($this->database, $this->forumData, $image);
+                elseif ($action === 'mode')
+                    $error = Branding::SetMode($this->database, $image, $this->PostedString('mode'), $this->PostedString('color'));
                 else
                     $error = Branding::Store($this->database, $this->forumData, $image, Request::File('branding_file'));
             }
@@ -72,7 +74,9 @@ class SettingsSection extends AdminSection
             ModManager::Dispatch('settings.updated', [
                 'user_id' => SessionManager::UserId(),
                 'group' => 'branding',
-                'settings' => ['image' => $image, 'custom' => $action === 'upload'],
+                'settings' => $action === 'mode'
+                    ? ['image' => $image, 'mode' => $this->PostedString('mode')]
+                    : ['image' => $image, 'custom' => $action === 'upload'],
             ]);
         }
 
@@ -152,11 +156,33 @@ class SettingsSection extends AdminSection
     {
         $items = '';
 
-        foreach (array_keys(Branding::IMAGES) as $image)
+        foreach (Branding::IMAGES as $image => $definition)
         {
             $reset = '';
+            $modes = '';
+            $colorField = '';
+            $mode = Branding::Mode($this->forumData, $image);
+            $color = Branding::BannerColor($this->forumData);
 
-            if (Branding::CustomUrl($this->forumData, $image) !== '')
+            foreach ($definition['modes'] as $option)
+                $modes .= AdminUi::Option($option, Translator::Get('admin.branding.modes.' . $option), $option === $mode);
+
+            if (in_array('color', $definition['modes'], true))
+            {
+                $field = new Template('admin/main/settings', 'branding_color');
+                $field->AddEscapedEntry('{color}', $color !== '' ? $color : AccentColor::DEFAULT);
+                $field->Replace();
+                $colorField = $field->template;
+            }
+
+            $preview = new Template('admin/main/settings', $mode === 'color' ? 'branding_preview_color' : 'branding_preview');
+            $preview->AddEscapedEntry('{url}', Branding::Url($this->forumData, $image, (string) BB_THEME));
+            $preview->AddEscapedEntry('{title}', Translator::Get('admin.branding.' . $image));
+            $preview->AddEscapedEntry('{mode}', $mode);
+            $preview->AddEscapedEntry('{color}', $color);
+            $preview->Replace();
+
+            if ($mode !== 'image' || Branding::CustomUrl($this->forumData, $image) !== '')
                 $reset = (new Template('admin/main/settings', 'branding_reset'))->template;
 
             $item = new Template('admin/main/settings', 'branding_image');
@@ -165,7 +191,9 @@ class SettingsSection extends AdminSection
             $item->AddEscapedEntry('{title}', Translator::Get('admin.branding.' . $image));
             $item->AddEscapedEntry('{hint}', Translator::Get('admin.branding.' . $image . '_hint'));
             $item->AddEscapedEntry('{limits}', Translator::Get('admin.branding.limits', ['size' => Branding::SizeLabel()]));
-            $item->AddEscapedEntry('{url}', Branding::Url($this->forumData, $image, (string) BB_THEME));
+            $item->AddEntry('{preview}', $preview->template);
+            $item->AddEntry('{modes}', $modes);
+            $item->AddEntry('{color_field}', $colorField);
             $item->AddEntry('{reset_button}', $reset);
             $item->Replace();
             $items .= $item->template;
