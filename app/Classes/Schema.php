@@ -360,6 +360,7 @@ final class Schema
                     'admin_path' => ['type' => 'varchar', 'length' => 64, 'default' => 'admin'],
                     'registration_terms' => ['type' => 'varchar', 'length' => 2000, 'default' => 'By registering, you agree to follow the forum rules and keep your account secure.'],
                     'registration_enabled' => ['type' => 'tinyint', 'length' => 1, 'default' => 1],
+                    'registration_email_activation' => ['type' => 'tinyint', 'length' => 1, 'default' => 1],
                     'registration_closed_message' => ['type' => 'varchar', 'length' => 255, 'default' => 'Registration is currently closed. Please check back later.'],
                     'registration_min_delay' => ['type' => 'int', 'length' => 6, 'default' => 3],
                     'registration_ip_limit' => ['type' => 'int', 'length' => 6, 'default' => 5],

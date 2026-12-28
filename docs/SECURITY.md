@@ -71,7 +71,8 @@ registration, account settings, admin pages, and admin API flows.
 
 - Login uses session ID regeneration, CSRF token rotation, generic errors for
   invalid credentials, database-backed IP/account throttling, and activation
-  checks before session creation.
+  checks before session creation. Administrators can turn off email activation; addresses
+  are then accepted without proof of ownership.
 - Activation/reset tokens are random 256-bit values stored only as SHA-256
   hashes with purpose binding and expiry; password reset and password changes through
   account settings invalidate all tokens.

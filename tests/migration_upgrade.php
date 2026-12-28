@@ -132,6 +132,13 @@ try
     $smtp = $db->Query('SELECT smtp_host, smtp_port, smtp_encryption, smtp_username FROM bit_settings')->FetchArray();
     check(array_map('strval', array_values($smtp)) === ['', '587', 'tls', ''], 'upgrade: SMTP defaults are added');
 
+    // An installation from before the activation setting keeps requiring activation.
+    $db->Query('ALTER TABLE bit_settings DROP COLUMN registration_email_activation');
+    $db->Query('DELETE FROM bit_migrations WHERE version = 5');
+    check(array_column(Migrator::Run($db), 'version') === [5], 'upgrade: email activation migration runs on an older database');
+    $activation = $db->Query('SELECT registration_email_activation FROM bit_settings')->FetchArray();
+    check((int) $activation['registration_email_activation'] === 1, 'upgrade: email activation stays required');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)

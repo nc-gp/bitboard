@@ -43,7 +43,9 @@ The admin panel route is chosen in installer step 5 (default `/admin`). Pick a n
 before exposing the forum publicly.
 
 The installer creates the first administrator with a verified email address, so that account can
-sign in immediately. Later registrations still require email activation. Installer step 5 includes
+sign in immediately. Later registrations require email activation. If the
+forum cannot send email, turn off **Require email activation** in **Settings > Registration**, or
+activate members one by one in **Users**. Installer step 5 includes
 an enabled-by-default **Include example content** option that seeds example categories, forums,
 member accounts, threads, and replies; uncheck it for a minimal forum. Example member accounts
 use random passwords meant for testing mentions, profiles, and hover cards, not for signing in.

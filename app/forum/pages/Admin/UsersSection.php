@@ -39,7 +39,7 @@ class UsersSection extends AdminSection
         $action = $this->PostedString('action');
         $userID = $this->PostedID('user_id');
 
-        if (!in_array($action, ['edit', 'ban', 'unban'], true))
+        if (!in_array($action, ['edit', 'activate', 'ban', 'unban'], true))
         {
             $this->AdminError(Translator::Get('admin.errors.invalid_user_action'));
             return;
@@ -70,6 +70,25 @@ class UsersSection extends AdminSection
             {
                 $this->AdminError(Translator::Get('admin.errors.user_manage_own'));
                 return;
+            }
+
+            if ($action === 'activate')
+            {
+                if (!AccountController::Activate($this->database, $userID))
+                {
+                    $this->AdminError(Translator::Get('admin.errors.user_already_active'));
+                    return;
+                }
+
+                AuditController::Log(
+                    $this->database,
+                    'user.activate',
+                    Translator::Get('audit_log.user_activated', ['name' => $user['username']]),
+                    'user',
+                    $userID
+                );
+
+                UrlManager::Redirect($this->AdminUrl('users'));
             }
 
             if ($action === 'ban' || $action === 'unban')
@@ -348,6 +367,20 @@ class UsersSection extends AdminSection
                 $form->AddEscapedEntry('{user_id}', $userID);
                 $form->Replace();
                 $moderationForm = $form->template;
+            }
+        }
+
+        if (empty($user['email_verified_at']))
+        {
+            $badge .= AdminUi::Badge('admin-user-readonly', Translator::Get('admin.users.not_activated'));
+
+            if ($canManage)
+            {
+                $actions .= AdminUi::Button('activate-user-' . $userID, Translator::Get('admin.users.activate'));
+                $form = new Template('admin/main/users', 'activate_form');
+                $form->AddEscapedEntry('{user_id}', $userID);
+                $form->Replace();
+                $moderationForm .= $form->template;
             }
         }
 

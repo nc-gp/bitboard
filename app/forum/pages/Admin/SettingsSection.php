@@ -195,6 +195,7 @@ class SettingsSection extends AdminSection
 
                 $content->AddEscapedEntry('{registration_terms}', $terms);
                 $content->AddEntry('{registration_enabled}', ($this->forumData->registration_enabled ?? true) ? 'checked' : '');
+                $content->AddEntry('{registration_email_activation}', ($this->forumData->registration_email_activation ?? true) ? 'checked' : '');
                 $content->AddEscapedEntry('{registration_closed_message}', (string) ($this->forumData->registration_closed_message ?? 'Registration is currently closed. Please check back later.'));
                 $content->AddEscapedEntry('{registration_min_delay}', max(0, min(60, (int) ($this->forumData->registration_min_delay ?? 3))));
                 $content->AddEscapedEntry('{registration_ip_limit}', max(1, min(100, (int) ($this->forumData->registration_ip_limit ?? 5))));

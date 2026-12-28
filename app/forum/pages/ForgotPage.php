@@ -59,7 +59,7 @@ class ForgotPage extends PageBase implements PageInterface
         if (!empty($account))
         {
             MailController::AfterResponse(function () use ($account): void {
-                if (empty($account['email_verified_at']))
+                if (empty($account['email_verified_at']) && ($this->forumData->registration_email_activation ?? true))
                     MailController::SendActivation($this->database, $this->forumData, $account);
                 else
                     MailController::SendPasswordReset($this->database, $this->forumData, $account);

@@ -10,6 +10,14 @@
         <p id="settings-registration-enabled-hint" class="admin-field-hint">
             {t:admin.settings.registration_enable_hint}
         </p>
+        <label for="registration_email_activation">
+            <input type="checkbox" role="switch" id="registration_email_activation" name="registration_email_activation"
+                aria-describedby="settings-registration-activation-hint" {registration_email_activation}>
+            {t:admin.settings.registration_activation}
+        </label>
+        <p id="settings-registration-activation-hint" class="admin-field-hint">
+            {t:admin.settings.registration_activation_hint}
+        </p>
     </fieldset>
 
     <label for="settings-registration-closed">{t:admin.settings.registration_closed}</label>

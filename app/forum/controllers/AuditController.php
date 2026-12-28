@@ -42,6 +42,7 @@ class AuditController
         'rank.update' => 'Rank updated',
         'rank.delete' => 'Rank deleted',
         'user.update' => 'User updated',
+        'user.activate' => 'User activated',
         'user.ban' => 'User banned',
         'user.unban' => 'User unbanned',
         'thread.pin' => 'Thread pinned',

@@ -67,7 +67,7 @@ class AccountController
         $parameters[] = $limit;
         $parameters[] = $offset;
 
-        return $db->Query('SELECT a.id, a.username, a.email, a.reg_date, a.reputation, a.last_active, a.rank_id,
+        return $db->Query('SELECT a.id, a.username, a.email, a.email_verified_at, a.reg_date, a.reputation, a.last_active, a.rank_id,
                 r.rank_name, r.rank_position,
                 (SELECT COUNT(*) FROM bit_posts AS p WHERE p.user_id = a.id) AS post_count,
                 (SELECT COUNT(*) FROM bit_threads AS t WHERE t.user_id = a.id) AS thread_count
@@ -76,6 +76,22 @@ class AccountController
             WHERE ' . $where . '
             ORDER BY a.reg_date DESC, a.id DESC
             LIMIT ? OFFSET ?', $parameters)->FetchAll();
+    }
+
+    /**
+     * Mark an account as activated and drop its unused activation links.
+     *
+     * @return bool False when the account was already active.
+     */
+    public static function Activate(Database $db, int $userID): bool
+    {
+        $activated = $db->Query('UPDATE bit_accounts SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL',
+            Timezone::StorageNow(), $userID)->AffectedRows() > 0;
+
+        if ($activated)
+            $db->Query('DELETE FROM bit_account_tokens WHERE user_id = ? AND purpose = ?', $userID, MailController::PURPOSE_ACTIVATION);
+
+        return $activated;
     }
 
     public static function SetRank(Database $db, int $userID, int $rankID): void

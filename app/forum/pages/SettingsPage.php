@@ -192,7 +192,8 @@ class SettingsPage extends PageBase implements PageInterface
 
         try
         {
-            $verificationSql = $emailChanged ? ', email_verified_at = NULL' : '';
+            $reactivate = $emailChanged && ($this->forumData->registration_email_activation ?? true);
+            $verificationSql = $reactivate ? ', email_verified_at = NULL' : '';
 
             if ($password === '')
             {
@@ -218,15 +219,14 @@ class SettingsPage extends PageBase implements PageInterface
                 }
             }
 
-            if ($password !== '')
+            if ($password !== '' || $emailChanged)
                 MailController::InvalidateTokens($this->database, $userId);
 
             SessionManager::User()?->Update($this->database, $password !== '');
 
-            if ($emailChanged)
+            if ($reactivate)
             {
                 $account = $this->database->Query('SELECT * FROM bit_accounts WHERE id = ? LIMIT 1', $userId)->FetchArray();
-                MailController::InvalidateTokens($this->database, $userId);
                 MailController::SendActivation($this->database, $this->forumData, $account);
                 SessionManager::Delete();
                 SessionManager::Start();

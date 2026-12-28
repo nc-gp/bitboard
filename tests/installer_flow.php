@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 4, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 5, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1238,6 +1238,83 @@ try
     check($saveMail(['mail_transport' => 'log', 'smtp_username' => ''])['status'] === 200 && !is_file($smtpFile), $driver . ' smtp: removing the username removes the password');
     $securityDb->Query('DELETE FROM bit_account_tokens');
     $securityDb->Query('DELETE FROM bit_password_reset_attempts');
+
+    // Email activation: required by default, optional, and possible by hand.
+    $regSettings = [
+        'registration_terms' => 'Follow the forum rules.',
+        'registration_enabled' => 'on',
+        'registration_closed_message' => '',
+        'registration_min_delay' => '0',
+        'registration_ip_limit' => '100',
+        'registration_email_mode' => 'off',
+        'registration_email_domains' => '',
+    ];
+    $saveRegistration = static fn (array $changes = []): array => curlJson($baseUrl . 'api/registration', $jar, $changes + $regSettings, $apiCsrf);
+    $regJar = $work . DIRECTORY_SEPARATOR . 'registration-cookies.txt';
+    $register = static function (string $name) use ($baseUrl, $regJar, $securityDb): array {
+        @unlink($regJar);
+        $res = curlRequest('GET', $baseUrl . 'register', $regJar);
+        preg_match('/name="form_nonce" value="([^"]+)"/', $res['body'], $nonce);
+        curlRequest('POST', $baseUrl . 'register', $regJar, [
+            'csrf_token' => extractCsrf($res['body']),
+            'form_nonce' => $nonce[1] ?? '',
+            'username' => $name,
+            'email' => $name . '@example.test',
+            'password' => 'Activation-Pass-1',
+            'password_confirm' => 'Activation-Pass-1',
+            'terms' => '1',
+        ], false);
+        return $securityDb->Query('SELECT id, email_verified_at FROM bit_accounts WHERE username = ?', $name)->FetchArray();
+    };
+    $signIn = static function (string $name) use ($baseUrl, $regJar): bool {
+        @unlink($regJar);
+        $res = curlRequest('GET', $baseUrl . 'login', $regJar);
+        curlRequest('POST', $baseUrl . 'login', $regJar, ['csrf_token' => extractCsrf($res['body']), 'username' => $name, 'password' => 'Activation-Pass-1'], false);
+        return curlRequest('GET', $baseUrl . 'settings', $regJar, [], false)['status'] === 200;
+    };
+
+    check($saveRegistration(['registration_email_activation' => 'on'])['status'] === 200, $driver . ' activation: settings are saved');
+    $pending = $register('pendingone');
+    check(!empty($pending) && empty($pending['email_verified_at']) && !$signIn('pendingone'), $driver . ' activation: a new member must activate first');
+    $res = curlRequest('GET', $baseUrl . 'admin/users', $jar);
+    $activateForm = 'activate-user-' . (int) $pending['id'];
+    check(str_contains($res['body'], 'id="' . $activateForm . '"') && str_contains($res['body'], 'Not activated'), $driver . ' activation: the user list offers manual activation');
+    $activatePost = ['action' => 'activate', 'user_id' => (string) $pending['id']];
+    curlRequest('POST', $baseUrl . 'admin/users', $jar, $activatePost + ['csrf_token' => 'invalid'], false);
+    check(!$signIn('pendingone'), $driver . ' activation: manual activation requires a CSRF token');
+    curlRequest('POST', $baseUrl . 'admin/users', $jar, $activatePost + ['csrf_token' => extractCsrf($res['body'])], false);
+    check($signIn('pendingone'), $driver . ' activation: a manually activated member can sign in');
+    check((int) $securityDb->Query("SELECT COUNT(*) AS total FROM bit_audit_log WHERE action = 'user.activate'")->FetchArray()['total'] === 1, $driver . ' activation: manual activation is in the audit log');
+    $res = curlRequest('GET', $baseUrl . 'admin/users', $jar);
+    check(!str_contains($res['body'], $activateForm), $driver . ' activation: active members have no activation button');
+
+    $waiting = $register('pendingtwo');
+    check($saveRegistration()['status'] === 200, $driver . ' activation: the requirement can be turned off');
+    $res = curlRequest('GET', $baseUrl . 'admin/settings/registration', $jar);
+    check(preg_match('/name="registration_email_activation"[^>]*checked/', $res['body']) === 0 && !str_contains($res['body'], '{registration_'), $driver . ' activation: the settings page shows it as off');
+    check(empty($waiting['email_verified_at']) && $signIn('pendingtwo'), $driver . ' activation: waiting members can sign in once it is off');
+    $direct = $register('directone');
+    check(!empty($direct['email_verified_at']) && $signIn('directone'), $driver . ' activation: new members can sign in right away when it is off');
+    $res = curlRequest('GET', $baseUrl . 'settings', $regJar);
+    curlRequest('POST', $baseUrl . 'settings', $regJar, [
+        'csrf_token' => extractCsrf($res['body']),
+        'email' => 'directone-new@example.test',
+        'bio' => '',
+        'signature' => '',
+        'current_password' => 'Activation-Pass-1',
+        'locale' => '',
+        'timezone' => '',
+    ], false);
+    $direct = $securityDb->Query("SELECT email, email_verified_at FROM bit_accounts WHERE username = 'directone'")->FetchArray();
+    check(
+        $direct['email'] === 'directone-new@example.test' && !empty($direct['email_verified_at'])
+            && curlRequest('GET', $baseUrl . 'settings', $regJar, [], false)['status'] === 200,
+        $driver . ' activation: changing the email address keeps the member signed in when it is off'
+    );
+    check($saveRegistration(['registration_email_activation' => 'on'])['status'] === 200 && $signIn('directone'), $driver . ' activation: turning it back on keeps active members');
+    @unlink($regJar);
+    $securityDb->Query('DELETE FROM bit_account_tokens');
+    $securityDb->Query('DELETE FROM bit_registration_attempts');
 
     // Flood control: members wait between posts, reports, and searches; staff do not.
     $res = curlJson($baseUrl . 'api/limits', $jar, ['flood_post_delay' => '600', 'flood_search_delay' => '600', 'flood_report_delay' => '5000'], $apiCsrf);

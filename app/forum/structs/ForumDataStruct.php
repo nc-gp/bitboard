@@ -99,6 +99,11 @@ class ForumDataStruct extends Struct
     public bool $registration_enabled = true;
 
     /**
+     * @var bool Whether members must open an emailed link before signing in.
+     */
+    public bool $registration_email_activation = true;
+
+    /**
      * @var string Message shown when registration is closed.
      */
     public string $registration_closed_message = 'Registration is currently closed. Please check back later.';

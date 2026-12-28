@@ -22,6 +22,8 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [x] **SMTP mail transport.** Host, port, encryption, and credentials next to the existing log and
   PHP `mail()` transports, plus a "send test message" action. The password is never shown again
   after saving.
+- [x] **Work without email.** Administrators can activate an account by hand in the user list and
+  turn off email activation in the registration settings. Activation stays required by default.
 - [ ] **IP and email bans.** Extend account bans with IP addresses/ranges and email addresses,
   enforced on registration and login, with reasons, expiry, and audit entries.
 - [ ] **Link posting permission.** A rank permission for posting links, so new accounts can be

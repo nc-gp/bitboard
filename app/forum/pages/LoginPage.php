@@ -6,6 +6,7 @@ namespace App\Forum\Pages;
 
 use App\Classes\Database;
 use App\Classes\Template;
+use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Classes\PageBase;
 use App\Classes\SessionManager;
@@ -79,6 +80,13 @@ class LoginPage extends PageBase implements PageInterface
             $throttle->RecordFailure($accountId);
             SessionManager::AddInformation('login', Translator::Get('auth.login_invalid'), true);
             UrlManager::Redirect($this->serverPath . 'login');
+        }
+
+        // Accounts still waiting for a link can sign in once activation is turned off.
+        if (empty($account['email_verified_at']) && !($this->forumData->registration_email_activation ?? true))
+        {
+            AccountController::Activate($this->database, $accountId);
+            $account['email_verified_at'] = Timezone::StorageNow();
         }
 
         if (empty($account['email_verified_at']))

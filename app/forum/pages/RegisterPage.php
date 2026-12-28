@@ -148,6 +148,13 @@ class RegisterPage extends PageBase implements PageInterface
                 'email' => (string) $account['email'],
             ]);
 
+            if (!($this->forumData->registration_email_activation ?? true))
+            {
+                AccountController::Activate($this->database, (int) $account['id']);
+                SessionManager::AddInformation('login', Translator::Get('auth.registration_complete'), true, '53, 255, 53');
+                UrlManager::Redirect($this->serverPath . 'login');
+            }
+
             $sent = MailController::SendActivation($this->database, $this->forumData, $account);
 
             SessionManager::AddInformation(

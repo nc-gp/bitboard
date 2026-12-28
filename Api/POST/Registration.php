@@ -22,6 +22,7 @@ class Registration
     {
         $terms = $this->ReadString($data, 'registration_terms', 10, 2000, Translator::Get('admin.api.labels.registration_terms'));
         $enabled = $this->ReadBoolean($data, 'registration_enabled', Translator::Get('admin.api.labels.registration_enabled'));
+        $emailActivation = $this->ReadBoolean($data, 'registration_email_activation', Translator::Get('admin.api.labels.registration_email_activation'));
         $closedMessage = $this->ReadString($data, 'registration_closed_message', 0, 255, Translator::Get('admin.api.labels.registration_closed'));
         $minimumDelay = $this->ReadInteger($data, 'registration_min_delay', 0, 60, Translator::Get('admin.api.labels.registration_min_delay'));
         $ipLimit = $this->ReadInteger($data, 'registration_ip_limit', 1, 100, Translator::Get('admin.api.labels.registration_ip_limit'));
@@ -41,12 +42,13 @@ class Registration
 
         $db->Query(
             'UPDATE bit_settings
-                SET registration_terms = ?, registration_enabled = ?, registration_closed_message = ?,
+                SET registration_terms = ?, registration_enabled = ?, registration_email_activation = ?, registration_closed_message = ?,
                     registration_min_delay = ?, registration_ip_limit = ?,
                     registration_email_mode = ?, registration_email_domains = ?
                 WHERE settings_key = ?',
             $terms,
             $enabled,
+            $emailActivation,
             $closedMessage,
             $minimumDelay,
             $ipLimit,
@@ -69,6 +71,7 @@ class Registration
             'settings' => [
                 'registration_terms' => $terms,
                 'registration_enabled' => $enabled,
+                'registration_email_activation' => $emailActivation,
                 'registration_closed_message' => $closedMessage,
                 'registration_min_delay' => $minimumDelay,
                 'registration_ip_limit' => $ipLimit,
