@@ -186,17 +186,17 @@ footer .footer-separator {
     place-items: center;
     width: 48px;
     height: 48px;
-    border-radius: 50%;
-    background:
-        radial-gradient(closest-side, var(--primary) calc(100% - 3px), transparent calc(100% - 2px)),
-        conic-gradient(var(--link-color) calc(var(--progress) * 1turn), var(--opposite-x2) 0);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--primary);
+    border-radius: var(--border-radius);
+    /* The bar along the bottom edge shows the scroll progress. */
+    background: linear-gradient(var(--primary-inverse) 0 0) left bottom / calc(var(--progress) * 100%) 3px no-repeat var(--primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     color: var(--primary-inverse);
     text-decoration: none;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(16px) scale(0.9);
-    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+    transform: translateY(16px);
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s, background-color 0.2s, border-color 0.2s;
 }
 
 .back-to-top.is-visible {
@@ -215,13 +215,23 @@ footer .footer-separator {
     color: var(--primary-inverse);
 }
 
+.back-to-top:focus-visible {
+    border-color: var(--link-color);
+    background-color: var(--primary-hover);
+}
+
 .back-to-top:focus-visible i {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
 }
 
 @media (hover: hover) {
+    .back-to-top:hover {
+        border-color: var(--link-color);
+        background-color: var(--primary-hover);
+    }
+
     .back-to-top:hover i {
-        transform: translateY(-3px);
+        transform: translateY(-2px);
     }
 }
 
