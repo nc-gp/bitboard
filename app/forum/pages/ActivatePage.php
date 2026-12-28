@@ -7,9 +7,11 @@ namespace App\Forum\Pages;
 use App\Classes\Database;
 use App\Classes\Timezone;
 use App\Classes\PageBase;
+use App\Classes\Request;
 use App\Classes\SessionManager;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
+use App\Forum\Controllers\AddressBanController;
 use App\Forum\Controllers\MailController;
 use App\Interfaces\PageInterface;
 
@@ -64,6 +66,14 @@ class ActivatePage extends PageBase implements PageInterface
 
         $rank = $this->database->Query('SELECT rank_flags FROM bit_ranks WHERE id = ?', (int) $account['rank_id'])->FetchArray();
         $account['permissions'] = $rank['rank_flags'] ?? 0;
+        $blocked = AddressBanController::LoginBlock($this->database, $account, Request::Ip());
+
+        if ($blocked !== null)
+        {
+            SessionManager::AddInformation('login', $blocked, true);
+            UrlManager::Redirect($this->serverPath . 'login');
+        }
+
         SessionManager::Login($account);
         SessionManager::AddInformation('account', Translator::Get('auth.activation_success'), true, '53, 255, 53');
         UrlManager::Redirect($this->serverPath);

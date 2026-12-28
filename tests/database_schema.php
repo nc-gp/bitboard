@@ -12,6 +12,7 @@ use App\Classes\PasswordResetThrottle;
 use App\Classes\Schema;
 use App\Classes\Timezone;
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\AddressBanController;
 use App\Forum\Controllers\AttachmentController;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\BanController;
@@ -100,6 +101,7 @@ function createAllControllerTables(Database $db): void
     AccountController::CreateTable($db);
     MailController::CreateTable($db);
     BanController::CreateTable($db);
+    AddressBanController::CreateTable($db);
     LoginThrottle::CreateTable($db);
     RegistrationController::CreateTable($db);
     PasswordResetThrottle::CreateTable($db);

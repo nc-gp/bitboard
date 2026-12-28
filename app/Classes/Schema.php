@@ -29,6 +29,7 @@ final class Schema
         'bit_accounts',
         'bit_account_tokens',
         'bit_user_bans',
+        'bit_address_bans',
         'bit_login_attempts',
         'bit_registration_attempts',
         'bit_password_reset_attempts',
@@ -539,6 +540,33 @@ final class Schema
                     ['name' => 'fk_bans_user', 'columns' => ['user_id'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'CASCADE'],
                     ['name' => 'fk_bans_issuer', 'columns' => ['issued_by'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'SET NULL'],
                     ['name' => 'fk_bans_lifter', 'columns' => ['lifted_by'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'SET NULL'],
+                ],
+            ],
+
+            'bit_address_bans' => [
+                'columns' => [
+                    'id' => ['type' => 'int', 'length' => 11, 'unsigned' => true, 'auto_increment' => true],
+                    'ban_type' => ['type' => 'varchar', 'length' => 8],
+                    'ban_value' => ['type' => 'varchar', 'length' => 64],
+                    'range_from' => ['type' => 'varchar', 'length' => 32, 'default' => ''],
+                    'range_to' => ['type' => 'varchar', 'length' => 32, 'default' => ''],
+                    'issued_by' => ['type' => 'int', 'length' => 6, 'unsigned' => true, 'nullable' => true],
+                    'reason' => ['type' => 'varchar', 'length' => 500],
+                    'issued_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
+                    'expires_at' => ['type' => 'timestamp', 'nullable' => true, 'default' => null],
+                    'lifted_at' => ['type' => 'timestamp', 'nullable' => true, 'default' => null],
+                    'lifted_by' => ['type' => 'int', 'length' => 6, 'unsigned' => true, 'nullable' => true],
+                ],
+                'primary' => ['id'],
+                'indexes' => [
+                    ['name' => 'address_bans_value', 'columns' => ['ban_type', 'ban_value']],
+                    ['name' => 'address_bans_range', 'columns' => ['ban_type', 'range_from', 'range_to']],
+                    ['name' => 'fk_address_bans_issuer', 'columns' => ['issued_by']],
+                    ['name' => 'fk_address_bans_lifter', 'columns' => ['lifted_by']],
+                ],
+                'foreign' => [
+                    ['name' => 'fk_address_bans_issuer', 'columns' => ['issued_by'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'SET NULL'],
+                    ['name' => 'fk_address_bans_lifter', 'columns' => ['lifted_by'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'SET NULL'],
                 ],
             ],
 

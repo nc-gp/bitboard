@@ -11,6 +11,7 @@ use App\Classes\Permissions;
 use App\Classes\Schema;
 use App\Classes\Timezone;
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\AddressBanController;
 use App\Forum\Controllers\AttachmentController;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\BanController;
@@ -368,6 +369,36 @@ function runPortableFlowSuite(string $label, Database $db): void
     $expiredRow = BanController::GetByID($db, $expiredBanId);
     check(BanController::Status($expiredRow) === 'expired', $label . ': ban status computes expired');
     check(BanController::ExpiryLabel((string) ($expiredRow['expires_at'] ?? '')) !== '', $label . ': ban expiry label renders');
+
+    // IP and email bans.
+    $parsed = array_map(static fn(string $value): ?string => AddressBanController::Parse($value)['value'] ?? null, [
+        ' Bad@Example.Test ', '203.0.113.77/24', '203.0.113.7', '2001:DB8::1/32', '::ffff:10.0.0.1', '10.0.0.0/8', '203.0.113.7/32',
+    ]);
+    check($parsed === ['bad@example.test', '203.0.113.0/24', '203.0.113.7', '2001:db8::/32', '10.0.0.1', '10.0.0.0/8', '203.0.113.7'], $label . ': ban addresses are normalized');
+
+    foreach (['', 'nonsense', 'a@', '10.0.0.0/7', '0.0.0.0/0', '10.0.0.1/33', '10.0.0.1/', '10.0.0.1/8/8', '2000::/3', '::/16', '::/0', '2001:db8::/129', '10.0.0.1/-1'] as $invalid)
+        check(AddressBanController::Parse($invalid) === null, $label . ': ban address "' . $invalid . '" is rejected');
+
+    $rangeBan = AddressBanController::Create($db, AddressBanController::Parse('203.0.113.0/24'), $adminId, 'Range reason', 7);
+    AddressBanController::Create($db, AddressBanController::Parse('2001:db8::/33'), $adminId, 'IPv6 reason', 0);
+    $emailBan = AddressBanController::Create($db, AddressBanController::Parse('Bad@example.test'), $adminId, 'Email reason', 0);
+    $matches = array_map(static fn(string $ip): bool => !empty(AddressBanController::FindForIp($db, $ip)), [
+        '203.0.113.0', '203.0.113.255', '::ffff:203.0.113.9', '203.0.112.255', '203.0.114.0', '2001:db8:7fff::1', '2001:db8:8000::1', 'invalid',
+    ]);
+    check($matches === [true, true, true, false, false, true, false, false], $label . ': IP bans match exactly their range');
+    check(!empty(AddressBanController::FindForEmail($db, 'BAD@Example.test')) && empty(AddressBanController::FindForEmail($db, 'good@example.test')), $label . ': email bans ignore letter case');
+    check(AddressBanController::HasActive($db, AddressBanController::Parse('203.0.113.5/24')), $label . ': duplicate address ban is detected');
+
+    $member = ['permissions' => 0, 'email' => 'bad@example.test'];
+    check(str_contains((string) AddressBanController::LoginBlock($db, $member, '203.0.113.9'), 'Range reason'), $label . ': IP ban blocks login with its reason');
+    check(str_contains((string) AddressBanController::LoginBlock($db, $member, '192.0.2.1'), 'Email reason'), $label . ': email ban blocks login with its reason');
+    check(AddressBanController::LoginBlock($db, ['permissions' => App\Classes\Permissions::ADMIN_PANEL_ACCESS] + $member, '203.0.113.9') === null, $label . ': address bans do not lock staff out');
+
+    AddressBanController::Lift($db, $rangeBan, $adminId);
+    $db->Query('UPDATE bit_address_bans SET expires_at = ? WHERE id = ?', '2020-01-01 00:00:00', $emailBan);
+    check(AddressBanController::LoginBlock($db, $member, '203.0.113.9') === null, $label . ': lifted and expired address bans stop blocking');
+    check([AddressBanController::Count($db, 'all'), AddressBanController::Count($db, 'active'), AddressBanController::Count($db, 'expired'), AddressBanController::Count($db, 'lifted')] === [3, 1, 1, 1], $label . ': address ban counts work');
+    check(count(AddressBanController::GetPage($db, 'all', 1, 1)) === 1, $label . ': address ban list pagination works');
 
     // Settings and theme resolution.
     $db->Query("UPDATE bit_settings SET forum_name = ?, forum_description = ? WHERE settings_key = 'core'", 'Flow Forum Updated', 'Updated description');

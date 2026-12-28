@@ -63,6 +63,14 @@ registration, account settings, admin pages, and admin API flows.
   Settings > Limits. Members are tracked by account and guests by IP address; staff are exempt.
   Rejected requests get status 429 with a `Retry-After` header. If the check itself fails, the
   request is allowed and the error is logged.
+- **IP and email bans** (`app/forum/controllers/AddressBanController.php`,
+  `app/migrations/006_address_bans.php`): single addresses, CIDR ranges, and exact email
+  addresses, managed under Bans > IP and email. They block registration, password and provider
+  login, activation links, and changing an account to a banned email. Password login reports a
+  ban only after the password is verified. Staff are exempt at login, and administrators cannot
+  ban their own address. Sessions that are already open stay valid; ban the account to end them.
+  The address is `REMOTE_ADDR`, so behind a reverse proxy the web server must restore the real
+  client address first, or a ban would match every visitor.
 - **POST-only logout** (`app/forum/pages/LogoutPage.php` and bundled themes/widgets):
   logout requires a POST request with a valid CSRF token. GET requests and invalid
   tokens leave the session intact.

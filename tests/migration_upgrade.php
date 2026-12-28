@@ -139,6 +139,12 @@ try
     $activation = $db->Query('SELECT registration_email_activation FROM bit_settings')->FetchArray();
     check((int) $activation['registration_email_activation'] === 1, 'upgrade: email activation stays required');
 
+    // An installation from before address bans gets the table.
+    $db->Query('DROP TABLE bit_address_bans');
+    $db->Query('DELETE FROM bit_migrations WHERE version = 6');
+    check(array_column(Migrator::Run($db), 'version') === [6], 'upgrade: address ban migration runs on an older database');
+    check($db->TableExists('bit_address_bans'), 'upgrade: address ban table is added');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)

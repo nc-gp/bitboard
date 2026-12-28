@@ -1476,6 +1476,22 @@ a.admin-stat:hover {
     border-radius: var(--border-radius);
 }
 
+.admin-ban-tabs {
+    margin-bottom: 16px;
+}
+
+.admin-ban-form .admin-ban-address {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    overflow-wrap: anywhere;
+}
+
+.admin-ban-address input {
+    flex-shrink: 0;
+    margin: 0.15em 0 0;
+}
+
 .admin-ban-reason-cell {
     max-width: 34ch;
     overflow-wrap: anywhere;

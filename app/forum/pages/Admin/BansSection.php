@@ -19,10 +19,70 @@ class BansSection extends AdminSection
 {
     public function Handle(): string
     {
+        if (($this->forumData->actionParameters[2] ?? '') === 'addresses')
+            return (new AddressBansSection($this->context))->Handle();
+
         if (Request::IsPost())
             $this->HandleBanSubmission();
 
         return $this->BuildBans();
+    }
+
+    /**
+     * Tabs shared by the account and address ban lists.
+     */
+    public static function Tabs(AdminPageContext $context, string $current): string
+    {
+        $items = '';
+
+        foreach (['' => ['ban_accounts', 'ti-user'], 'addresses' => ['ban_addresses', 'ti-world']] as $key => [$label, $icon])
+        {
+            $item = new Template('admin/main/settings', 'tab_item');
+            $item->AddEscapedEntry('{url}', $context->AdminUrl('bans' . ($key !== '' ? '/' . $key : '')));
+            $item->AddEscapedEntry('{label}', Translator::Get('admin.pages.' . $label));
+            $item->AddEscapedEntry('{icon}', $icon);
+            $item->AddEscapedEntry('{active_class}', $key === $current ? ' is-active' : '');
+            $item->AddEntry('{aria_current}', $key === $current ? ' aria-current="page"' : '');
+            $item->Replace();
+            $items .= $item->template;
+        }
+
+        $nav = new Template('admin/main/bans', 'tabs');
+        $nav->AddEntry('{items}', $items);
+        $nav->Replace();
+
+        return $nav->template;
+    }
+
+    public static function StatusOptions(string $status): string
+    {
+        return AdminUi::Option('all', Translator::Get('admin.status.all_records'), $status === 'all')
+            . AdminUi::Option('active', Translator::Get('admin.status.active'), $status === 'active')
+            . AdminUi::Option('expired', Translator::Get('admin.status.expired'), $status === 'expired')
+            . AdminUi::Option('lifted', Translator::Get('admin.status.lifted'), $status === 'lifted');
+    }
+
+    public static function StatusLabel(array $ban): string
+    {
+        return Translator::Get('admin.status.' . match (BanController::Status($ban))
+        {
+            'lifted' => 'lifted',
+            'expired' => 'expired',
+            default => empty($ban['expires_at']) ? 'permanent' : 'active',
+        });
+    }
+
+    public static function StatusMeta(array $ban): string
+    {
+        if (BanController::Status($ban) !== 'lifted')
+            return '';
+
+        $meta = new Template('admin/main/bans', 'status_meta');
+        $meta->AddEscapedEntry('{lifter}', $ban['lifter_name'] ?: Translator::Get('admin.status.deleted_user'));
+        $meta->AddEscapedEntry('{lifted_at}', RelativeTime::Convert($ban['lifted_at']));
+        $meta->Replace();
+
+        return $meta->template;
     }
 
     private function HandleBanSubmission(): void
@@ -136,23 +196,6 @@ class BansSection extends AdminSection
         foreach ($bans as $ban)
         {
             $banStatus = BanController::Status($ban);
-            $statusLabel = match ($banStatus)
-            {
-                'lifted' => Translator::Get('admin.status.lifted'),
-                'expired' => Translator::Get('admin.status.expired'),
-                default => empty($ban['expires_at']) ? Translator::Get('admin.status.permanent') : Translator::Get('admin.status.active'),
-            };
-            $statusMeta = '';
-
-            if ($banStatus === 'lifted')
-            {
-                $meta = new Template('admin/main/bans', 'status_meta');
-                $meta->AddEscapedEntry('{lifter}', $ban['lifter_name'] ?: Translator::Get('admin.status.deleted_user'));
-                $meta->AddEscapedEntry('{lifted_at}', RelativeTime::Convert($ban['lifted_at']));
-                $meta->Replace();
-                $statusMeta = $meta->template;
-            }
-
             $action = '';
 
             if (
@@ -178,8 +221,8 @@ class BansSection extends AdminSection
             $row->AddEscapedEntry('{issuer}', $ban['issuer_name'] ?: Translator::Get('admin.status.deleted_user'));
             $row->AddEscapedEntry('{expires_at}', BanController::ExpiryLabel(is_string($ban['expires_at']) ? $ban['expires_at'] : null));
             $row->AddEntry('{status_class}', $banStatus);
-            $row->AddEscapedEntry('{status_label}', $statusLabel);
-            $row->AddEntry('{status_meta}', $statusMeta);
+            $row->AddEscapedEntry('{status_label}', self::StatusLabel($ban));
+            $row->AddEntry('{status_meta}', self::StatusMeta($ban));
             $row->AddEntry('{action}', $action);
             $row->Replace();
             $rows .= $row->template;
@@ -187,11 +230,6 @@ class BansSection extends AdminSection
 
         if ($rows === '')
             $rows = (new Template('admin/main/bans', 'empty'))->template;
-
-        $statusOptions = AdminUi::Option('all', Translator::Get('admin.status.all_records'), $status === 'all')
-            . AdminUi::Option('active', Translator::Get('admin.status.active'), $status === 'active')
-            . AdminUi::Option('expired', Translator::Get('admin.status.expired'), $status === 'expired')
-            . AdminUi::Option('lifted', Translator::Get('admin.status.lifted'), $status === 'lifted');
 
         $pagination = '';
 
@@ -202,7 +240,8 @@ class BansSection extends AdminSection
         }
 
         $content = new Template('admin/main', 'bans');
-        $content->AddEntry('{status_options}', $statusOptions);
+        $content->AddEntry('{tabs}', self::Tabs($this->context, ''));
+        $content->AddEntry('{status_options}', self::StatusOptions($status));
         $content->AddEscapedEntry('{total_label}', AdminUi::CountLabel($total, 'ban record'));
         $content->AddEntry('{pagination}', $pagination);
         $content->AddEntry('{rows}', $rows);

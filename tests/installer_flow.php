@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 5, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 6, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1396,6 +1396,56 @@ try
     @unlink($guestJar);
     $guestSecond = curlRequest('GET', $baseUrl . 'search/page/1?q=other', $guestJar);
     check($guestFirst['status'] === 200 && $guestSecond['status'] === 429, $driver . ' flood: guests are limited by IP even without cookies');
+
+    // IP and email bans: the admin list, registration, login, and the member ban form.
+    $addressUrl = $baseUrl . 'admin/bans/addresses';
+    $banAddress = static fn(string $address): array => curlRequest('POST', $addressUrl, $jar, [
+        'csrf_token' => $apiCsrf, 'action' => 'ban', 'address' => $address, 'reason' => 'Address <b>reason</b>', 'duration' => '7',
+    ], false);
+    $loginAs = static function (string $username, string $password) use ($baseUrl, $work): string {
+        $cookies = $work . DIRECTORY_SEPARATOR . 'address-cookies.txt';
+        @unlink($cookies);
+        $page = curlRequest('GET', $baseUrl . 'login', $cookies);
+        curlRequest('POST', $baseUrl . 'login/process', $cookies, ['username' => $username, 'password' => $password, 'csrf_token' => extractCsrf($page['body'])], false);
+        return curlRequest('GET', $baseUrl . 'login', $cookies)['body'];
+    };
+
+    $res = curlRequest('POST', $addressUrl, $jar, ['csrf_token' => 'wrong', 'action' => 'ban', 'address' => 'flood@example.test', 'reason' => 'No token', 'duration' => '7'], false);
+    check(App\Forum\Controllers\AddressBanController::Count($securityDb, 'all') === 0, $driver . ' address bans: a wrong CSRF token is rejected');
+    $res = curlRequest('GET', $addressUrl, $floodJar, null, false);
+    check($res['status'] !== 200 || !str_contains($res['body'], 'name="address"'), $driver . ' address bans: members cannot open the list');
+    $res = $banAddress('127.0.0.0/8');
+    check($res['status'] === 200 && str_contains($res['body'], 'You cannot ban your own address') && str_contains($res['body'], 'value="127.0.0.0/8"'), $driver . ' address bans: own IP range is refused and the form keeps its values');
+    $res = $banAddress('Flood@Example.test');
+    check($res['status'] === 302, $driver . ' address bans: an email ban is stored');
+    $res = $banAddress('flood@example.test');
+    check(str_contains($res['body'], 'already has an active ban') && str_contains($res['body'], 'Address &lt;b&gt;reason&lt;/b&gt;') && !str_contains($res['body'], '<b>reason</b>'), $driver . ' address bans: duplicates are refused and the list is escaped');
+    check(str_contains($loginAs('floodmember', 'FloodPass1!'), 'This email address is blocked'), $driver . ' address bans: a banned email cannot sign in');
+    check(!str_contains($loginAs('floodmember', 'WrongPass1!'), 'This email address is blocked'), $driver . ' address bans: a wrong password does not reveal the ban');
+
+    $emailBanID = (int) $securityDb->Query('SELECT MAX(id) AS id FROM bit_address_bans')->FetchArray()['id'];
+    $res = curlRequest('POST', $addressUrl, $jar, ['csrf_token' => $apiCsrf, 'action' => 'lift', 'ban_id' => (string) $emailBanID], false);
+    check($res['status'] === 302 && App\Forum\Controllers\AddressBanController::Count($securityDb, 'active') === 0, $driver . ' address bans: a ban can be lifted');
+    $loginAs('floodmember', 'FloodPass1!');
+    $lastIp = $securityDb->Query('SELECT last_ip FROM bit_accounts WHERE id = ?', $floodUserID)->FetchArray()['last_ip'];
+    check($lastIp === '127.0.0.1', $driver . ' address bans: signing in works again and records the IP address');
+
+    $ipBanID = App\Forum\Controllers\AddressBanController::Create($securityDb, App\Forum\Controllers\AddressBanController::Parse('127.0.0.1'), $adminID, 'Shared network', 0);
+    check(str_contains($loginAs('floodmember', 'FloodPass1!'), 'Access from your network is blocked'), $driver . ' address bans: a banned IP address cannot sign in');
+    $addressAudit = $securityDb->Query("SELECT COUNT(*) AS total FROM bit_audit_log WHERE action IN ('address.ban', 'address.unban')")->FetchArray();
+    check((int) $addressAudit['total'] === 2, $driver . ' address bans: adding and lifting are audited');
+    $securityDb->Query('DELETE FROM bit_address_bans WHERE id = ?', $ipBanID);
+
+    $res = curlRequest('GET', $baseUrl . 'admin/users/page/1?q=floodmember', $jar);
+    check(str_contains($res['body'], 'name="ban_email"') && str_contains($res['body'], 'name="ban_ip"'), $driver . ' address bans: the member ban form offers the email and last IP address');
+    curlRequest('POST', $baseUrl . 'admin/users', $jar, [
+        'csrf_token' => $apiCsrf, 'action' => 'ban', 'user_id' => (string) $floodUserID, 'reason' => 'Ban with email', 'duration' => '7', 'ban_email' => '1', 'ban_ip' => '1',
+    ], false);
+    $formBans = $securityDb->Query('SELECT ban_value FROM bit_address_bans WHERE lifted_at IS NULL')->FetchAll();
+    check(array_column($formBans, 'ban_value') === ['flood@example.test'], $driver . ' address bans: the member ban form bans the email but not the own IP address');
+    $securityDb->Query('DELETE FROM bit_address_bans');
+    $securityDb->Query('DELETE FROM bit_user_bans WHERE user_id = ?', $floodUserID);
+    @unlink($work . DIRECTORY_SEPARATOR . 'address-cookies.txt');
 
     $securityDb->Query('DELETE FROM bit_reports WHERE reporter_id = ?', $floodUserID);
     foreach ($floodThreads as $floodThreadID)

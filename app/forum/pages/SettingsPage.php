@@ -24,6 +24,7 @@ use App\Classes\UrlManager;
 use App\Forum\Controllers\SettingsController;
 use App\Forum\Controllers\MailController;
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\AddressBanController;
 use App\Forum\Widgets\NotifyWidget;
 
 use App\Interfaces\PageInterface;
@@ -98,6 +99,14 @@ class SettingsPage extends PageBase implements PageInterface
 
         $oldEmail = (string) (SessionManager::UserValue('email', '') ?? '');
         $emailChanged = strcasecmp($oldEmail, $email) !== 0;
+
+        if ($emailChanged)
+        {
+            $blocked = AddressBanController::EmailBlock($this->database, $email);
+
+            if ($blocked !== null)
+                $this->Fail($blocked);
+        }
 
         if ($password !== '' || $passwordConfirm !== '')
         {

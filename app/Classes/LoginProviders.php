@@ -6,6 +6,7 @@ namespace App\Classes;
 
 use App\Classes\Mods\ModManager;
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\AddressBanController;
 use App\Forum\Controllers\RegistrationController;
 
 /**
@@ -210,13 +211,14 @@ final class LoginProviders
         $rank = $db->Query('SELECT rank_flags FROM bit_ranks WHERE id = ?', $account['rank_id'])->FetchArray();
         $account['permissions'] = $rank['rank_flags'] ?? 0;
 
+        $blocked = AddressBanController::LoginBlock($db, $account, Request::Ip());
+
+        if ($blocked !== null)
+            throw new LoginProviderException($blocked);
+
         SessionManager::Login($account);
 
-        $db->Query('UPDATE bit_accounts SET last_login = ?, last_ip = ? WHERE id = ?',
-            Timezone::StorageNow(),
-            Request::Ip(),
-            $userId
-        );
+        AccountController::RecordLogin($db, $userId);
 
         ModManager::Dispatch('user.login', [
             'user_id' => (int) $account['id'],
@@ -261,6 +263,11 @@ final class LoginProviders
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
             throw new LoginProviderException(Translator::Get('oauth.email_required'));
+
+        $blocked = AddressBanController::IpBlock($db, Request::Ip()) ?? AddressBanController::EmailBlock($db, $email);
+
+        if ($blocked !== null)
+            throw new LoginProviderException($blocked);
 
         $emailMode = (string) ($forumData->registration_email_mode ?? 'off');
 

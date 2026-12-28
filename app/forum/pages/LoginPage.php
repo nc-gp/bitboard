@@ -17,6 +17,7 @@ use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\AddressBanController;
 use App\Forum\Controllers\MailController;
 use App\Interfaces\PageInterface;
 
@@ -82,6 +83,16 @@ class LoginPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
+        $permissions = $this->database->Query('SELECT rank_flags FROM bit_ranks WHERE id = ?', $account['rank_id'])->FetchArray();
+        $account['permissions'] = $permissions['rank_flags'];
+        $blocked = AddressBanController::LoginBlock($this->database, $account, Request::Ip());
+
+        if ($blocked !== null)
+        {
+            SessionManager::AddInformation('login', $blocked, true);
+            UrlManager::Redirect($this->serverPath . 'login');
+        }
+
         // Accounts still waiting for a link can sign in once activation is turned off.
         if (empty($account['email_verified_at']) && !($this->forumData->registration_email_activation ?? true))
         {
@@ -100,11 +111,9 @@ class LoginPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
-        $permissions = $this->database->Query('SELECT rank_flags FROM bit_ranks WHERE id = ?', $account['rank_id'])->FetchArray();
-        $account['permissions'] = $permissions['rank_flags'];
-
         SessionManager::Login($account);
         $throttle->ClearFailures($accountId);
+        AccountController::RecordLogin($this->database, $accountId);
 
         ModManager::Dispatch('user.login', [
             'user_id' => (int) $account['id'],

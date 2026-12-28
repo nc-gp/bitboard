@@ -45,6 +45,8 @@ class AuditController
         'user.activate' => 'User activated',
         'user.ban' => 'User banned',
         'user.unban' => 'User unbanned',
+        'address.ban' => 'Address banned',
+        'address.unban' => 'Address ban lifted',
         'thread.pin' => 'Thread pinned',
         'thread.unpin' => 'Thread unpinned',
         'thread.lock' => 'Thread locked',

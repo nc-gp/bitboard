@@ -12,6 +12,7 @@ use App\Classes\UrlManager;
 use App\Classes\Template;
 use App\Classes\Translator;
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\AddressBanController;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\BanController;
 use App\Forum\Controllers\RankController;
@@ -148,6 +149,18 @@ class UsersSection extends AdminSection
                         'user',
                         $userID
                     );
+
+                    foreach (['ban_email' => 'email', 'ban_ip' => 'last_ip'] as $field => $column)
+                    {
+                        $address = Request::HasPost($field) ? AddressBanController::Parse((string) ($user[$column] ?? '')) : null;
+                        $error = $address !== null
+                            ? AddressBansSection::Issue($this->database, $address, $reason, $durationDays)
+                            : null;
+
+                        // The account ban is already stored, so only report what was skipped.
+                        if ($error !== null && $error !== 'address_already_banned')
+                            $this->Flash($address['value'] . ': ' . Translator::Get('admin.errors.' . $error), false);
+                    }
                 }
                 else
                 {
@@ -276,6 +289,30 @@ class UsersSection extends AdminSection
         return $options;
     }
 
+    /**
+     * Checkboxes that extend an account ban to the member's email and last IP address.
+     */
+    private function BuildAddressOptions(array $user): string
+    {
+        $options = '';
+
+        foreach (['email' => 'ban_email', 'last_ip' => 'ban_ip'] as $column => $name)
+        {
+            $address = AddressBanController::Parse((string) ($user[$column] ?? ''));
+
+            if ($address === null)
+                continue;
+
+            $option = new Template('admin/main/users', 'ban_address');
+            $option->AddEntry('{name}', $name);
+            $option->AddEscapedEntry('{label}', Translator::Get('admin.pages.' . $name, ['address' => $address['value']]));
+            $option->Replace();
+            $options .= $option->template;
+        }
+
+        return $options;
+    }
+
     private function BuildUserRow(
         array $user,
         array $ranks,
@@ -343,6 +380,7 @@ class UsersSection extends AdminSection
                 $modal->AddEscapedEntry('{user_id}', $userID);
                 $modal->AddEscapedEntry('{username}', $user['username']);
                 $modal->AddEntry('{duration_options}', $this->BuildDurationOptions());
+                $modal->AddEntry('{address_options}', $this->BuildAddressOptions($user));
                 $modal->Replace();
                 $banModal = $modal->template;
             }

@@ -22,6 +22,7 @@ app/migrations/002_password_reset_attempts.php  password reset throttle table
 app/migrations/003_flood_control.php         flood control settings and table
 app/migrations/004_smtp_transport.php        SMTP settings
 app/migrations/005_registration_email_activation.php  email activation setting
+app/migrations/006_address_bans.php           IP and email ban table
 ```
 
 Controllers, pages, widgets, mods, and tools keep calling the same facade:
@@ -117,7 +118,7 @@ semantics as MySQLi:
 
 ## Schema
 
-`app/Classes/Schema.php` is the single source of table definitions for all 27
+`app/Classes/Schema.php` is the single source of table definitions for all 28
 core tables, including `bit_settings` and `bit_migrations`. Every
 `CreateTable()` method delegates to `Schema::CreateTable()`.
 
@@ -141,8 +142,9 @@ forgot-password throttle table for existing installs. `003_flood_control.php`
 adds the flood control settings and the `bit_flood_control` table.
 `004_smtp_transport.php` adds the SMTP settings.
 `005_registration_email_activation.php` adds the email activation setting.
+`006_address_bans.php` adds the `bit_address_bans` table.
 
-- Future migrations continue sequentially from `006`.
+- Future migrations continue sequentially from `007`.
 - Each migration file returns `version`, `name`, and an `up` callable; versions
   must match filenames and stay sequential.
 - Migrations run on both drivers in order and are recorded only after the

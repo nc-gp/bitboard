@@ -19,6 +19,15 @@ class AccountController
     /**
      * Get one account together with its rank name and flags.
      */
+    public static function RecordLogin(Database $db, int $userID): void
+    {
+        $db->Query('UPDATE bit_accounts SET last_login = ?, last_ip = ? WHERE id = ?',
+            Timezone::StorageNow(),
+            Request::Ip(),
+            $userID
+        );
+    }
+
     public static function GetWithRank(Database $db, int $userID): array
     {
         return $db->Query('SELECT a.*, r.rank_name, r.rank_flags, r.rank_position
@@ -67,7 +76,7 @@ class AccountController
         $parameters[] = $limit;
         $parameters[] = $offset;
 
-        return $db->Query('SELECT a.id, a.username, a.email, a.email_verified_at, a.reg_date, a.reputation, a.last_active, a.rank_id,
+        return $db->Query('SELECT a.id, a.username, a.email, a.last_ip, a.email_verified_at, a.reg_date, a.reputation, a.last_active, a.rank_id,
                 r.rank_name, r.rank_position,
                 (SELECT COUNT(*) FROM bit_posts AS p WHERE p.user_id = a.id) AS post_count,
                 (SELECT COUNT(*) FROM bit_threads AS t WHERE t.user_id = a.id) AS thread_count

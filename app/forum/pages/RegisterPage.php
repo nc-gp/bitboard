@@ -20,6 +20,7 @@ use App\Classes\UrlManager;
 use App\Classes\UsernameUtils;
 
 use App\Forum\Controllers\AccountController;
+use App\Forum\Controllers\AddressBanController;
 use App\Forum\Controllers\MailController;
 use App\Forum\Controllers\RegistrationController;
 use App\Forum\Widgets\NotifyWidget;
@@ -81,6 +82,11 @@ class RegisterPage extends PageBase implements PageInterface
             $this->Fail(Translator::Get('auth.registration_too_fast'));
 
         $ipAddress = Request::Ip();
+        $blocked = AddressBanController::IpBlock($this->database, $ipAddress);
+
+        if ($blocked !== null)
+            $this->Fail($blocked);
+
         $ipLimit = max(1, min(100, (int) ($this->forumData->registration_ip_limit ?? 5)));
 
         if (RegistrationController::IsIpBlocked($this->database, $ipAddress, $ipLimit))
@@ -98,6 +104,11 @@ class RegisterPage extends PageBase implements PageInterface
 
         if (!EmailUtils::Validate($email) || mb_strlen($email) > 64)
             $this->Fail(Translator::Get('auth.invalid_email'));
+
+        $blocked = AddressBanController::EmailBlock($this->database, $email);
+
+        if ($blocked !== null)
+            $this->Fail($blocked);
 
         if (!PasswordUtils::IsValid($password))
             $this->Fail(Translator::Get('auth.password_policy'));

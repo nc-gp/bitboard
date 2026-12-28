@@ -190,7 +190,7 @@ class BanController
     /**
      * @return array<int, string>
      */
-    private static function StatusParameters(string $status): array
+    public static function StatusParameters(string $status): array
     {
         return in_array($status, ['active', 'expired'], true) ? [Timezone::StorageNow()] : [];
     }
