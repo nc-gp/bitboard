@@ -88,6 +88,7 @@ a:hover {
         --primary-hover: #9331ff;
         --primary-focus: rgba(112, 39, 195, 0.4);
         --primary-inverse: #FFF;
+        --background-color: #000;
         --opposite: rgba(255, 255, 255, 0.05);
         --opposite-x2: rgba(255, 255, 255, 0.1);
         --muted-text: #aab6c0;
