@@ -1,9 +1,14 @@
 #mem-container {
-    display: flex;
-    flex-wrap: wrap;
-    padding: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: 40px;
+    padding: 20px 40px;
     margin: auto;
     max-width: 1200px;
+}
+
+#mem-container > .bb-state {
+    grid-column: 1 / -1;
 }
 
 #members_toolbar {
@@ -36,8 +41,8 @@
 }
 
 #members_toolbar select {
-    flex: 0 0 210px;
-    width: 210px;
+    flex: 0 0 auto;
+    width: auto;
     padding-top: 0;
     padding-bottom: 0;
 }
@@ -77,39 +82,47 @@
 }
 
 .member {
-    margin: 20px;
+    container-type: inline-size;
+    min-width: 0;
     border-radius: 10px;
-    width: calc(33.333% - 40px);
-    max-width: 350px;
     overflow: visible;
     position: relative;
     background: var(--opposite);
     border: 1px solid var(--opposite-x2);
 }
 
-@media (max-width: 900px) {
-    .member {
-        width: calc(50% - 40px);
-    }
+/* Keep an open tooltip above the neighbouring cards. */
+.member:hover,
+.member:focus-within {
+    z-index: 2;
 }
 
-@media (max-width: 620px) {
-    #mem-container,
+@media (max-width: 900px) {
+    #mem-container {
+        gap: 20px;
+        padding: 20px 0;
+    }
+
     #members_toolbar {
         padding: 0;
     }
+}
 
+@media (max-width: 720px) {
     #members_toolbar form {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;
     }
 
     #members_toolbar input {
-        flex-basis: calc(100% - 54px);
+        width: 100%;
     }
 
     #members_toolbar button {
+        grid-area: 1 / 2;
         justify-content: center;
+        justify-self: end;
         width: 46px;
         padding: 0 !important;
     }
@@ -119,24 +132,20 @@
     }
 
     #members_toolbar select {
-        flex: 1 1 auto;
-        width: auto;
+        width: 100%;
+        min-width: 0;
+        padding-left: 12px;
     }
 
-    .member {
-        width: 100%;
-        max-width: none;
-        margin: 10px 0;
+    .members-reset {
+        padding: 0;
     }
 }
 
 .member-container {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
     align-items: flex-start;
-    align-content: stretch;
     width: 100%;
     background-color: var(--opposite);
 }
@@ -145,11 +154,9 @@
     padding: 20px 5px 20px 20px;
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: flex-start;
     align-items: center;
-    align-content: center;
-    width: 56%;
+    flex: 1;
+    min-width: 0;
 }
 
 .member-info {
@@ -157,6 +164,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
+    gap: 4px 12px;
     align-items: center;
     font-size: 15px;
 }
@@ -168,11 +176,8 @@
 .member-info_top {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    flex-shrink: 0;
     align-items: flex-start;
-    align-content: center;
-    width: 44%;
 }
 
 .member-info_top button {
@@ -206,8 +211,6 @@
     font-size: 22px;
     margin-left: 2px;
 }
-
-.member-info-data {}
 
 .member-f_contact {
     display: flex;
@@ -264,4 +267,40 @@
 
 .member-rank {
     font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Anchor tooltips to the whole tab row so they stay inside the card. */
+@container (max-width: 430px) {
+    .member-info_top {
+        position: relative;
+    }
+
+    .member-info_top .member-info_side[data-tooltip-position] {
+        position: static;
+    }
+
+    .member-info_top .member-info_side[data-tooltip-position]::after {
+        right: 5px;
+        max-width: calc(100cqw - 10px);
+    }
+}
+
+/* Narrow cards: the stat tabs hang above the name instead of squeezing it. */
+@container (max-width: 335px) {
+    .member-header {
+        padding: 44px 16px 16px;
+    }
+
+    .member-info {
+        padding: 14px 16px;
+        font-size: 14px;
+    }
+
+    .member-info_top {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
 }
