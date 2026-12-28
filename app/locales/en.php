@@ -103,7 +103,7 @@ return [
         'offline_staff' => 'Forum is offline. Staff can still browse.',
     ],
     'footer' => [
-        'description' => 'A lightweight, pure-PHP forum for communities of any size.',
+        'description' => 'A lightweight, pure-PHP forum for your community.',
         'explore' => 'Explore',
         'project' => 'Project',
         'home' => 'Home',
