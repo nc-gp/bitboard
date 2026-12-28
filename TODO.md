@@ -54,7 +54,6 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 
 - [ ] **Merge threads** and **split selected posts** into a new thread.
 - [ ] **Bulk actions:** select multiple threads or posts to move, lock, or delete.
-- [ ] **Moved-thread redirect:** optionally leave a link in the original forum.
 - [ ] **Staff notes** on member accounts, visible only to staff.
 - [ ] **Post IP addresses:** store the author IP for threads and replies, show it only to authorized
   staff, find accounts sharing an address, and purge old addresses after a retention period.
@@ -64,8 +63,6 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
   signature, and delete an account with a choice of keeping or removing its content.
 - [ ] **Staff alerts** for new reports and, optionally, new registrations, as notifications and
   email.
-- [ ] **Advanced member search for staff:** by email, IP address, registration date, last activity,
-  and post count.
 
 ### Stage 4 — Permissions and engagement
 
@@ -73,10 +70,8 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
   subforum. Must also cover search, feeds, sitemap, profiles, notifications, and attachments.
 - [ ] **Email notifications** for replies in subscribed threads and new threads in watched forums,
   with account preferences and an unsubscribe link. Depends on the SMTP transport.
-- [ ] **Automatic rank promotion** after a configurable number of posts.
 - [ ] **"Remember me" sign-in** with rotating, revocable tokens, cleared on password change.
 - [ ] **Longer posts:** raise the 4000-character content limit and make it configurable.
-- [ ] **Email digests:** optional daily or weekly activity summary. Depends on the SMTP transport.
 - [ ] **Rank permissions for browsing:** separate access to search, the member list, and profiles,
   including guests.
 - [ ] **Default rank for new members** selectable in the admin panel.
@@ -87,9 +82,6 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Board announcement** shown at the top of the forum, managed in the admin panel.
 - [ ] **New version notice** in the admin panel, without automatic installation.
 - [ ] **Board logo and default avatar** uploaded from the admin panel.
-- [ ] **Embedded video:** click-to-load players for YouTube links in posts, using the no-cookie
-  domain.
-- [ ] **Counter rebuild command** in `tools/bitboard.php` for cached post, like, and last-post data.
 - [ ] **Public rules page** managed in the admin panel and linked from the footer.
 
 ---
