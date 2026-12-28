@@ -152,9 +152,11 @@ header nav a {
     background-color: var(--primary-focus);
 }
 
-.nav-user-avatar {
+#user-managment .nav-user-avatar {
     display: flex;
     flex-shrink: 0;
+    margin: 0;
+    padding: 0;
 }
 
 .notification-center {
@@ -546,6 +548,13 @@ header nav a {
     color: var(--primary);
 }
 
+/* Phones, also held sideways, show the avatar without the name. */
+@media (max-width: 960px) {
+    #user-managment .username {
+        display: none;
+    }
+}
+
 /* Phone app bar: the banner scrolls away, the bar stays pinned on top. */
 @media (max-width: 760px) {
     .bit-container > header {
@@ -577,10 +586,6 @@ header nav a {
 
     nav i {
         font-size: 1.25rem;
-    }
-
-    #user-managment .username {
-        display: none;
     }
 
     .notification-center {

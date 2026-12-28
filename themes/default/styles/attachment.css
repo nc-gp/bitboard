@@ -98,7 +98,12 @@
     font-size: 1rem;
 }
 
-.attachment-input {
+.attachment-upload {
+    position: relative;
+}
+
+/* The type selector outranks the full width of regular inputs */
+.attachment-input[type="file"] {
     position: absolute;
     width: 1px;
     height: 1px;

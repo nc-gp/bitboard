@@ -108,6 +108,7 @@ class HeaderWidget
 
         $userTemplate = new Template('header/nav', 'user');
         $userTemplate->AddEntry('{avatar}', AvatarUtils::GetPath((string) (SessionManager::UserValue('avatar') ?? 'default.webp')));
+        $userTemplate->AddEscapedEntry('{user_id}', SessionManager::UserId());
         $userTemplate->AddEscapedEntry('{username}', SessionManager::UserValue('username', ''));
         $userTemplate->AddEntry('{notification_bell}', $this->BuildNotificationBell());
         $userTemplate->Replace();

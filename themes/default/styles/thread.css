@@ -838,9 +838,14 @@
         margin-top: 20px;
     }
 
-    .reaction-form {
-        right: auto;
-        left: 0;
+    /* Open the menu from the edge of the post, so it always fits the screen */
+    #thread-footer,
+    .post-footer {
+        position: relative;
+    }
+
+    .reaction-picker {
+        position: static;
     }
 }
 

@@ -86,7 +86,7 @@ return [
         'use_auto_scheme' => 'Użyj automatycznego schematu kolorów',
         'use_light_scheme' => 'Użyj jasnego schematu kolorów',
         'use_dark_scheme' => 'Użyj ciemnego schematu kolorów',
-        'your_avatar' => 'Twój awatar',
+        'your_profile' => 'Twój profil',
         'logout' => 'Wyloguj',
         'settings' => 'Ustawienia',
         'admin_panel' => 'Panel administratora',

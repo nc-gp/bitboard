@@ -86,7 +86,7 @@ return [
         'use_auto_scheme' => 'Use automatic color scheme',
         'use_light_scheme' => 'Use light color scheme',
         'use_dark_scheme' => 'Use dark color scheme',
-        'your_avatar' => 'Your avatar',
+        'your_profile' => 'Your profile',
         'logout' => 'Logout',
         'settings' => 'Settings',
         'admin_panel' => 'Admin Panel',
