@@ -33,7 +33,15 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Two-factor authentication.** TOTP codes with single-use backup codes, a staff reset, and an
   option to require it for selected ranks.
 
-### Stage 2 — Discovery and profiles
+### Stage 2 — Large communities
+
+- [ ] **Stored post and thread counters** for the board, forums, subforums, threads, and members,
+  instead of counting rows on every page view. Update them when content is created, moved, or
+  deleted, and add an admin action that recalculates them.
+- [ ] **Large-board load test.** A script that fills a separate test database with about 1 million
+  posts and 100,000 accounts, then reports the slowest pages and queries. Fix what it finds.
+
+### Stage 3 — Discovery and profiles
 
 - [ ] **Thread lists:** new since last visit, recently active, and unanswered threads.
 - [ ] **Mark as read** for a single forum and for the whole board.
@@ -50,7 +58,7 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Subscriptions page:** one list of watched threads and forums with unsubscribe actions, plus
   an account option to subscribe automatically to threads after replying.
 
-### Stage 3 — Moderation tools
+### Stage 4 — Moderation tools
 
 - [ ] **Merge threads** and **split selected posts** into a new thread.
 - [ ] **Bulk actions:** select multiple threads or posts to move, lock, or delete.
@@ -64,7 +72,7 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 - [ ] **Staff alerts** for new reports and, optionally, new registrations, as notifications and
   email.
 
-### Stage 4 — Permissions and engagement
+### Stage 5 — Permissions and engagement
 
 - [ ] **Per-forum permissions:** view, reply, and create-thread access per rank for each forum and
   subforum. Must also cover search, feeds, sitemap, profiles, notifications, and attachments.
@@ -76,7 +84,7 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
   including guests.
 - [ ] **Default rank for new members** selectable in the admin panel.
 
-### Stage 5 — Convenience
+### Stage 6 — Convenience
 
 - [ ] **Custom navigation links** managed in the admin panel.
 - [ ] **Board announcement** shown at the top of the forum, managed in the admin panel.
