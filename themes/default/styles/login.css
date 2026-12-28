@@ -3,7 +3,10 @@
 body {
     display: grid;
     place-items: center;
+    box-sizing: border-box;
     min-height: 100vh;
+    min-height: 100dvh;
+    padding-block: var(--spacing);
 }
 
 main {
@@ -88,7 +91,7 @@ main > .status-message {
 }
 
 .register-terms {
-    margin-bottom: var(--spacing);
+    margin-block: 12px var(--spacing);
     padding: 12px;
     border: 1px solid var(--opposite-x2);
     border-radius: 6px;
