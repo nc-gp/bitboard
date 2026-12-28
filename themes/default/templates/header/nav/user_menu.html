@@ -5,6 +5,12 @@
     <li><a href="{server_url}settings">{t:header.settings}</a></li>
     {reports_option}
     {user_options}
+    <li>
+      <form class="nav-logout-form" action="{server_url}logout" method="post">
+        <input type="hidden" name="csrf_token" value="{csrf_token}">
+        <button type="submit">{t:header.logout}</button>
+      </form>
+    </li>
     <li class="nav-theme">
       <span id="nav-theme-label">{t:header.theme_switcher}</span>
       <div class="nav-theme-options" role="group" aria-labelledby="nav-theme-label">
@@ -12,12 +18,6 @@
         <a href="#" data-theme-switcher="light" title="{t:header.use_light_scheme}" aria-label="{t:header.use_light_scheme}"><i class="ti ti-sun" aria-hidden="true"></i></a>
         <a href="#" data-theme-switcher="dark" title="{t:header.use_dark_scheme}" aria-label="{t:header.use_dark_scheme}"><i class="ti ti-moon-stars" aria-hidden="true"></i></a>
       </div>
-    </li>
-    <li class="nav-logout">
-      <form class="nav-logout-form" action="{server_url}logout" method="post">
-        <input type="hidden" name="csrf_token" value="{csrf_token}">
-        <button type="submit">{t:header.logout}</button>
-      </form>
     </li>
   </ul>
 </div>

@@ -674,8 +674,8 @@ header nav .nav-drop > ul li a i {
     color: var(--link-color);
 }
 
-/* Theme choice and logout close the user menu, each under its own line */
-header nav .nav-drop > ul :is(.nav-theme, .nav-logout) {
+/* Theme choice at the bottom of the user menu */
+header nav .nav-drop > ul .nav-theme {
     margin-top: 4px;
     padding-top: 6px;
     border-top: 1px solid var(--opposite-x2);
