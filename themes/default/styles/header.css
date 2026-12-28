@@ -135,7 +135,7 @@ header nav a {
     border-radius: var(--border-radius);
     font-weight: bold;
     font-size: larger;
-    margin: 0 14px 0 12px;
+    margin: 0 12px 0 14px;
     max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
