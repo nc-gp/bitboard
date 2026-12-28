@@ -21,10 +21,14 @@ header #bg {
     opacity: 0.9;
 }
 
+/* Every item in the bar shares one size and one gap */
 header nav {
+    --nav-item-size: 48px;
+    --nav-item-gap: 8px;
+    align-items: center;
     box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
     height: 80px;
-    padding: 0 15px;
+    padding: 0 35px;
     width: 100%;
     background-color: var(--opposite);
 }
@@ -53,23 +57,28 @@ header nav a {
     margin-right: 0;
 }
 
-.nav-links {
+.nav-links,
+.login_register,
+#user-managment {
     display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
     align-items: center;
-    align-content: center;
+    gap: var(--nav-item-gap);
 }
 
-.nav-icon-link {
+#user-managment {
+    min-width: 0;
+}
+
+.nav-icon-link,
+.notification-bell {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 50px;
-    height: 50px;
-    margin: 0 10px;
-    padding: 0;
+    width: var(--nav-item-size);
+    height: var(--nav-item-size);
+    margin: 0;
+    padding: 0 !important;
     border: 1px solid var(--primary);
     border-radius: var(--border-radius);
     background: var(--primary);
@@ -77,17 +86,19 @@ header nav a {
     text-decoration: none;
 }
 
-.nav-icon-link:hover {
+.nav-icon-link:hover,
+.notification-bell:hover,
+.notification-bell[aria-expanded="true"] {
     border-color: var(--link-color);
     background: var(--primary-hover);
     color: var(--primary-inverse);
 }
 
 .nav-drop > button {
-    width: 50px;
-    height: 50px;
+    width: var(--nav-item-size);
+    height: var(--nav-item-size);
     margin: 0;
-    padding: 0;
+    padding: 0 !important;
     border-radius: var(--border-radius);
 }
 
@@ -108,14 +119,13 @@ header nav a {
 
 #user-managment img {
     display: block;
-    width: 48px;
-    height: 48px;
+    width: var(--nav-item-size);
+    height: var(--nav-item-size);
     margin: 0;
     padding: 0;
-    border: 0;
+    border: 2px solid var(--primary);
     object-fit: cover;
     cursor: pointer;
-    box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
     border-radius: var(--border-radius);
     background-color: var(--opposite);
 }
@@ -124,14 +134,14 @@ header nav a {
     border-radius: var(--border-radius);
     font-weight: bold;
     font-size: larger;
-    margin: 10px;
+    margin: 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-#user-managment {
-    display: flex;
-    justify-content: end;
-    align-items: center;
-    gap: 8px;
+#user-managment > div:has(> #avatar) {
+    flex-shrink: 0;
 }
 
 .notification-center {
@@ -142,39 +152,13 @@ header nav a {
 
 .notification-bell {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    margin: 0 6px;
-    padding: 9px !important;
-    border: 0;
-    border-radius: var(--border-radius);
-    background: transparent;
-    color: inherit;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-}
-
-.notification-bell:hover {
-    background: var(--opposite-x2);
-    color: var(--link-color);
-}
-
-.notification-bell[aria-expanded="true"] {
-    background: var(--primary-focus);
-    color: var(--link-color);
-}
-
-.notification-bell i {
-    font-size: 1.35rem;
 }
 
 .notification-badge {
     position: absolute;
-    top: 1px;
-    right: 0;
+    top: -6px;
+    right: -6px;
     min-width: 19px;
     padding: 1px 5px;
     border: 2px solid var(--background-color, #141e26);
@@ -568,47 +552,21 @@ header nav a {
 
     header nav {
         position: relative;
+        --nav-item-size: 40px;
+        --nav-item-gap: 6px;
         height: 56px;
-        padding: 0 6px;
+        padding: 0 16px;
         background: linear-gradient(var(--opposite), var(--opposite)), var(--background-color, #11191f);
         border-bottom: 1px solid var(--opposite-x2);
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
-    .nav-links,
-    #user-managment,
-    .login_register {
-        gap: 2px;
-    }
-
-    .nav-icon-link,
-    .nav-drop > button,
-    .notification-bell {
-        flex-shrink: 0;
-        width: 40px;
-        height: 40px;
-        margin: 0;
-        padding: 0 !important;
-    }
-
-    nav i,
-    .notification-bell i {
+    nav i {
         font-size: 1.25rem;
     }
 
     #user-managment .username {
         display: none;
-    }
-
-    #user-managment > div:has(> #avatar) {
-        display: flex;
-        padding: 0 4px;
-    }
-
-    #user-managment img {
-        flex-shrink: 0;
-        width: 40px;
-        height: 40px;
     }
 
     .notification-center {
@@ -618,25 +576,18 @@ header nav a {
     .notification-panel {
         position: absolute;
         top: calc(100% + 8px);
-        right: 8px;
-        left: 8px;
+        right: 16px;
+        left: 16px;
         width: auto;
         max-width: none;
         max-height: calc(100vh - 72px);
     }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 350px) {
     header nav {
-        padding: 0 2px;
-    }
-
-    .nav-icon-link,
-    .nav-drop > button,
-    .notification-bell,
-    #user-managment img {
-        width: 36px;
-        height: 36px;
+        --nav-item-size: 36px;
+        --nav-item-gap: 4px;
     }
 }
 
