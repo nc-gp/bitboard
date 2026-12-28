@@ -187,9 +187,6 @@
 .member-info_top .member-info_side {
     width: auto;
     min-width: 52px;
-}
-
-.member-info_top a.member-info_side {
     border: 1px solid var(--primary);
     background: var(--primary);
     color: var(--primary-inverse);
