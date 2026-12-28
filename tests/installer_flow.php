@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 6, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 7, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1446,6 +1446,64 @@ try
     $securityDb->Query('DELETE FROM bit_address_bans');
     $securityDb->Query('DELETE FROM bit_user_bans WHERE user_id = ?', $floodUserID);
     @unlink($work . DIRECTORY_SEPARATOR . 'address-cookies.txt');
+
+    // First-post approval: held posts stay private until staff decide.
+    $floodRank = $securityDb->Query('SELECT * FROM bit_ranks WHERE id = ?', $floodRankID)->FetchArray();
+    $saveApproval = static fn(string $count): array => curlRequest('POST', $baseUrl . 'admin/ranks', $jar, [
+        'csrf_token' => $apiCsrf, 'action' => 'create', 'rank_name' => 'Approval ' . $count, 'rank_format' => '{username}', 'rank_position' => '1', 'rank_approval_posts' => $count,
+    ], false);
+    $saveApproval('101');
+    $saveApproval('-1');
+    $saveApproval('3');
+    $approvalRanks = $securityDb->Query("SELECT rank_name, rank_approval_posts FROM bit_ranks WHERE rank_name LIKE 'Approval %'")->FetchAll();
+    check(count($approvalRanks) === 1 && (int) $approvalRanks[0]['rank_approval_posts'] === 3, $driver . ' approval: the rank editor saves the count and checks its range');
+    $securityDb->Query("DELETE FROM bit_ranks WHERE rank_name LIKE 'Approval %'");
+
+    $securityDb->Query('UPDATE bit_settings SET flood_post_delay = 0');
+    $securityDb->Query('DELETE FROM bit_posts WHERE user_id = ?', $floodUserID);
+    $securityDb->Query('UPDATE bit_ranks SET rank_approval_posts = 5 WHERE id = ?', $floodRankID);
+    $postsBefore = (int) $securityDb->Query('SELECT COUNT(*) AS total FROM bit_posts')->FetchArray()['total'];
+    $heldTxt = $work . DIRECTORY_SEPARATOR . 'held-note.txt';
+    file_put_contents($heldTxt, "Held attachment.\n");
+    $res = curlRequest('POST', $baseUrl . 'post', $floodJar, [
+        'csrf_token' => $floodCsrf, 'ajax' => '1', 'thread' => $floodThreads[0], 'page' => 1,
+        'content' => 'Held <b>reply</b> {{attachment:1}}', 'attachments[0]' => new CURLFile($heldTxt, 'text/plain', 'held-note.txt'),
+    ], false);
+    $heldPayload = json_decode($res['body'], true);
+    @unlink($heldTxt);
+    $heldReply = $securityDb->Query('SELECT * FROM bit_pending_posts ORDER BY id DESC LIMIT 1')->FetchArray();
+    $heldFile = $securityDb->Query('SELECT * FROM bit_attachments WHERE pending_id = ?', (int) ($heldReply['id'] ?? 0))->FetchArray();
+    check(!empty($heldPayload['pending']) && !empty($heldReply) && !empty($heldFile)
+        && (int) $securityDb->Query('SELECT COUNT(*) AS total FROM bit_posts')->FetchArray()['total'] === $postsBefore, $driver . ' approval: a new member\'s reply is held with its file');
+    $fileUrl = $baseUrl . 'attachment/' . (int) ($heldFile['id'] ?? 0);
+    $strangerJar = $work . DIRECTORY_SEPARATOR . 'stranger-cookies.txt';
+    check(curlRequest('GET', $fileUrl, $strangerJar)['status'] === 404 && curlRequest('GET', $fileUrl, $floodJar)['status'] === 200 && curlRequest('GET', $fileUrl, $jar)['status'] === 200, $driver . ' approval: held files open only for the author and staff');
+    @unlink($strangerJar);
+    $res = curlRequest('POST', $baseUrl . 'post', $floodJar, ['csrf_token' => $floodCsrf, 'forum' => $floodForumID, 'thread_title' => 'Held new thread', 'content' => 'Held thread text'], false);
+    $heldRedirect = $res['status'] === 302;
+    $res = curlRequest('GET', $baseUrl . 'post?forum=' . $floodForumID . '&held=1', $floodJar);
+    check($heldRedirect && $res['status'] === 200 && str_contains($res['body'], 'Waiting for approval') && empty($securityDb->Query("SELECT id FROM bit_threads WHERE thread_title = 'Held new thread'")->FetchArray()), $driver . ' approval: a new member\'s thread is held and the author is told');
+    $heldThreadID = (int) $securityDb->Query("SELECT id FROM bit_pending_posts WHERE title = 'Held new thread'")->FetchArray()['id'];
+
+    check(curlRequest('GET', $baseUrl . 'pending', $floodJar, null, false)['status'] === 403, $driver . ' approval: members cannot open the queue');
+    $res = curlRequest('GET', $baseUrl . 'pending/page/1', $jar);
+    check($res['status'] === 200 && str_contains($res['body'], 'Held new thread') && str_contains($res['body'], 'held-note.txt') && !str_contains($res['body'], '<b>reply</b>'), $driver . ' approval: staff see held posts with their files');
+    check((int) $securityDb->Query("SELECT COUNT(*) AS total FROM bit_notifications WHERE type = 'post_pending' AND user_id = ?", $adminID)->FetchArray()['total'] === 1, $driver . ' approval: staff get one unread notice for several held posts');
+    $decide = static fn(int $id, string $decision, string $token, string $reason = ''): array => curlRequest('POST', $baseUrl . 'pending/page/1', $jar, [
+        'csrf_token' => $token, 'pending_id' => $id, 'decision' => $decision, 'reason' => $reason,
+    ], false, $ajaxHeaders);
+    check($decide((int) $heldReply['id'], 'approve', 'wrong')['status'] === 403 && App\Forum\Controllers\PendingPostController::Count($securityDb) === 2, $driver . ' approval: a wrong CSRF token is rejected');
+    $res = $decide((int) $heldReply['id'], 'approve', $apiCsrf);
+    $publishedReply = $securityDb->Query('SELECT * FROM bit_posts WHERE user_id = ? ORDER BY id DESC LIMIT 1', $floodUserID)->FetchArray();
+    $publishedFile = $securityDb->Query('SELECT * FROM bit_attachments WHERE id = ?', (int) $heldFile['id'])->FetchArray();
+    check($res['status'] === 200 && str_contains((string) ($publishedReply['post_content'] ?? ''), 'attachment/' . (int) $heldFile['id'])
+        && (int) $publishedFile['pending_id'] === 0 && (int) $publishedFile['post_id'] === (int) $publishedReply['id'], $driver . ' approval: approving publishes the reply and its file');
+    check($decide((int) $heldReply['id'], 'approve', $apiCsrf)['status'] === 409, $driver . ' approval: a handled post cannot be approved again');
+    $res = $decide($heldThreadID, 'reject', $apiCsrf, 'Off topic');
+    $authorNotices = $securityDb->Query("SELECT type, message FROM bit_notifications WHERE user_id = ? AND type IN ('post_approved', 'post_rejected') ORDER BY id", $floodUserID)->FetchAll();
+    check($res['status'] === 200 && array_column($authorNotices, 'type') === ['post_approved', 'post_rejected'] && str_contains($authorNotices[1]['message'], 'Off topic'), $driver . ' approval: the author learns about both decisions and the reason');
+    check((int) $securityDb->Query("SELECT COUNT(*) AS total FROM bit_audit_log WHERE action IN ('pending.approve', 'pending.reject')")->FetchArray()['total'] === 2, $driver . ' approval: decisions are audited');
+    $securityDb->Query('UPDATE bit_ranks SET rank_approval_posts = ? WHERE id = ?', (int) $floodRank['rank_approval_posts'], $floodRankID);
 
     $securityDb->Query('DELETE FROM bit_reports WHERE reporter_id = ?', $floodUserID);
     foreach ($floodThreads as $floodThreadID)

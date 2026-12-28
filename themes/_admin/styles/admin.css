@@ -721,7 +721,7 @@ a.admin-stat:hover {
 }
 
 .admin-rank-fields {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 110px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 110px 200px;
 }
 
 .admin-rank-authority,

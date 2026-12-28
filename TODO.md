@@ -28,7 +28,7 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
   enforced on registration and login, with reasons, expiry, and audit entries.
 - [ ] **Link posting permission.** A rank permission for posting links, so new accounts can be
   restricted.
-- [ ] **First-post approval.** Hold the first posts of new members for staff review, with a
+- [x] **First-post approval.** Hold the first posts of new members for staff review, with a
   configurable count per rank, an approval queue, and notifications for staff and the author.
 - [ ] **Word filter.** Admin-managed list of censored words and replacements, applied to titles,
   posts, signatures, and profile fields.

@@ -155,6 +155,12 @@ class NotificationsPage extends PageBase implements PageInterface
                 $icon = 'ti-heart';
             elseif ($type === 'thread_reply')
                 $icon = 'ti-message-reply';
+            elseif ($type === 'post_pending')
+                $icon = 'ti-hourglass';
+            elseif ($type === 'post_approved')
+                $icon = 'ti-circle-check';
+            elseif ($type === 'post_rejected')
+                $icon = 'ti-circle-x';
             else
                 $icon = 'ti-bell';
 

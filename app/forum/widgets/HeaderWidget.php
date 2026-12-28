@@ -15,6 +15,7 @@ use App\Classes\UrlManager;
 use App\Classes\AdminPath;
 
 use App\Forum\Controllers\NotificationController;
+use App\Forum\Controllers\PendingPostController;
 use App\Forum\Controllers\ReportController;
 
 use Throwable;
@@ -128,7 +129,7 @@ class HeaderWidget
 
             $label = Translator::Get('header.reports') . ($openReports > 0 ? ' (' . $openReports . ')' : '');
             $reportsOption = '<li><a href="' . Template::Escape(UrlManager::GetPath() . 'reports/page/1') . '">'
-                . Template::Escape($label) . '</a></li>';
+                . Template::Escape($label) . '</a></li>' . $this->BuildPendingOption();
         }
 
         if(SessionManager::HasPermission(Permissions::ADMIN_PANEL_ACCESS))
@@ -144,6 +145,28 @@ class HeaderWidget
         $this->template->AddEntry('{user_menu}', (string) ModManager::ApplyFilter('header.user_menu', $userMenuTemplate->template));
         $this->template->AddEntry('{reports_option}', $reportsOption);
         $this->template->AddEntry('{user_options}', $userOptions);
+    }
+
+    /**
+     * Link staff to the approval queue while a rank uses it or something waits.
+     */
+    private function BuildPendingOption(): string
+    {
+        try
+        {
+            if (!PendingPostController::IsInUse($this->database))
+                return '';
+
+            $waiting = PendingPostController::Count($this->database);
+        }
+        catch (Throwable $e)
+        {
+            error_log('BitBoard approval queue count failed: ' . $e->getMessage());
+            return '';
+        }
+
+        return '<li><a href="' . Template::Escape(UrlManager::GetPath() . 'pending/page/1') . '">'
+            . Template::Escape(Translator::Get('header.pending') . ($waiting > 0 ? ' (' . $waiting . ')' : '')) . '</a></li>';
     }
 
     /**

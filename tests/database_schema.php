@@ -21,6 +21,7 @@ use App\Forum\Controllers\ForumController;
 use App\Forum\Controllers\ForumSubscriptionController;
 use App\Forum\Controllers\MailController;
 use App\Forum\Controllers\NotificationController;
+use App\Forum\Controllers\PendingPostController;
 use App\Forum\Controllers\PostController;
 use App\Forum\Controllers\PrefixController;
 use App\Forum\Controllers\RankController;
@@ -110,6 +111,7 @@ function createAllControllerTables(Database $db): void
     ThreadController::CreateTable($db);
     PostController::CreateTable($db);
     AttachmentController::CreateTable($db);
+    PendingPostController::CreateTable($db);
     NotificationController::CreateTable($db);
     SubscriptionController::CreateTable($db);
     ReportController::CreateTable($db);

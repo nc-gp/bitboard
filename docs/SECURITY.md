@@ -71,6 +71,12 @@ registration, account settings, admin pages, and admin API flows.
   ban their own address. Sessions that are already open stay valid; ban the account to end them.
   The address is `REMOTE_ADDR`, so behind a reverse proxy the web server must restore the real
   client address first, or a ban would match every visitor.
+- **First-post approval** (`app/forum/controllers/PendingPostController.php`,
+  `app/forum/pages/PendingPage.php`, `app/migrations/007_post_approval.php`): each rank can
+  require approval until a member has a set number of published threads and replies; staff ranks
+  are exempt. Held posts live in their own table, so pages, search, and mods never see them before
+  approval. Their attachments open only for the author and for staff who can view reports.
+  A member can have at most 10 held posts.
 - **POST-only logout** (`app/forum/pages/LogoutPage.php` and bundled themes/widgets):
   logout requires a POST request with a valid CSRF token. GET requests and invalid
   tokens leave the session intact.

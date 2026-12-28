@@ -1,0 +1,11 @@
+<form class="report-actions" action="{server_url}pending/page/{page}" method="post" data-report-action-form>
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+    <input type="hidden" name="pending_id" value="{pending_id}">
+
+    <textarea name="reason" maxlength="{max_reason}" placeholder="{t:pending.reason_placeholder}" aria-label="{t:pending.reason_label}"></textarea>
+
+    <div class="report-action-buttons">
+        <button type="submit" name="decision" value="approve"{approve_disabled}>{t:pending.approve}</button>
+        <button type="submit" name="decision" value="reject" class="report-dismiss">{t:pending.reject}</button>
+    </div>
+</form>

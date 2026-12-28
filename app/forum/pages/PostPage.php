@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forum\Pages;
 
 use Exception;
+use Throwable;
 
 use App\Classes\Database;
 use App\Classes\FloodControl;
@@ -12,7 +13,6 @@ use App\Classes\HtmlSanitizer;
 use App\Classes\PageBase;
 use App\Classes\PageNotFoundException;
 use App\Classes\Permissions;
-use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\Response;
 use App\Classes\SessionManager;
@@ -26,10 +26,9 @@ use App\Classes\AttachmentException;
 use App\Forum\Controllers\AttachmentController;
 use App\Forum\Controllers\ContentController;
 use App\Forum\Controllers\PostController;
-use App\Forum\Controllers\ForumSubscriptionController;
-use App\Forum\Controllers\MentionController;
+use App\Forum\Controllers\PendingPostController;
 use App\Forum\Controllers\PrefixController;
-use App\Forum\Controllers\SubscriptionController;
+use App\Forum\Controllers\PublishController;
 use App\Forum\Controllers\ThreadController;
 use App\Forum\Controllers\ThreadReadController;
 use App\Forum\Widgets\AttachmentWidget;
@@ -341,6 +340,14 @@ class PostPage extends PageBase implements PageInterface
             return;
         }
 
+        $requiresApproval = PendingPostController::IsRequired($this->database, SessionManager::UserId());
+
+        if ($requiresApproval && PendingPostController::CountForUser($this->database, SessionManager::UserId()) >= PendingPostController::MAX_PER_MEMBER)
+        {
+            $this->error = Translator::Get('post.pending_limit', ['count' => PendingPostController::MAX_PER_MEMBER]);
+            return;
+        }
+
         $this->floodWait = FloodControl::Attempt($this->database, $this->forumData, FloodControl::POST);
 
         if ($this->floodWait > 0)
@@ -353,6 +360,9 @@ class PostPage extends PageBase implements PageInterface
         try
         {
             $userId = SessionManager::UserId();
+
+            if ($requiresApproval)
+                $this->Hold($userId, $content, $html, $uploads);
 
             if ($this->mode === 'thread')
             {
@@ -392,51 +402,19 @@ class PostPage extends PageBase implements PageInterface
                     }
                 }
 
-                if ($uploaded !== [])
-                {
-                    $resolvedHtml = AttachmentController::ResolveInline($html, $uploaded);
-
-                    if ($resolvedHtml !== $html)
-                    {
-                        $this->database->Query('UPDATE bit_threads SET thread_content = ? WHERE id = ?', $resolvedHtml, $newThreadID);
-                        $html = $resolvedHtml;
-                    }
-                }
-
-                $threadUrl = UrlManager::ThreadUrl($newThreadID, Slug::FromTitle($this->titleValue), 1);
-
-                ModManager::Dispatch('thread.created', [
-                    'thread_id' => $newThreadID,
-                    'user_id' => $userId,
-                    'forum_id' => $this->forumID,
-                    'subforum_id' => $this->subforumID,
-                    'title' => $this->titleValue,
-                    'content' => $html,
-                    'url' => $threadUrl,
-                ]);
-
-                ForumSubscriptionController::NotifyNewThread(
+                $html = PublishController::ResolveUploads($this->database, $newThreadID, 0, $html, $uploaded);
+                $threadUrl = PublishController::AnnounceThread(
                     $this->database,
+                    $newThreadID,
+                    $userId,
+                    SessionManager::UserValue('username', ''),
                     $this->forumID,
                     $this->subforumID,
-                    $newThreadID,
-                    $this->titleValue,
-                    $userId,
-                    SessionManager::UserValue('username', ''),
                     $this->targetForumName,
                     $this->subforumName,
-                    $threadUrl
-                );
-
-                MentionController::NotifyMentions(
-                    $this->database,
-                    $userId,
-                    SessionManager::UserValue('username', ''),
-                    $content,
-                    $newThreadID,
-                    0,
                     $this->titleValue,
-                    $threadUrl
+                    $content,
+                    $html
                 );
 
                 if ($this->ajax)
@@ -477,67 +455,31 @@ class PostPage extends PageBase implements PageInterface
                 }
             }
 
-            if ($uploaded !== [])
-            {
-                $resolvedHtml = AttachmentController::ResolveInline($html, $uploaded);
-
-                if ($resolvedHtml !== $html)
-                {
-                    $this->database->Query('UPDATE bit_posts SET post_content = ? WHERE id = ?', $resolvedHtml, $newPostID);
-                    $html = $resolvedHtml;
-                }
-            }
+            $html = PublishController::ResolveUploads($this->database, $this->threadID, $newPostID, $html, $uploaded);
 
             ThreadReadController::MarkRead($this->database, $userId, $this->threadID, $newPostID);
 
-            $count = $this->database->Query('SELECT COUNT(*) AS post_count FROM bit_posts WHERE thread_id = ?', $this->threadID)->FetchArray();
-            $totalPages = max(1, (int) ceil(((int) ($count['post_count'] ?? 0)) / PostController::POSTS_PER_PAGE));
-
-            $postUrl = UrlManager::ThreadUrl(
-                $this->threadID,
-                Slug::FromTitle($this->thread['thread_title']),
-                $totalPages
-            ) . '#post-' . $newPostID;
-
-            ModManager::Dispatch('post.created', [
-                'post_id' => $newPostID,
-                'thread_id' => $this->threadID,
-                'user_id' => $userId,
-                'content' => $html,
-                'url' => $postUrl,
-            ]);
-
-            MentionController::NotifyMentions(
+            $reply = PublishController::AnnounceReply(
                 $this->database,
+                $newPostID,
+                $this->threadID,
+                $this->thread['thread_title'],
                 $userId,
                 SessionManager::UserValue('username', ''),
                 $content,
-                $this->threadID,
-                $newPostID,
-                $this->thread['thread_title'],
-                $postUrl
-            );
-
-            SubscriptionController::NotifySubscribers(
-                $this->database,
-                $this->threadID,
-                $newPostID,
-                $userId,
-                SessionManager::UserValue('username', ''),
-                $this->thread['thread_title'],
-                $postUrl
+                $html
             );
 
             if ($this->ajax)
             {
                 $this->RespondJson([
                     'post_id' => $newPostID,
-                    'post_url' => $postUrl,
-                    'page' => $totalPages,
+                    'post_url' => $reply['url'],
+                    'page' => $reply['page'],
                 ]);
             }
 
-            UrlManager::Redirect($postUrl);
+            UrlManager::Redirect($reply['url']);
         }
         catch (Exception $e)
         {
@@ -545,6 +487,61 @@ class PostPage extends PageBase implements PageInterface
             error_log('BitBoard post creation failed: ' . $e->getMessage());
             $this->error = Translator::Get('post.save_failed');
         }
+    }
+
+    /**
+     * Keep the post for staff review instead of publishing it, then show the author what happens next.
+     */
+    private function Hold(int $userID, string $content, string $html, array $uploads): void
+    {
+        $pendingID = PendingPostController::Create(
+            $this->database,
+            $userID,
+            $this->threadID,
+            $this->forumID,
+            $this->subforumID,
+            $this->prefixID,
+            $this->mode === 'thread' ? $this->titleValue : '',
+            $content,
+            $html
+        );
+
+        $pending = PendingPostController::GetByID($this->database, $pendingID);
+
+        if (empty($pending))
+            throw new Exception('The held post could not be loaded.');
+
+        try
+        {
+            $uploaded = AttachmentController::StoreUploads($this->database, $uploads, $userID, 0, 0, $pendingID);
+
+            // Attachment links are longer than their tokens; find out now, not when staff approve the post.
+            if (mb_strlen(AttachmentController::ResolveInline($html, $uploaded)) > self::MAX_STORED_CONTENT_LENGTH)
+                throw new Exception('The held post is too long after resolving its attachments.');
+        }
+        catch (Throwable $e)
+        {
+            AttachmentController::DeletePending($this->database, $userID, $pendingID);
+            PendingPostController::Discard($this->database, $pendingID);
+            throw $e;
+        }
+
+        PendingPostController::NotifyStaff($this->database, $pending);
+
+        $url = $this->serverPath . 'post?' . http_build_query($this->mode === 'reply'
+            ? ['thread' => $this->threadID, 'page' => $this->returnPage, 'held' => 1]
+            : ['forum' => $this->forumID, 'subforum' => $this->subforumID, 'held' => 1]);
+
+        if ($this->ajax)
+        {
+            $this->RespondJson([
+                'pending' => true,
+                'message' => Translator::Get('post.held_reply'),
+                'redirect' => $url,
+            ]);
+        }
+
+        UrlManager::Redirect($url);
     }
 
     private function RespondJson(array $data, int $status = 200): void
@@ -643,6 +640,18 @@ class PostPage extends PageBase implements PageInterface
 
     public function Do(): void
     {
+        if (!$this->denied && !Request::IsPost() && Request::HasQuery('held'))
+        {
+            $template = new Template('post', 'held');
+            $template->AddEscapedEntry('{message}', Translator::Get($this->mode === 'reply' ? 'post.held_reply' : 'post.held_thread'));
+            $template->AddEscapedEntry('{back_url}', $this->cancelUrl);
+            $template->Replace();
+            $this->template = $template;
+
+            parent::RenderPage('post');
+            return;
+        }
+
         if ($this->denied)
         {
             http_response_code(403);

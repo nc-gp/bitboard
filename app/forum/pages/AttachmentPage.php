@@ -39,6 +39,18 @@ class AttachmentPage extends PageBase implements PageInterface
         if (empty($attachment))
             throw new PageNotFoundException();
 
+        // Files of a post that awaits approval are visible to its author and to staff.
+        if ((int) $attachment['pending_id'] > 0)
+        {
+            $canView = SessionManager::IsLogged()
+                && (SessionManager::UserId() === (int) $attachment['user_id'] || SessionManager::HasPermission(Permissions::VIEWING_REPORTS));
+
+            if (!$canView || !AttachmentController::Send($attachment))
+                throw new PageNotFoundException();
+
+            return;
+        }
+
         $thread = $this->database->Query('SELECT t.id, t.forum_id,
                 f.is_locked AS forum_locked,
                 sf.is_locked AS subforum_locked

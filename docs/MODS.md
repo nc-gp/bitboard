@@ -191,6 +191,10 @@ documented below.
 | `settings.updated` | `user_id`, `group`, `settings` |
 | `mod.settings.updated` | `slug`, `user_id`, `settings` |
 
+Posts held for first-post approval fire `thread.created`, `post.created`, and
+`attachment.uploaded` when staff approve them, with the author as `user_id`. Rejected posts fire
+nothing.
+
 `settings.updated` fires for the admin groups `general`, `avatars`, `attachments`, `registration`,
 `limits`, and `mail`. The SMTP password is never included.
 

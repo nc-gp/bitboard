@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{locale}">
+{head}
+<body>
+	<div class="bit-container">
+		{header}
+
+		<div id="content" role="main">
+			<div id="reports-page">
+				<header id="reports-header">
+					<div>
+						<h1><i class="ti ti-hourglass"></i> {t:pending.heading}</h1>
+						<p data-reports-summary>{summary}</p>
+					</div>
+				</header>
+
+				{error}
+
+				<div id="reports-list">
+					{items}
+				</div>
+
+				{pagination}
+			</div>
+		</div>
+
+		{footer}
+	</div>
+	{scripts}
+</body>
+</html>

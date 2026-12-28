@@ -146,6 +146,7 @@ class ContentController
         try
         {
             AttachmentController::DeleteForThread($db, $threadID);
+            PendingPostController::DeleteForThread($db, $threadID);
         }
         catch (Throwable $e)
         {

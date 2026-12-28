@@ -11,6 +11,7 @@ use App\Classes\UrlManager;
 use App\Classes\Template;
 use App\Classes\Translator;
 use App\Forum\Controllers\AuditController;
+use App\Forum\Controllers\PendingPostController;
 use App\Forum\Controllers\RankController;
 use Throwable;
 
@@ -121,6 +122,7 @@ class RanksSection extends AdminSection
             $format = $this->PostedString('rank_format');
             $flags = AdminAuthority::PostedPermissions();
             $rankPosition = $this->PostedID('rank_position');
+            $approvalPosts = ctype_digit(Request::Post('rank_approval_posts', '0')) ? (int) Request::Post('rank_approval_posts', '0') : -1;
 
             if ($builtIn)
             {
@@ -150,6 +152,12 @@ class RanksSection extends AdminSection
             if (mb_strlen($format) < 1 || mb_strlen($format) > 256)
             {
                 $this->AdminError(Translator::Get('admin.errors.rank_format_length'));
+                return;
+            }
+
+            if ($approvalPosts < 0 || $approvalPosts > PendingPostController::MAX_APPROVAL_POSTS)
+            {
+                $this->AdminError(Translator::Get('admin.errors.rank_approval_range', ['max' => PendingPostController::MAX_APPROVAL_POSTS]));
                 return;
             }
 
@@ -186,7 +194,7 @@ class RanksSection extends AdminSection
 
             if ($action === 'edit')
             {
-                RankController::Update($this->database, $rankID, $name, $format, $flags, $rankPosition);
+                RankController::Update($this->database, $rankID, $name, $format, $flags, $rankPosition, $approvalPosts);
                 AuditController::Log(
                     $this->database,
                     'rank.update',
@@ -197,7 +205,7 @@ class RanksSection extends AdminSection
             }
             else
             {
-                RankController::Create($this->database, $name, $format, $flags, $rankPosition);
+                RankController::Create($this->database, $name, $format, $flags, $rankPosition, $approvalPosts);
                 AuditController::Log(
                     $this->database,
                     'rank.create',
@@ -291,6 +299,8 @@ class RanksSection extends AdminSection
         $row->AddEscapedEntry('{rank_position}', $position);
         $row->AddEscapedEntry('{position_label}', Translator::Get('admin.ranks.position_label', ['position' => $position]));
         $row->AddEscapedEntry('{max_position}', max(1, min(RankController::MAX_CUSTOM_POSITION, $actorPosition - 1)));
+        $row->AddEscapedEntry('{approval_posts}', (int) $rank['rank_approval_posts']);
+        $row->AddEscapedEntry('{max_approval_posts}', PendingPostController::MAX_APPROVAL_POSTS);
         $row->AddEntry('{disabled}', $canManage ? '' : ' disabled');
         $row->AddEntry('{name_readonly}', $builtIn ? ' readonly' : '');
         $row->AddEntry('{position_readonly}', $builtIn ? ' readonly' : '');
@@ -324,6 +334,7 @@ class RanksSection extends AdminSection
             $create = new Template('admin/main/ranks', 'create');
             $create->AddEscapedEntry('{max_position}', $maxNewPosition);
             $create->AddEscapedEntry('{default_position}', min(10, $maxNewPosition));
+            $create->AddEscapedEntry('{max_approval_posts}', PendingPostController::MAX_APPROVAL_POSTS);
             $create->AddEntry('{permissions}', $this->BuildPermissionMatrix(0, 'rank-new'));
             $create->Replace();
             $create = $create->template;

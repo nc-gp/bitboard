@@ -17,6 +17,22 @@
             toast(message, 4, rgb);
     };
 
+    const clearForm = () => {
+        const fileInput = form.querySelector('input[type="file"]');
+
+        textarea.value = '';
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+
+        if (fileInput) {
+            fileInput.value = '';
+            fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        const quoteClear = document.querySelector('.fast-reply-quote-bar .quote-clear');
+        if (quoteClear)
+            quoteClear.click();
+    };
+
     form.addEventListener('submit', async event => {
         if (!textarea || !posts)
             return;
@@ -69,6 +85,12 @@
 
             document.dispatchEvent(new CustomEvent('bb:post-posted'));
 
+            if (data.pending) {
+                clearForm();
+                notify(data.message, '53, 255, 53');
+                return;
+            }
+
             if (!data.post_id || !data.post_url) {
                 window.location.reload();
                 return;
@@ -99,17 +121,7 @@
             }
 
             posts.appendChild(post);
-            textarea.value = '';
-            textarea.dispatchEvent(new Event('input', { bubbles: true }));
-
-            if (fileInput) {
-                fileInput.value = '';
-                fileInput.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-
-            const quoteClear = document.querySelector('.fast-reply-quote-bar .quote-clear');
-            if (quoteClear)
-                quoteClear.click();
+            clearForm();
 
             document.dispatchEvent(new CustomEvent('bb:post-appended', {
                 detail: { post: post }

@@ -79,6 +79,7 @@
 }
 
 .report-card {
+    margin: 0;
     padding: 14px 16px;
     border-left: 3px solid var(--primary);
     border-radius: 10px;
@@ -184,6 +185,20 @@
     color: inherit;
 }
 
+.pending-content {
+    max-height: 420px;
+    margin-top: 10px;
+    overflow: auto;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.pending-content img {
+    max-width: 100%;
+    height: auto;
+}
+
+.report-reason:empty,
 .report-excerpt:empty,
 .report-details:empty,
 .report-resolution:empty,

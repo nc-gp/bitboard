@@ -267,7 +267,8 @@ class DashboardSection extends AdminSection
                 (SELECT COUNT(*) FROM bit_threads) AS threads,
                 (SELECT COUNT(*) FROM bit_posts) AS posts,
                 (SELECT COUNT(*) FROM bit_forums) AS forums,
-                (SELECT COUNT(*) FROM bit_reports WHERE status = \'open\') AS open_reports')->FetchArray();
+                (SELECT COUNT(*) FROM bit_reports WHERE status = \'open\') AS open_reports,
+                (SELECT COUNT(*) FROM bit_pending_posts) AS pending_posts')->FetchArray();
 
         $online = AccountController::CountOnline($this->database);
         $canManageUsers = SessionManager::HasPermission(Permissions::MANAGING_USERS);
@@ -282,6 +283,9 @@ class DashboardSection extends AdminSection
 
         if ($canViewReports)
             $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_open_reports'), number_format((int) ($stats['open_reports'] ?? 0)), 'flag', $this->serverPath . 'reports/page/1');
+
+        if ($canViewReports && (int) ($stats['pending_posts'] ?? 0) > 0)
+            $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_pending'), number_format((int) $stats['pending_posts']), 'hourglass', $this->serverPath . 'pending/page/1');
 
         $cards .= $this->BuildStatCard(Translator::Get('admin.home.stat_online'), number_format($online), 'user-check', $this->serverPath . 'online');
 

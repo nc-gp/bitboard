@@ -68,13 +68,14 @@ class RankController
         string $rankName,
         string $rankFormat,
         int $rankFlags,
-        int $rankPosition
+        int $rankPosition,
+        int $approvalPosts = 0
     ): void
     {
         $db->Query('UPDATE bit_ranks
-            SET rank_name = ?, rank_format = ?, rank_flags = ?, rank_position = ?
+            SET rank_name = ?, rank_format = ?, rank_flags = ?, rank_position = ?, rank_approval_posts = ?
             WHERE id = ?',
-            $rankName, $rankFormat, $rankFlags, $rankPosition, $rankID);
+            $rankName, $rankFormat, $rankFlags, $rankPosition, $approvalPosts, $rankID);
     }
 
     public static function Delete(Database $db, int $rankID): void
@@ -123,12 +124,13 @@ class RankController
      * @param string    rankFormat The format of the rank.
      * @param int       rankFlags Flags associated with the rank (default is 0).
      * @param int       rankPosition Hierarchy position; higher values have more authority.
+     * @param int       approvalPosts How many first posts of a member need staff approval; 0 turns it off.
      *
      * @return void
      */
-    public static function Create(Database $db, string $rankName, string $rankFormat, int $rankFlags = 0, int $rankPosition = 0)
+    public static function Create(Database $db, string $rankName, string $rankFormat, int $rankFlags = 0, int $rankPosition = 0, int $approvalPosts = 0)
     {
-        $db->Query("INSERT INTO bit_ranks (rank_name,rank_format,rank_flags,rank_position) VALUES (?,?,?,?)", [$rankName, $rankFormat, $rankFlags, $rankPosition]);
+        $db->Query("INSERT INTO bit_ranks (rank_name,rank_format,rank_flags,rank_position,rank_approval_posts) VALUES (?,?,?,?,?)", [$rankName, $rankFormat, $rankFlags, $rankPosition, $approvalPosts]);
     }
 }
 

@@ -185,6 +185,9 @@ class AccountController
                 WHERE user_id = ?', $deletedID, $userID);
             $db->Query('UPDATE bit_thread_edits SET user_id = ? WHERE user_id = ?', $deletedID, $userID);
             $db->Query('UPDATE bit_post_edits SET user_id = ? WHERE user_id = ?', $deletedID, $userID);
+            // Unapproved posts are deleted with the account, so their files go too.
+            $pendingFiles = $db->Query('SELECT stored_path FROM bit_attachments WHERE user_id = ? AND pending_id > 0', $userID)->FetchAll();
+            $db->Query('DELETE FROM bit_attachments WHERE user_id = ? AND pending_id > 0', $userID);
             $db->Query('UPDATE bit_attachments SET user_id = ? WHERE user_id = ?', $deletedID, $userID);
             $db->Query('UPDATE bit_reports SET reporter_id = ? WHERE reporter_id = ?', $deletedID, $userID);
             $db->Query('UPDATE bit_audit_log SET actor_id = ? WHERE actor_id = ?', $deletedID, $userID);
@@ -206,6 +209,8 @@ class AccountController
             $db->RollBack();
             throw $e;
         }
+
+        AttachmentController::DeleteFiles($pendingFiles);
 
         return (string) ($user['avatar'] ?? 'default.webp');
     }

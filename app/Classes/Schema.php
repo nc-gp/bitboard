@@ -42,6 +42,7 @@ final class Schema
         'bit_posts_likes',
         'bit_post_edits',
         'bit_attachments',
+        'bit_pending_posts',
         'bit_notifications',
         'bit_thread_subscriptions',
         'bit_forum_subscriptions',
@@ -404,6 +405,7 @@ final class Schema
                     'rank_format' => ['type' => 'varchar', 'length' => 256],
                     'rank_flags' => ['type' => 'int', 'length' => 6],
                     'rank_position' => ['type' => 'int', 'length' => 6, 'default' => 0],
+                    'rank_approval_posts' => ['type' => 'int', 'length' => 6, 'default' => 0],
                 ],
                 'primary' => ['id'],
             ],
@@ -788,6 +790,7 @@ final class Schema
                     'extension' => ['type' => 'varchar', 'length' => 10],
                     'size_bytes' => ['type' => 'int', 'length' => 10, 'unsigned' => true, 'default' => 0],
                     'created_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
+                    'pending_id' => ['type' => 'int', 'length' => 11, 'default' => 0],
                 ],
                 'primary' => ['id'],
                 'indexes' => [
@@ -797,6 +800,29 @@ final class Schema
                 ],
                 'foreign' => [
                     ['name' => 'fk_attachments_user', 'columns' => ['user_id'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'CASCADE'],
+                ],
+            ],
+
+            'bit_pending_posts' => [
+                'columns' => [
+                    'id' => ['type' => 'int', 'length' => 11, 'unsigned' => true, 'auto_increment' => true],
+                    'user_id' => ['type' => 'int', 'length' => 6, 'unsigned' => true],
+                    'thread_id' => ['type' => 'int', 'length' => 6, 'default' => 0],
+                    'forum_id' => ['type' => 'int', 'length' => 6, 'default' => 0],
+                    'subforum_id' => ['type' => 'int', 'length' => 6, 'default' => -1],
+                    'prefix_id' => ['type' => 'int', 'length' => 6, 'default' => 0],
+                    'title' => ['type' => 'varchar', 'length' => 128, 'default' => ''],
+                    'content' => ['type' => 'varchar', 'length' => 4096],
+                    'content_html' => ['type' => 'varchar', 'length' => 4096],
+                    'created_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
+                ],
+                'primary' => ['id'],
+                'indexes' => [
+                    ['name' => 'pending_posts_user', 'columns' => ['user_id']],
+                    ['name' => 'pending_posts_thread', 'columns' => ['thread_id']],
+                ],
+                'foreign' => [
+                    ['name' => 'fk_pending_posts_user', 'columns' => ['user_id'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'CASCADE'],
                 ],
             ],
 

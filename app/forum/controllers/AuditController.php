@@ -58,6 +58,8 @@ class AuditController
         'post.delete' => 'Post deleted',
         'report.resolved' => 'Report resolved',
         'report.dismissed' => 'Report dismissed',
+        'pending.approve' => 'Post approved',
+        'pending.reject' => 'Post rejected',
     ];
 
     public static function CreateTable(Database $db): void

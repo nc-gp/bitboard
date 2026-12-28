@@ -145,6 +145,15 @@ try
     check(array_column(Migrator::Run($db), 'version') === [6], 'upgrade: address ban migration runs on an older database');
     check($db->TableExists('bit_address_bans'), 'upgrade: address ban table is added');
 
+    // An installation from before post approval gets the queue, with approval off.
+    $db->Query('DROP TABLE bit_pending_posts');
+    $db->Query('ALTER TABLE bit_ranks DROP COLUMN rank_approval_posts');
+    $db->Query('ALTER TABLE bit_attachments DROP COLUMN pending_id');
+    $db->Query('DELETE FROM bit_migrations WHERE version = 7');
+    check(array_column(Migrator::Run($db), 'version') === [7], 'upgrade: post approval migration runs on an older database');
+    check($db->TableExists('bit_pending_posts') && $db->ColumnExists('bit_attachments', 'pending_id'), 'upgrade: approval queue is added');
+    check((int) $db->Query('SELECT COUNT(*) AS total FROM bit_ranks WHERE rank_approval_posts <> 0')->FetchArray()['total'] === 0, 'upgrade: post approval stays off');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)

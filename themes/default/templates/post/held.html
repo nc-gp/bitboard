@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{locale}">
+{head}
+<body>
+	<div class="bit-container">
+		{header}
+
+		<div id="content" role="main">
+			<div id="post-denied" class="post-held">
+				<i class="ti ti-hourglass" aria-hidden="true"></i>
+				<h1>{t:post.held_heading}</h1>
+				<p>{message}</p>
+				<a href="{back_url}" class="button" role="button">{t:post.held_back}</a>
+			</div>
+		</div>
+
+		{footer}
+	</div>
+	{scripts}
+</body>
+</html>

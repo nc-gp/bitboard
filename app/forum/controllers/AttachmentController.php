@@ -181,6 +181,7 @@ class AttachmentController
 
     /**
      * Move validated uploads into private storage and create their records.
+     * Files of a post that awaits approval carry its pending ID instead of a thread or post.
      *
      * @param array<int, array{tmp_name:string,name:string,mime:string,extension:string,size:int}> $files
      * @return array<int, array{attachment_id:int,user_id:int,thread_id:int,post_id:int,name:string,mime:string,size:int}>
@@ -190,7 +191,8 @@ class AttachmentController
         array $files,
         int $userID,
         int $threadID,
-        int $postID
+        int $postID,
+        int $pendingID = 0
     ): array
     {
         if (count($files) === 0)
@@ -221,8 +223,8 @@ class AttachmentController
                 $stored[] = $fullPath;
 
                 $db->Query('INSERT INTO bit_attachments
-                    (user_id, thread_id, post_id, original_name, stored_path, mime_type, extension, size_bytes)
-                    VALUES (?,?,?,?,?,?,?,?)',
+                    (user_id, thread_id, post_id, original_name, stored_path, mime_type, extension, size_bytes, pending_id)
+                    VALUES (?,?,?,?,?,?,?,?,?)',
                     $userID,
                     $threadID,
                     $postID,
@@ -230,7 +232,8 @@ class AttachmentController
                     $relativePath,
                     $file['mime'],
                     $file['extension'],
-                    $file['size']
+                    $file['size'],
+                    $pendingID
                 );
 
                 $attachmentID = (int) $db->LastInsertID();
@@ -260,10 +263,71 @@ class AttachmentController
             throw $e;
         }
 
-        foreach ($uploaded as $attachment)
-            ModManager::Dispatch('attachment.uploaded', $attachment);
+        if ($pendingID === 0)
+            self::DispatchUploaded($uploaded);
 
         return $uploaded;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $uploaded
+     */
+    public static function DispatchUploaded(array $uploaded): void
+    {
+        foreach ($uploaded as $attachment)
+            ModManager::Dispatch('attachment.uploaded', $attachment);
+    }
+
+    public static function GetForPending(Database $db, int $userID, int $pendingID): array
+    {
+        return $db->Query('SELECT * FROM bit_attachments
+            WHERE user_id = ? AND pending_id = ?
+            ORDER BY id ASC', $userID, $pendingID)->FetchAll();
+    }
+
+    /**
+     * Describe stored rows the way StoreUploads() does, for inline tokens and events.
+     *
+     * @return array<int, array{attachment_id:int,user_id:int,thread_id:int,post_id:int,name:string,mime:string,size:int}>
+     */
+    public static function Describe(array $rows, int $threadID = 0, int $postID = 0): array
+    {
+        return array_map(static fn(array $row): array => [
+            'attachment_id' => (int) $row['id'],
+            'user_id' => (int) $row['user_id'],
+            'thread_id' => $threadID,
+            'post_id' => $postID,
+            'name' => (string) $row['original_name'],
+            'mime' => (string) $row['mime_type'],
+            'size' => (int) $row['size_bytes'],
+        ], $rows);
+    }
+
+    /**
+     * Attach the files of an approved post to its published content.
+     */
+    public static function PublishPending(Database $db, int $pendingID, int $userID, int $threadID, int $postID): array
+    {
+        $rows = self::GetForPending($db, $userID, $pendingID);
+
+        if ($rows === [])
+            return [];
+
+        $db->Query('UPDATE bit_attachments SET thread_id = ?, post_id = ?, pending_id = 0
+            WHERE user_id = ? AND pending_id = ?', $threadID, $postID, $userID, $pendingID);
+
+        return self::Describe($rows, $threadID, $postID);
+    }
+
+    public static function DeletePending(Database $db, int $userID, int $pendingID): void
+    {
+        $rows = self::GetForPending($db, $userID, $pendingID);
+
+        if ($rows === [])
+            return;
+
+        $db->Query('DELETE FROM bit_attachments WHERE user_id = ? AND pending_id = ?', $userID, $pendingID);
+        self::DeleteFiles($rows);
     }
 
     /**
@@ -538,7 +602,7 @@ class AttachmentController
         return $path;
     }
 
-    private static function DeleteFiles(array $rows): void
+    public static function DeleteFiles(array $rows): void
     {
         foreach ($rows as $row)
         {

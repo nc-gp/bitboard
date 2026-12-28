@@ -20,7 +20,7 @@ class AdminPath
     private const RESERVED = [
         '404', 'activate', 'api', 'app', 'assets', 'attachment', 'banned', 'dumps', 'edit', 'ext', 'feed',
         'feed.xml', 'forgot', 'forum', 'index', 'like', 'login', 'logout', 'members',
-        'moderate', 'move', 'notifications', 'offline', 'online', 'post',
+        'moderate', 'move', 'notifications', 'offline', 'online', 'pending', 'post',
         'preview', 'profile', 'register', 'report', 'reports', 'reset', 'search',
         'settings', 'sitemap', 'sitemap.xml', 'subforum', 'subscribe',
         'themes', 'thread', 'watch',

@@ -23,6 +23,7 @@ use App\Forum\Controllers\LikeController;
 use App\Forum\Controllers\MailController;
 use App\Forum\Controllers\MemberContentController;
 use App\Forum\Controllers\NotificationController;
+use App\Forum\Controllers\PendingPostController;
 use App\Forum\Controllers\PostController;
 use App\Forum\Controllers\RankController;
 use App\Forum\Controllers\RegistrationController;
@@ -399,6 +400,36 @@ function runPortableFlowSuite(string $label, Database $db): void
     check(AddressBanController::LoginBlock($db, $member, '203.0.113.9') === null, $label . ': lifted and expired address bans stop blocking');
     check([AddressBanController::Count($db, 'all'), AddressBanController::Count($db, 'active'), AddressBanController::Count($db, 'expired'), AddressBanController::Count($db, 'lifted')] === [3, 1, 1, 1], $label . ': address ban counts work');
     check(count(AddressBanController::GetPage($db, 'all', 1, 1)) === 1, $label . ': address ban list pagination works');
+
+    // First-post approval: held content is published only once and only after approval.
+    RankController::Create($db, 'Approval rank', '{username}', Permissions::CREATING_POSTS, 1, 2);
+    $approvalRankID = RankController::GetIDByName($db, 'Approval rank');
+    AccountController::Create($db, 'approvaluser', PasswordUtils::GetHash('Approval1!'), 'approval@example.test', $approvalRankID);
+    $approvalUserID = (int) $db->LastInsertID();
+    $approvalForumID = (int) $db->Query('SELECT forum_id FROM bit_threads WHERE id = ?', $threadId)->FetchArray()['forum_id'];
+    $hold = static fn(int $target, string $title = ''): array => PendingPostController::GetByID($db, PendingPostController::Create(
+        $db, $approvalUserID, $target, $approvalForumID, -1, 0, $title, 'Held', '<p>Held</p>'
+    ));
+    check(PendingPostController::IsRequired($db, $approvalUserID), $label . ': new members of a rank with approval are held');
+    $heldThread = $hold(0, 'Held thread');
+    $heldReply = $hold($threadId);
+    check(PendingPostController::CountForUser($db, $approvalUserID) === 2 && !PendingPostController::IsReply($heldThread) && PendingPostController::IsReply($heldReply), $label . ': held posts are stored');
+    $approved = PendingPostController::Approve($db, $heldThread, $approvalUserID);
+    $approvedThread = $db->Query('SELECT user_id, thread_title FROM bit_threads WHERE id = ?', (int) ($approved['thread_id'] ?? 0))->FetchArray();
+    check((int) ($approvedThread['user_id'] ?? 0) === $approvalUserID && $approvedThread['thread_title'] === 'Held thread', $label . ': an approved thread belongs to its author');
+    check(PendingPostController::Approve($db, $heldThread, $approvalUserID) === null && !PendingPostController::Reject($db, $heldThread, $approvalUserID, ''), $label . ': a handled post cannot be decided twice');
+    check(PendingPostController::IsRequired($db, $approvalUserID), $label . ': approval continues below the rank limit');
+    $approvedReply = PendingPostController::Approve($db, $heldReply, $approvalUserID);
+    check(($approvedReply['post_id'] ?? 0) > 0 && !PendingPostController::IsRequired($db, $approvalUserID), $label . ': approval ends once enough posts are published');
+    $hold((int) $approved['thread_id']);
+    ContentController::DeleteThread($db, (int) $approved['thread_id']);
+    check(PendingPostController::Count($db) === 0, $label . ': deleting a thread drops its held replies');
+    ContentController::DeletePost($db, (int) $approvedReply['post_id']);
+    $orphan = $hold(999999);
+    check(!PendingPostController::HasTarget($orphan) && PendingPostController::Reject($db, $orphan, $approvalUserID, 'Gone'), $label . ': a held reply without a thread can only be rejected');
+    $hold(0, 'Left behind');
+    $db->Query('DELETE FROM bit_accounts WHERE id = ?', $approvalUserID);
+    check(PendingPostController::Count($db) === 0, $label . ': deleting an account drops its held posts');
 
     // Settings and theme resolution.
     $db->Query("UPDATE bit_settings SET forum_name = ?, forum_description = ? WHERE settings_key = 'core'", 'Flow Forum Updated', 'Updated description');

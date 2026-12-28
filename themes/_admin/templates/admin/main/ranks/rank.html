@@ -27,10 +27,15 @@
                 <span>{t:admin.common.position}</span>
                 <input type="number" name="rank_position" min="1" max="{max_position}" step="1" value="{rank_position}"{position_readonly}{disabled}>
             </label>
+            <label>
+                <span>{t:admin.ranks.approval_posts}</span>
+                <input type="number" name="rank_approval_posts" min="0" max="{max_approval_posts}" step="1" value="{approval_posts}"{disabled}>
+            </label>
         </div>
 
         <p class="admin-field-hint">
             {t:admin.ranks.hint_use} <code>{username}</code> {t:admin.ranks.hint_after}
+            {t:admin.ranks.hint_approval}
         </p>
 
         {permissions}
