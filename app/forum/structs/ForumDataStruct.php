@@ -209,6 +209,11 @@ class ForumDataStruct extends Struct
     public string $registration_email_domains = "gmail.com\noutlook.com\nhotmail.com\nyahoo.com\nicloud.com\nprotonmail.com";
 
     /**
+     * @var string Accent color as #rrggbb. Empty for the colors of the theme.
+     */
+    public string $forum_accent = '';
+
+    /**
      * @var array The array of splitted URL. (/)
      * Note: Can be empty.
      */

@@ -78,7 +78,7 @@
 }
 
 .thread-moderation-label i {
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 0.95rem;
 }
 
@@ -176,7 +176,7 @@
 
 @keyframes post-highlight {
     0% {
-        outline: 3px solid var(--primary);
+        outline: 3px solid var(--primary-text);
         outline-offset: 2px;
     }
 
@@ -334,7 +334,7 @@
 }
 
 .fast-reply-header h2 i {
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 1.15rem;
 }
 

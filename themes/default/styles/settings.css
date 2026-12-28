@@ -267,7 +267,7 @@
 }
 
 .settings-language-option input:focus-visible + span {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--primary-text);
     outline-offset: 2px;
 }
 

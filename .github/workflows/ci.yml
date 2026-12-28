@@ -40,6 +40,7 @@ jobs:
         run: |
           php tests/install_config.php
           php tests/pagination.php
+          php tests/accent_color.php
           php tests/security.php
           php tests/mods_api.php
           php tests/social_login.php
@@ -197,7 +198,7 @@ jobs:
       - name: Run standalone tests
         shell: pwsh
         run: |
-          foreach ($test in @('tests/install_config.php', 'tests/pagination.php', 'tests/security.php', 'tests/mods_api.php', 'tests/social_login.php')) {
+          foreach ($test in @('tests/install_config.php', 'tests/pagination.php', 'tests/accent_color.php', 'tests/security.php', 'tests/mods_api.php', 'tests/social_login.php')) {
             php $test
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

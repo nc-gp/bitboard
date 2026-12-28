@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 10, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 11, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1354,6 +1354,27 @@ try
     $sendBranding(['image' => 'banner', 'branding_action' => 'reset']);
     $home = curlRequest('GET', $baseUrl, $jar)['body'];
     check($brandingRow() === ['forum_logo' => '', 'forum_banner' => ''] && $brandingFiles() === [] && str_contains($home, 'themes/default/images/logo.webp') && str_contains($home, 'id="bg">'), $driver . ' branding: reset returns to the theme images');
+
+    // Accent color: a saved color or preset restyles every page, a reset returns to the theme.
+    $accent = static fn (): string => (string) $securityDb->Query('SELECT forum_accent FROM bit_settings')->FetchArray()['forum_accent'];
+    check(!str_contains($home, 'id="accent-color"'), $driver . ' accent: the theme colors are used by default');
+    $res = $sendBranding(['branding_action' => 'accent', 'accent' => '#FACC15']);
+    $home = curlRequest('GET', $baseUrl, $jar)['body'];
+    check(
+        $res['status'] === 302 && $accent() === '#facc15'
+            && preg_match('/themes\/default\/styles\/global\.css.*<style id="accent-color">[^<]*--primary:#facc15;[^<]*--primary-inverse:#000000;/s', $home) === 1
+            && str_contains(curlRequest('GET', $brandingUrl, $jar)['body'], '<style id="accent-color">'),
+        $driver . ' accent: a saved color follows the theme styles in the forum and the panel'
+    );
+    foreach (['red', '#fff', '#12345g', '#123456;}</style><script>'] as $badColor)
+        $sendBranding(['branding_action' => 'accent', 'accent' => $badColor]);
+    $sendBranding(['branding_action' => 'accent_reset', 'csrf_token' => 'wrong']);
+    check($accent() === '#facc15', $driver . ' accent: invalid colors and bad tokens change nothing');
+    $page = curlRequest('GET', $brandingUrl, $jar);
+    curlRequest('POST', $brandingUrl, $jar, ['csrf_token' => extractCsrf($page['body']), 'accent' => '#facc15', 'preset' => '#1d4ed8'], false);
+    check($accent() === '#1d4ed8', $driver . ' accent: a preset is saved with one click');
+    $sendBranding(['branding_action' => 'accent_reset']);
+    check($accent() === '' && !str_contains(curlRequest('GET', $baseUrl, $jar)['body'], 'id="accent-color"'), $driver . ' accent: reset returns to the theme colors');
 
     // Flood control: members wait between posts, reports, and searches; staff do not.
     $res = curlJson($baseUrl . 'api/limits', $jar, ['flood_post_delay' => '600', 'flood_search_delay' => '600', 'flood_report_delay' => '5000'], $apiCsrf);

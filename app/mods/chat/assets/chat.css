@@ -24,7 +24,7 @@
     height: 48px;
     border-radius: 14px;
     background: var(--primary-focus);
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 1.45rem;
 }
 

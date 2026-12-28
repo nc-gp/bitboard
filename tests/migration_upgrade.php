@@ -178,6 +178,11 @@ try
     check(array_column(Migrator::Run($db), 'version') === [10], 'upgrade: logo and banner migration runs on an older database');
     check($db->Query('SELECT forum_logo, forum_banner FROM bit_settings')->FetchArray() === ['forum_logo' => '', 'forum_banner' => ''], 'upgrade: no custom logo or banner is set');
 
+    $db->Query('ALTER TABLE bit_settings DROP COLUMN forum_accent');
+    $db->Query('DELETE FROM bit_migrations WHERE version = 11');
+    check(array_column(Migrator::Run($db), 'version') === [11], 'upgrade: accent color migration runs on an older database');
+    check($db->Query('SELECT forum_accent FROM bit_settings')->FetchArray() === ['forum_accent' => ''], 'upgrade: the colors of the theme stay in use');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)

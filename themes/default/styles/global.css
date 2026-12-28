@@ -33,6 +33,7 @@ a:hover {
 [data-tooltip-position]::after {
     font-size: medium !important;
     background-color: var(--primary) !important;
+    color: var(--primary-inverse) !important;
     box-shadow: var(--button-hover-box-shadow, 0 0 0 rgba(0, 0, 0, 0)), 0 0 0 var(--outline-width) var(--primary-focus);
 }
 
@@ -61,14 +62,23 @@ a:hover {
     scrollbar-width: thin;
 }
 
+/* Accent color, the same in every scheme. The color chosen in the admin panel replaces it
+   together with --focus-ring and --link-color of the schemes below. */
+:root:not([data-theme="dark"]),
+:root[data-theme="dark"] {
+    --primary: #7127c3;
+    --primary-hover: #9331ff;
+    --primary-focus: rgba(112, 39, 195, 0.4);
+    --primary-inverse: #fff;
+    --primary-text: var(--primary);
+    --primary-deep: #32104f;
+    --primary-deepest: #18091f;
+}
+
 /* Purple Light scheme (Default) */
 /* Can be forced with data-theme="light" */
 [data-theme="light"],
 :root:not([data-theme="dark"]) {
-    --primary: #7127C3;
-    --primary-hover: #9331ff;
-    --primary-focus: rgba(112, 39, 195, 0.4);
-    --primary-inverse: #FFF;
     --opposite: rgba(0, 0, 0, 0.05);
     --opposite-x2: rgba(0, 0, 0, 0.1);
     --muted-text: #4b5560;
@@ -84,10 +94,6 @@ a:hover {
 /* Automatically enabled if user has Dark mode enabled */
 @media only screen and (prefers-color-scheme: dark) {
     :root:not([data-theme]) {
-        --primary: #7127C3;
-        --primary-hover: #9331ff;
-        --primary-focus: rgba(112, 39, 195, 0.4);
-        --primary-inverse: #FFF;
         --background-color: #000;
         --opposite: rgba(255, 255, 255, 0.05);
         --opposite-x2: rgba(255, 255, 255, 0.1);
@@ -104,10 +110,6 @@ a:hover {
 /* Purple Dark scheme (Forced) */
 /* Enabled if forced with data-theme="dark" */
 [data-theme="dark"] {
-    --primary: #7127C3;
-    --primary-hover: #9331ff;
-    --primary-focus: rgba(112, 39, 195, 0.4);
-    --primary-inverse: #FFF;
     --background-color: #000;
     --opposite: rgba(255, 255, 255, 0.05);
     --opposite-x2: rgba(255, 255, 255, 0.1);
@@ -127,7 +129,7 @@ a:hover {
     --switch-color: var(--primary-inverse);
     --switch-checked-background-color: var(--primary);
     --mark-background-color: var(--primary) !important;
-    --mark-color: #FFF !important;
+    --mark-color: var(--primary-inverse) !important;
 }
 
 .login_register {
@@ -310,7 +312,7 @@ a.mention:hover {
     height: 44px;
     border-radius: 50%;
     background: var(--primary-focus);
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 .bb-state.is-error .bb-state-icon {

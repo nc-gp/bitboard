@@ -23,7 +23,7 @@
 
 .viewing-header i {
     font-size: 1rem;
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 .viewing-users {

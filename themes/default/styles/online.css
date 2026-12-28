@@ -22,7 +22,7 @@
 }
 
 #online-header h1 i {
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 #online-header p {
@@ -138,7 +138,7 @@
 
 .online-empty i {
     margin: 0 auto 10px;
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 2rem;
 }
 

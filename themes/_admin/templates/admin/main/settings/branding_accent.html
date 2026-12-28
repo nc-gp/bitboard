@@ -1,0 +1,19 @@
+<form class="admin-theme-install" method="post" action="{admin_url}/settings/branding">
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+
+    <h3>{t:admin.branding.accent}</h3>
+
+    <div class="admin-theme-install-form">
+        <label class="admin-theme-file">
+            <span class="admin-theme-file-label">{t:admin.branding.accent_custom}</span>
+            <input type="color" name="accent" value="{accent}">
+        </label>
+        <button type="submit" name="branding_action" value="accent">{t:admin.branding.accent_save}</button>
+        {reset_button}
+    </div>
+
+    <div class="admin-accent-presets" role="group" aria-label="{t:admin.branding.accent_presets}">
+        {presets}
+    </div>
+    <p class="admin-field-hint">{t:admin.branding.accent_hint}</p>
+</form>

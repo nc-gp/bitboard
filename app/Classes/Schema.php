@@ -354,6 +354,7 @@ final class Schema
                     'forum_theme' => ['type' => 'varchar', 'length' => 64],
                     'forum_logo' => ['type' => 'varchar', 'length' => 64, 'default' => ''],
                     'forum_banner' => ['type' => 'varchar', 'length' => 64, 'default' => ''],
+                    'forum_accent' => ['type' => 'varchar', 'length' => 7, 'default' => ''],
                     'forum_locale' => ['type' => 'varchar', 'length' => 8, 'default' => 'en'],
                     'forum_timezone' => ['type' => 'varchar', 'length' => 64, 'default' => 'UTC'],
                     'forum_force_login' => ['type' => 'tinyint', 'length' => 1],

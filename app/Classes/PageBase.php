@@ -95,7 +95,7 @@ class PageBase
             'feed_url' => $this->serverPath . 'feed.xml',
         ];
 
-        $headTemplate = new HeadWidget($this->forumName, $this->forumDesc, $stylesTemplate->Template->template, $metadata);
+        $headTemplate = new HeadWidget($this->forumName, $this->forumDesc, $stylesTemplate->Template->template . AccentColor::StyleTag($this->forumData), $metadata);
 
         $offlineNotice = '';
         if (!$this->forumData->forum_online && SessionManager::IsStaff())

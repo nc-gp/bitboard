@@ -79,7 +79,7 @@
 .bb-editor-button:focus-visible {
     background: var(--opposite-x2);
     color: var(--h2-color);
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--primary-text);
     outline-offset: -2px;
 }
 
@@ -295,7 +295,7 @@
 }
 
 .bb-mention-option:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--primary-text);
     outline-offset: -2px;
 }
 

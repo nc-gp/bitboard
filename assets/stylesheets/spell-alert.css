@@ -11,8 +11,8 @@
 }
 
 .sa-notify {
-    background-color: #590096;
-    color: #fff;
+    background-color: var(--primary);
+    color: var(--primary-inverse);
     padding: 10px 15px;
     border-radius: 5px;
     box-shadow: rgba(99, 99, 99, 0.2) 0px 2px 8px 0px;
@@ -24,14 +24,17 @@
 
 .sa-notify-error {
     background-color: #c92a2a;
+    color: #fff;
 }
 
 .sa-notify-warn {
     background-color: #b08900;
+    color: #fff;
 }
 
 .sa-notify-success {
     background-color: #2f9e44;
+    color: #fff;
 }
 
 .sa-notify:not(:last-child) {
@@ -46,7 +49,8 @@
 .sa-notify p {
     margin: 0;
     font-size: 0.9rem;
-    color: rgb(210, 210, 210);
+    color: inherit;
+    opacity: 0.85;
 }
 
 .sa-notify-out {

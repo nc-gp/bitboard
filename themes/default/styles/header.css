@@ -256,7 +256,7 @@ header nav a {
 }
 
 .notification-panel-title > i {
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 1rem;
 }
 
@@ -470,7 +470,7 @@ header nav a {
 
 .notification-panel-empty i {
     margin-bottom: 3px;
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 1.9rem;
 }
 
@@ -549,7 +549,7 @@ header nav a {
 }
 
 .theme-preview-notice a:hover {
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 /* Phones, also held sideways, show the avatar without the name. */

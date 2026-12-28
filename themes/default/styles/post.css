@@ -87,7 +87,7 @@
 
 #post-denied i {
     margin: 0 auto 10px;
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 2.2rem;
 }
 

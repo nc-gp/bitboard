@@ -55,9 +55,25 @@ is trusted mod HTML, and unknown placeholders are left untouched. See
 ## Logo and banner
 
 `images/logo.webp` and `images/bg.webp` are the defaults of a theme. Administrators can replace both
-under Settings > Logo and banner; the files are stored in `assets/images/branding/`. A theme with its
+under Settings > Appearance; the files are stored in `assets/images/branding/`. A theme with its
 own `header/header.html` must use `{logo_url}` for the logo and put `{banner_style}` inside the tag of
 the banner element, otherwise the uploaded images are not shown.
+
+## Accent color
+
+The accent of a theme is a set of CSS variables, defined in `styles/global.css` of the default theme:
+
+| Variable | Use |
+| --- | --- |
+| `--primary`, `--primary-hover` | Background of buttons and highlights |
+| `--primary-inverse` | Text and icons on that background |
+| `--primary-focus`, `--focus-ring` | Focus outlines |
+| `--primary-text`, `--link-color` | Accent-colored text, icons, and links on the page background |
+| `--primary-deep`, `--primary-deepest` | Dark ends of gradients |
+
+Administrators can choose another accent under Settings > Appearance. BitBoard then works out all of
+these for the light and the dark scheme and adds them after the styles of the theme. Use the variables
+instead of fixed colors, and never `--primary` for text, so that a theme stays readable with any accent.
 
 ## Template variable reference
 

@@ -12,7 +12,7 @@
     background:
         radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.18), transparent 26%),
         radial-gradient(circle at 85% 5%, rgba(255, 255, 255, 0.12), transparent 22%),
-        linear-gradient(135deg, #32104f 0%, #7127c3 55%, #18091f 100%);
+        linear-gradient(135deg, var(--primary-deep) 0%, var(--primary) 55%, var(--primary-deepest) 100%);
 }
 
 #profile_cover::after {
@@ -188,7 +188,7 @@ a.profile_stats_count:focus-visible {
 }
 
 .profile-section h2 i {
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: 1.15rem;
 }
 

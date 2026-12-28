@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Forum\Pages\Admin;
 
+use App\Classes\AccentColor;
 use App\Classes\Branding;
 use App\Classes\FloodControl;
 use App\Classes\Mail\SmtpClient;
@@ -27,7 +28,13 @@ class SettingsSection extends AdminSection
     public function HandleRoute(): void
     {
         if (($this->forumData->actionParameters[2] ?? '') === 'branding' && Request::IsPost())
-            $this->UpdateBranding();
+        {
+            // A preset is a submit button of the accent form that carries its own color.
+            if (Request::HasPost('preset') || str_starts_with($this->PostedString('branding_action'), 'accent'))
+                $this->UpdateAccent();
+            else
+                $this->UpdateBranding();
+        }
     }
 
     public function Handle(): string
@@ -77,6 +84,68 @@ class SettingsSection extends AdminSection
             $error === ''
         );
         UrlManager::Redirect($this->AdminUrl('settings/branding'));
+    }
+
+    private function UpdateAccent(): void
+    {
+        $reset = $this->PostedString('branding_action') === 'accent_reset';
+        $color = $reset ? '' : AccentColor::Normalize($this->PostedString(Request::HasPost('preset') ? 'preset' : 'accent'));
+        $error = '';
+
+        if (!$this->CsrfValid())
+            $error = 'admin.errors.invalid_request';
+        elseif (!$reset && $color === '')
+            $error = 'admin.branding.accent_invalid';
+        else
+        {
+            try
+            {
+                $this->database->Query("UPDATE bit_settings SET forum_accent = ? WHERE settings_key = 'core'", $color);
+            }
+            catch (Throwable $e)
+            {
+                error_log('BitBoard accent color update failed: ' . $e->getMessage());
+                $error = 'admin.branding.accent_failed';
+            }
+        }
+
+        if ($error === '')
+        {
+            AuditController::Log($this->database, 'settings.accent', Translator::Get('audit_log.settings_accent'), 'settings', 0);
+            ModManager::Dispatch('settings.updated', [
+                'user_id' => SessionManager::UserId(),
+                'group' => 'branding',
+                'settings' => ['accent' => $color],
+            ]);
+        }
+
+        $this->Flash(Translator::Get($error === '' ? 'admin.branding.accent_updated' : $error), $error === '');
+        UrlManager::Redirect($this->AdminUrl('settings/branding'));
+    }
+
+    private function BuildAccent(): string
+    {
+        $current = AccentColor::Normalize((string) ($this->forumData->forum_accent ?? ''));
+        $presets = '';
+
+        foreach (AccentColor::PRESETS as $name => $color)
+        {
+            $preset = new Template('admin/main/settings', 'branding_preset');
+            $preset->AddEscapedEntry('{color}', $color);
+            $preset->AddEscapedEntry('{label}', Translator::Get('admin.branding.accent_colors.' . $name));
+            $preset->AddEscapedEntry('{active}', $color === $current ? 'true' : 'false');
+            $preset->Replace();
+            $presets .= $preset->template;
+        }
+
+        $template = new Template('admin/main/settings', 'branding_accent');
+        $template->AddEscapedEntry('{csrf_token}', SessionManager::CsrfToken());
+        $template->AddEscapedEntry('{accent}', $current !== '' ? $current : AccentColor::DEFAULT);
+        $template->AddEntry('{reset_button}', $current !== '' ? (new Template('admin/main/settings', 'branding_accent_reset'))->template : '');
+        $template->AddEntry('{presets}', $presets);
+        $template->Replace();
+
+        return $template->template;
     }
 
     private function BuildBrandingImages(): string
@@ -246,7 +315,10 @@ class SettingsSection extends AdminSection
             $content->AddEscapedEntry('{forum_timezone}', (string) ($this->forumData->forum_timezone ?? 'UTC'));
         }
         elseif ($tab === 'branding')
+        {
+            $content->AddEntry('{accent}', $this->BuildAccent());
             $content->AddEntry('{images}', $this->BuildBrandingImages());
+        }
         elseif ($tab === 'avatars')
         {
             $content->AddEntry('{avatar_uploads}', ($this->forumData->avatar_uploads ?? true) ? 'checked' : '');
