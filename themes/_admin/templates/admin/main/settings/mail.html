@@ -20,12 +20,75 @@
     <p id="settings-mail-email-hint" class="admin-field-hint">
         {t:admin.settings.mail_from_email_hint}
     </p>
+
+    <div id="smtpSettings"{smtp_hidden}>
+        <label for="settings-smtp-host">{t:admin.settings.smtp_host}</label>
+        <input type="text" id="settings-smtp-host" name="smtp_host" maxlength="253" value="{smtp_host}"
+            placeholder="smtp.example.com" autocomplete="off" spellcheck="false">
+
+        <label for="settings-smtp-encryption">{t:admin.settings.smtp_encryption}</label>
+        <select id="settings-smtp-encryption" name="smtp_encryption" aria-describedby="settings-smtp-encryption-hint">
+            {smtp_encryption_options}
+        </select>
+        <p id="settings-smtp-encryption-hint" class="admin-field-hint">{t:admin.settings.smtp_encryption_hint}</p>
+
+        <label for="settings-smtp-port">{t:admin.settings.smtp_port}</label>
+        <input type="number" id="settings-smtp-port" name="smtp_port" min="1" max="65535" step="1" value="{smtp_port}"
+            aria-describedby="settings-smtp-port-hint">
+        <p id="settings-smtp-port-hint" class="admin-field-hint">{t:admin.settings.smtp_port_hint}</p>
+
+        <label for="settings-smtp-username">{t:admin.settings.smtp_username}</label>
+        <input type="text" id="settings-smtp-username" name="smtp_username" maxlength="255" value="{smtp_username}"
+            autocomplete="off" spellcheck="false" aria-describedby="settings-smtp-username-hint">
+        <p id="settings-smtp-username-hint" class="admin-field-hint">{t:admin.settings.smtp_username_hint}</p>
+
+        <label for="settings-smtp-password">{t:admin.settings.smtp_password}</label>
+        <input type="password" id="settings-smtp-password" name="smtp_password" maxlength="1024" value=""
+            autocomplete="new-password" aria-describedby="settings-smtp-password-hint">
+        <p id="settings-smtp-password-hint" class="admin-field-hint">
+            <span id="smtpPasswordStatus">{smtp_password_status}</span> {t:admin.settings.smtp_password_hint}
+        </p>
+    </div>
 </form>
 <button id="settings">{t:admin.settings.update_mail}</button>
+<button id="mailTest" type="button" aria-describedby="mail-test-hint">{t:admin.settings.mail_test}</button>
+<p id="mail-test-hint" class="admin-field-hint">{t:admin.settings.mail_test_hint}</p>
 
 <script>
     window.onload = () => {
         const btn = document.querySelector('#settings');
+        const testBtn = document.querySelector('#mailTest');
+        const transport = document.querySelector('#settings-mail-transport');
+        const encryption = document.querySelector('#settings-smtp-encryption');
+        const port = document.querySelector('#settings-smtp-port');
+        const username = document.querySelector('#settings-smtp-username');
+        const password = document.querySelector('#settings-smtp-password');
+        const defaultPorts = { tls: '587', ssl: '465', none: '25' };
+
+        transport.addEventListener('change', () => {
+            document.querySelector('#smtpSettings').hidden = transport.value !== 'smtp';
+        });
+
+        encryption.addEventListener('change', () => {
+            if (Object.values(defaultPorts).includes(port.value))
+                port.value = defaultPorts[encryption.value];
+        });
+
+        testBtn.addEventListener('click', () => {
+            testBtn.disabled = true;
+            toast('{t:admin.settings.mail_test_sending}', 2, '180, 180, 53');
+            req('POST', '{server_url}api/mail/test', '{}', (msg, data) => {
+                testBtn.disabled = false;
+
+                if (msg !== null) {
+                    toast(msg, 12);
+                    return;
+                }
+
+                toast(JSON.parse(data).data.message, 6, '53, 255, 53');
+            });
+        });
+
         btn.addEventListener('click', () => {
             const formData = new FormData(document.getElementById('settingsForm'));
 
@@ -45,6 +108,13 @@
                     if (data !== null) {
                         let d = JSON.parse(data);
                         toast(d.data.message, 5, '53, 255, 53');
+
+                        if (username.value.trim() === '')
+                            document.querySelector('#smtpPasswordStatus').textContent = '{t:admin.settings.smtp_password_missing}';
+                        else if (password.value !== '')
+                            document.querySelector('#smtpPasswordStatus').textContent = '{t:admin.settings.smtp_password_saved}';
+
+                        password.value = '';
                     } else {
                         toast((window.BB_I18N && window.BB_I18N.dataNull) || 'Data is null');
                     }

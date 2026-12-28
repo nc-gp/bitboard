@@ -8,6 +8,10 @@ use App\Classes\Database;
 use App\Classes\Timezone;
 use App\Classes\Schema;
 use App\Classes\EmailUtils;
+use App\Classes\Log;
+use App\Classes\Mail\SmtpClient;
+use App\Classes\Mail\SmtpException;
+use App\Classes\Mail\SmtpPassword;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
 
@@ -22,6 +26,7 @@ class MailController
     public const TRANSPORTS = [
         'log' => 'Log file (development)',
         'mail' => 'PHP mail()',
+        'smtp' => 'SMTP server',
     ];
 
     private const ACTIVATION_TTL = 172800; // 48 hours
@@ -142,6 +147,87 @@ class MailController
 
     public static function Send(object $forumData, string $to, string $subject, string $body): bool
     {
+        try
+        {
+            return self::Deliver($forumData, $to, $subject, $body);
+        }
+        catch (SmtpException $e)
+        {
+            Log::Error('SMTP delivery failed', ['reason' => $e->Reason(), 'details' => $e->getMessage()]);
+            return false;
+        }
+    }
+
+    /**
+     * Send a test message with the saved settings.
+     *
+     * @return string|null Translated error, or null when the message was accepted.
+     */
+    public static function SendTest(object $forumData, string $to): ?string
+    {
+        $forum = (string) ($forumData->forum_name ?? 'BitBoard');
+
+        try
+        {
+            $sent = self::Deliver(
+                $forumData,
+                $to,
+                Translator::Get('email.test_subject', ['forum' => $forum]),
+                Translator::Get('email.test_body', ['forum' => $forum])
+            );
+
+            return $sent ? null : Translator::Get('admin.api.mail_test_failed');
+        }
+        catch (SmtpException $e)
+        {
+            $message = Translator::Get('admin.api.smtp_errors.' . $e->Reason());
+
+            return $e->getMessage() === '' ? $message : $message . ' (' . $e->getMessage() . ')';
+        }
+    }
+
+    /**
+     * Run a mail task after the visitor has received the response, so slow
+     * delivery neither delays the page nor reveals whether an account exists.
+     */
+    public static function AfterResponse(callable $task): void
+    {
+        register_shutdown_function(static function () use ($task): void {
+            ignore_user_abort(true);
+
+            if (session_status() === PHP_SESSION_ACTIVE)
+                session_write_close();
+
+            if (function_exists('fastcgi_finish_request'))
+                fastcgi_finish_request();
+            elseif (function_exists('litespeed_finish_request'))
+                litespeed_finish_request();
+            elseif (!headers_sent() && (int) ob_get_length() === 0)
+            {
+                header('Content-Length: 0');
+                header('Connection: close');
+
+                while (ob_get_level() > 0 && @ob_end_flush());
+
+                flush();
+            }
+
+            try
+            {
+                $task();
+            }
+            catch (\Throwable $e)
+            {
+                Log::Error('Deferred mail failed', ['details' => $e->getMessage()]);
+            }
+        });
+    }
+
+    /**
+     * @throws SmtpException When the SMTP server cannot be used or refuses the message.
+     */
+    private static function Deliver(object $forumData, string $to, string $subject, string $body): bool
+    {
         $to = trim($to);
 
         if (!EmailUtils::Validate($to))
@@ -164,6 +250,24 @@ class MailController
                 . "X-Mailer: BitBoard";
 
             return @mail($to, $subject, $body, $headers, '-f' . $fromEmail);
+        }
+
+        if ($transport === 'smtp')
+        {
+            if (!EmailUtils::Validate($fromEmail))
+                return false;
+
+            $client = new SmtpClient(
+                (string) ($forumData->smtp_host ?? ''),
+                (int) ($forumData->smtp_port ?? SmtpClient::DEFAULT_PORT),
+                (string) ($forumData->smtp_encryption ?? 'tls'),
+                (string) ($forumData->smtp_username ?? ''),
+                SmtpPassword::Get(),
+                (string) parse_url(UrlManager::GetPath(), PHP_URL_HOST)
+            );
+            $client->Send($fromEmail, $fromName, $to, $subject, $body);
+
+            return true;
         }
 
         return self::LogMail($to, $subject, $body, $fromName, $fromEmail);

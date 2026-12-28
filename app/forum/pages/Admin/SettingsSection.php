@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Forum\Pages\Admin;
 
 use App\Classes\FloodControl;
+use App\Classes\Mail\SmtpClient;
+use App\Classes\Mail\SmtpPassword;
 use App\Classes\UrlManager;
 use App\Classes\Template;
 use App\Classes\Timezone;
@@ -61,6 +63,16 @@ class SettingsSection extends AdminSection
 
         foreach (MailController::TRANSPORTS as $transport => $label)
             $options .= AdminUi::Option($transport, Translator::Get('admin.mail_transports.' . $transport), $transport === $selected);
+
+        return $options;
+    }
+
+    private function BuildSmtpEncryptionOptions(string $selected): string
+    {
+        $options = '';
+
+        foreach (SmtpClient::ENCRYPTIONS as $encryption)
+            $options .= AdminUi::Option($encryption, Translator::Get('admin.smtp_encryptions.' . $encryption), $encryption === $selected);
 
         return $options;
     }
@@ -199,6 +211,14 @@ class SettingsSection extends AdminSection
                 $content->AddEntry('{mail_transport_options}', $this->BuildMailTransportOptions($transport));
                 $content->AddEscapedEntry('{mail_from_name}', (string) ($this->forumData->mail_from_name ?? 'BitBoard'));
                 $content->AddEscapedEntry('{mail_from_email}', (string) ($this->forumData->mail_from_email ?? ''));
+                $content->AddEntry('{smtp_hidden}', $transport === 'smtp' ? '' : ' hidden');
+                $content->AddEscapedEntry('{smtp_host}', $this->forumData->smtp_host);
+                $content->AddEscapedEntry('{smtp_port}', $this->forumData->smtp_port);
+                $content->AddEntry('{smtp_encryption_options}', $this->BuildSmtpEncryptionOptions($this->forumData->smtp_encryption));
+                $content->AddEscapedEntry('{smtp_username}', $this->forumData->smtp_username);
+                $content->AddEscapedEntry('{smtp_password_status}', Translator::Get(
+                    SmtpPassword::Get() !== '' ? 'admin.settings.smtp_password_saved' : 'admin.settings.smtp_password_missing'
+                ));
             }
         }
 

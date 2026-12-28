@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 3, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 4, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1169,6 +1169,75 @@ try
             && empty($accountRow['email_verified_at']),
         $driver . ' security: email change with current password updates email and requires reactivation'
     );
+
+    // SMTP: settings validation, password handling, test message, and password reset.
+    $smtpFile = $copy . '/app/storage/mail/smtp.json';
+    $smtpPort = $work . DIRECTORY_SEPARATOR . 'smtp-port';
+    $smtpLog = $work . DIRECTORY_SEPARATOR . 'smtp-log';
+    @unlink($smtpPort);
+    @unlink($smtpLog);
+    $smtpProc = proc_open(
+        [PHP_BINARY, __DIR__ . '/smtp_server.php', $smtpPort, $smtpLog, 'plain'],
+        [0 => ['pipe', 'r'], 1 => ['file', $serverLog, 'a'], 2 => ['file', $serverLog, 'a']],
+        $smtpPipes
+    );
+    for ($i = 0; $i < 100 && !is_file($smtpPort); $i++)
+        usleep(50000);
+
+    $smtp = [
+        'mail_transport' => 'smtp',
+        'mail_from_name' => 'Forum',
+        'mail_from_email' => 'forum@example.test',
+        'smtp_host' => '127.0.0.1',
+        'smtp_port' => trim((string) file_get_contents($smtpPort)),
+        'smtp_encryption' => 'none',
+        'smtp_username' => 'mailer',
+        'smtp_password' => '',
+    ];
+    $saveMail = static fn (array $changes = []): array => curlJson($baseUrl . 'api/mail', $jar, $changes + $smtp, $apiCsrf);
+
+    check($saveMail()['status'] === 400, $driver . ' smtp: a username without a password is rejected');
+    check($saveMail(['smtp_password' => 'x', 'smtp_host' => ''])['status'] === 400, $driver . ' smtp: the server is required');
+    check($saveMail(['smtp_password' => 'x', 'smtp_port' => '70000'])['status'] === 400, $driver . ' smtp: an invalid port is rejected');
+    check($saveMail(['smtp_password' => 'x', 'mail_from_email' => ''])['status'] === 400, $driver . ' smtp: the From address is required');
+    check(!is_file($smtpFile), $driver . ' smtp: rejected settings do not store a password');
+    check($saveMail(['smtp_password' => 'SmtpSecret-1'])['status'] === 200, $driver . ' smtp: valid settings are saved');
+    check(is_file($smtpFile) && (DIRECTORY_SEPARATOR === '\\' || (fileperms($smtpFile) & 0777) === 0600), $driver . ' smtp: the password file is private');
+    $settingsRow = $securityDb->Query('SELECT * FROM bit_settings')->FetchArray();
+    check(!in_array('SmtpSecret-1', $settingsRow, true), $driver . ' smtp: the password is not in the database');
+    $res = curlRequest('GET', $baseUrl . 'admin/settings/mail', $jar);
+    check(
+        $res['status'] === 200 && str_contains($res['body'], 'A password is saved.')
+            && !str_contains($res['body'], 'SmtpSecret-1') && preg_match('/\\{(t:|smtp_)/', $res['body']) === 0,
+        $driver . ' smtp: the admin page never shows the password'
+    );
+    check($saveMail()['status'] === 200 && str_contains((string) file_get_contents($smtpFile), 'SmtpSecret-1'), $driver . ' smtp: an empty password keeps the saved one');
+    $res = $saveMail(['smtp_host' => 'other.example.test']);
+    check($res['status'] === 400 && str_contains($res['body'], 'password again'), $driver . ' smtp: a new server needs the password again');
+
+    $res = curlJson($baseUrl . 'api/mail/test', $jar, [], 'invalid');
+    check($res['status'] === 403, $driver . ' smtp: the test message requires a CSRF token');
+    $res = curlJson($baseUrl . 'api/mail/test', $jar, [], $apiCsrf);
+    $smtpSent = (string) @file_get_contents($smtpLog);
+    check($res['status'] === 200 && str_contains($smtpSent, 'RCPT TO:<installadmin@example.test>'), $driver . ' smtp: the test message reaches the administrator');
+    check(str_contains($smtpSent, base64_encode("\0mailer\0SmtpSecret-1")), $driver . ' smtp: the saved password is used');
+
+    $securityDb->Query('DELETE FROM bit_account_tokens');
+    $smtpJar = $work . DIRECTORY_SEPARATOR . 'smtp-cookies.txt';
+    $res = curlRequest('GET', $baseUrl . 'forgot', $smtpJar);
+    curlRequest('POST', $baseUrl . 'forgot', $smtpJar, ['csrf_token' => extractCsrf($res['body']), 'email' => 'installadmin@example.test'], false);
+    for ($i = 0; $i < 60 && substr_count((string) @file_get_contents($smtpLog), 'RCPT TO') < 2; $i++)
+        usleep(50000);
+    check(substr_count((string) @file_get_contents($smtpLog), 'RCPT TO:<installadmin@example.test>') === 2, $driver . ' smtp: password reset is sent after the response');
+    @unlink($smtpJar);
+
+    proc_terminate($smtpProc);
+    proc_close($smtpProc);
+    $res = curlJson($baseUrl . 'api/mail/test', $jar, [], $apiCsrf);
+    check($res['status'] === 400 && str_contains($res['body'], 'Could not communicate') && !str_contains($res['body'], 'SmtpSecret-1'), $driver . ' smtp: an unavailable server is explained');
+    check($saveMail(['mail_transport' => 'log', 'smtp_username' => ''])['status'] === 200 && !is_file($smtpFile), $driver . ' smtp: removing the username removes the password');
+    $securityDb->Query('DELETE FROM bit_account_tokens');
+    $securityDb->Query('DELETE FROM bit_password_reset_attempts');
 
     // Flood control: members wait between posts, reports, and searches; staff do not.
     $res = curlJson($baseUrl . 'api/limits', $jar, ['flood_post_delay' => '600', 'flood_search_delay' => '600', 'flood_report_delay' => '5000'], $apiCsrf);

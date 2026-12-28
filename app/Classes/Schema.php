@@ -375,6 +375,10 @@ final class Schema
                     'mail_transport' => ['type' => 'varchar', 'length' => 16, 'default' => 'log'],
                     'mail_from_name' => ['type' => 'varchar', 'length' => 64, 'default' => 'BitBoard'],
                     'mail_from_email' => ['type' => 'varchar', 'length' => 128, 'default' => ''],
+                    'smtp_host' => ['type' => 'varchar', 'length' => 255, 'default' => ''],
+                    'smtp_port' => ['type' => 'int', 'length' => 6, 'default' => 587],
+                    'smtp_encryption' => ['type' => 'varchar', 'length' => 16, 'default' => 'tls'],
+                    'smtp_username' => ['type' => 'varchar', 'length' => 255, 'default' => ''],
                 ],
                 'primary' => ['settings_key'],
                 'checks' => [

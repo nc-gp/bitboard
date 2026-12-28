@@ -486,7 +486,8 @@ a.admin-stat:hover {
     margin: -10px 0 8px;
 }
 
-#settings {
+#settings,
+#mailTest {
     width: auto;
     margin-top: 12px;
 }

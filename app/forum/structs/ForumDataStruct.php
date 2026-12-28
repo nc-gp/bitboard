@@ -149,7 +149,7 @@ class ForumDataStruct extends Struct
     public string $attachment_formats = 'jpg,png,gif,webp,pdf,txt,zip';
 
     /**
-     * @var string Mail transport: log or mail.
+     * @var string Mail transport: log, mail, or smtp.
      */
     public string $mail_transport = 'log';
 
@@ -159,9 +159,29 @@ class ForumDataStruct extends Struct
     public string $mail_from_name = 'BitBoard';
 
     /**
-     * @var string From address used for PHP mail().
+     * @var string From address used for PHP mail() and SMTP.
      */
     public string $mail_from_email = '';
+
+    /**
+     * @var string SMTP server host. The password is kept outside this struct.
+     */
+    public string $smtp_host = '';
+
+    /**
+     * @var int SMTP server port.
+     */
+    public int $smtp_port = 587;
+
+    /**
+     * @var string SMTP encryption: tls (STARTTLS), ssl, or none.
+     */
+    public string $smtp_encryption = 'tls';
+
+    /**
+     * @var string SMTP username. Empty when the server needs no sign-in.
+     */
+    public string $smtp_username = '';
 
     /**
      * @var string Email-domain policy: off, allow, or block.

@@ -19,7 +19,7 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
 
 - [x] **Posting flood control.** Configurable minimum delay between threads/replies, searches, and
   reports, with a staff exemption and a clear message showing the remaining time.
-- [ ] **SMTP mail transport.** Host, port, encryption, and credentials next to the existing log and
+- [x] **SMTP mail transport.** Host, port, encryption, and credentials next to the existing log and
   PHP `mail()` transports, plus a "send test message" action. The password is never shown again
   after saving.
 - [ ] **IP and email bans.** Extend account bans with IP addresses/ranges and email addresses,

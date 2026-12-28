@@ -31,6 +31,13 @@ registration, account settings, admin pages, and admin API flows.
   `app/forum/controllers/MailController.php`): addresses with whitespace,
   control characters, display names, or malformed syntax are rejected before
   use in `mail()`; display header values are stripped of control characters.
+- **SMTP transport** (`app/Classes/Mail/`, `Api/POST/Mail.php`): certificates are verified,
+  and STARTTLS never falls back to plain text. The password is kept in
+  `app/storage/mail/smtp.json` (mode 0600), outside the database and its backups, and is
+  never sent to the browser, mods, or logs. It must be entered again when the server or
+  username changes or encryption is turned off.
+- **Forgot-password timing** (`app/forum/pages/ForgotPage.php`): mail is sent after the
+  response, so delivery time does not reveal whether an account exists.
 - **Canonical base URL** (`app/Classes/UrlManager.php`, `app/BitBoard.php`,
   `Api/Classes/ApiMain.php`): optional `$config['base_url']` pins generated
   links and emailed activation/reset links to the configured canonical host

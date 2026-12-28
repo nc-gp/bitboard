@@ -43,6 +43,7 @@ jobs:
           php tests/security.php
           php tests/mods_api.php
           php tests/social_login.php
+          php tests/smtp.php
           php tests/migration_upgrade.php
 
       - name: Run SQLite installer flow

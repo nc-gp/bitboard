@@ -192,7 +192,7 @@ documented below.
 | `mod.settings.updated` | `slug`, `user_id`, `settings` |
 
 `settings.updated` fires for the admin groups `general`, `avatars`, `attachments`, `registration`,
-and `mail`.
+`limits`, and `mail`. The SMTP password is never included.
 
 Registration:
 

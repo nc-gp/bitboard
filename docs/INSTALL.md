@@ -33,7 +33,11 @@ BitBoard runs on Windows and Linux. Root and subdirectory installs are both supp
    Nginx rules below or move `app/` outside the document root if your server ignores it.
 7. Keep `app/storage/attachments/` writable by the web server. Attachment files are served
    through `/attachment/{id}` after forum permission checks and are never linked directly.
-8. Keep `app/storage/mail/` writable if you use the log mail transport during development.
+8. Keep `app/storage/mail/` writable if you use the log or SMTP mail transport. The SMTP password
+   is stored there.
+9. Choose how email is sent in **Settings > Mail** and use **Send test message** to check it.
+   The default log transport does not deliver anything. SMTP needs the PHP `openssl` extension
+   for encrypted connections.
 
 The admin panel route is chosen in installer step 5 (default `/admin`). Pick a non-obvious path
 before exposing the forum publicly.

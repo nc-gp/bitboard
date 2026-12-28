@@ -123,6 +123,15 @@ try
     $flood = $db->Query('SELECT flood_post_delay, flood_search_delay, flood_report_delay FROM bit_settings')->FetchArray();
     check(array_map('intval', array_values($flood)) === [15, 5, 30] && $db->TableExists('bit_flood_control'), 'upgrade: flood control defaults and table are added');
 
+    // An installation from before SMTP support gets its settings.
+    foreach (['smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username'] as $column)
+        $db->Query('ALTER TABLE bit_settings DROP COLUMN ' . $column);
+
+    $db->Query('DELETE FROM bit_migrations WHERE version = 4');
+    check(array_column(Migrator::Run($db), 'version') === [4], 'upgrade: SMTP migration runs on an older database');
+    $smtp = $db->Query('SELECT smtp_host, smtp_port, smtp_encryption, smtp_username FROM bit_settings')->FetchArray();
+    check(array_map('strval', array_values($smtp)) === ['', '587', 'tls', ''], 'upgrade: SMTP defaults are added');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)
