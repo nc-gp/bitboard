@@ -8,6 +8,7 @@ use App\Classes\Database;
 use App\Classes\Permissions;
 use App\Classes\SessionManager;
 use App\Classes\Struct;
+use App\Forum\Controllers\AccountController;
 
 class AccountStruct extends Struct
 {
@@ -98,6 +99,24 @@ class AccountStruct extends Struct
     public int $notify_reactions = 1;
 
     /**
+     * @var int Whether two-factor authentication is on.
+     */
+    public int $two_factor_enabled = 0;
+
+    /**
+     * @var int Whether the rank requires two-factor authentication.
+     */
+    public int $two_factor_required = 0;
+
+    /**
+     * Whether the member must set up two-factor authentication before going on.
+     */
+    public function NeedsTwoFactorSetup(): bool
+    {
+        return $this->two_factor_required === 1 && $this->two_factor_enabled === 0;
+    }
+
+    /**
      * Check if the user has a specific permission.
      *
      * @param int $permission The permission to check.
@@ -121,7 +140,7 @@ class AccountStruct extends Struct
      */
     public function Update(Database $db, bool $allowPasswordChange = false): bool
     {
-        $account = $db->Query('SELECT a.*, r.rank_flags AS permissions FROM bit_accounts AS a LEFT JOIN bit_ranks AS r ON r.id = a.rank_id WHERE a.id = ?', $this->id)->FetchArray();
+        $account = AccountController::GetForSession($db, $this->id);
 
         if (empty($account))
             return false;

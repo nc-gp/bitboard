@@ -10,10 +10,10 @@ use App\Classes\Timezone;
 use App\Classes\Translator;
 use App\Classes\PageBase;
 use App\Classes\SessionManager;
+use App\Classes\SignIn;
 use App\Classes\PasswordUtils;
 use App\Classes\LoginThrottle;
 use App\Classes\LoginProviders;
-use App\Classes\Mods\ModManager;
 use App\Classes\Request;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\AccountController;
@@ -111,16 +111,9 @@ class LoginPage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
-        SessionManager::Login($account);
+        SignIn::RequireSecondStep($this->database, $account);
+        SignIn::Complete($this->database, $account);
         $throttle->ClearFailures($accountId);
-        AccountController::RecordLogin($this->database, $accountId);
-
-        ModManager::Dispatch('user.login', [
-            'user_id' => (int) $account['id'],
-            'username' => (string) $account['username'],
-            'email' => (string) $account['email'],
-        ]);
-
         UrlManager::Redirect($this->serverPath);
     }
 

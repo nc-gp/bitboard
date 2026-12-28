@@ -195,6 +195,8 @@ final class LoginProviders
      * Applies the same account checks as the password login: system accounts
      * cannot sign in and unverified email addresses must be activated first.
      * Bans are enforced on the next request, exactly like password logins.
+     * Accounts with two-factor authentication are redirected to the code page,
+     * so this method only returns when the member is signed in.
      *
      * @throws LoginProviderException
      */
@@ -216,16 +218,8 @@ final class LoginProviders
         if ($blocked !== null)
             throw new LoginProviderException($blocked);
 
-        SessionManager::Login($account);
-
-        AccountController::RecordLogin($db, $userId);
-
-        ModManager::Dispatch('user.login', [
-            'user_id' => (int) $account['id'],
-            'username' => (string) $account['username'],
-            'email' => (string) $account['email'],
-            'provider' => $provider,
-        ]);
+        SignIn::RequireSecondStep($db, $account, $provider);
+        SignIn::Complete($db, $account, $provider);
     }
 
     /**

@@ -28,6 +28,20 @@ class AccountController
         );
     }
 
+    /**
+     * Account data kept in the session, re-read on every request.
+     */
+    public static function GetForSession(Database $db, int $userID): array
+    {
+        return $db->Query('SELECT a.*, r.rank_flags AS permissions,
+                COALESCE(r.rank_require_two_factor, 0) AS two_factor_required,
+                CASE WHEN f.user_id IS NULL THEN 0 ELSE 1 END AS two_factor_enabled
+            FROM bit_accounts AS a
+            LEFT JOIN bit_ranks AS r ON r.id = a.rank_id
+            LEFT JOIN bit_two_factor AS f ON f.user_id = a.id
+            WHERE a.id = ? LIMIT 1', $userID)->FetchArray() ?: [];
+    }
+
     public static function GetWithRank(Database $db, int $userID): array
     {
         return $db->Query('SELECT a.*, r.rank_name, r.rank_flags, r.rank_position
@@ -78,6 +92,7 @@ class AccountController
 
         return $db->Query('SELECT a.id, a.username, a.email, a.last_ip, a.email_verified_at, a.reg_date, a.reputation, a.last_active, a.rank_id,
                 r.rank_name, r.rank_position,
+                EXISTS (SELECT 1 FROM bit_two_factor AS f WHERE f.user_id = a.id) AS two_factor_enabled,
                 (SELECT COUNT(*) FROM bit_posts AS p WHERE p.user_id = a.id) AS post_count,
                 (SELECT COUNT(*) FROM bit_threads AS t WHERE t.user_id = a.id) AS thread_count
             FROM bit_accounts AS a

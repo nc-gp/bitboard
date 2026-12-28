@@ -587,7 +587,7 @@ try
     }
 
     $migrationCount = $db->Query('SELECT COUNT(*) AS total FROM bit_migrations')->FetchArray();
-    check((int) ($migrationCount['total'] ?? 0) === 8, $driver . ' installer: baseline migrations are recorded');
+    check((int) ($migrationCount['total'] ?? 0) === 9, $driver . ' installer: baseline migrations are recorded');
     $baselineRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 1')->FetchArray();
     check(($baselineRow['name'] ?? '') === 'initial schema', $driver . ' installer: baseline migration metadata is stored');
     $resetAttemptsRow = $db->Query('SELECT name FROM bit_migrations WHERE version = 2')->FetchArray();
@@ -1530,6 +1530,75 @@ try
     $signature = $securityDb->Query('SELECT bio, signature FROM bit_accounts WHERE id = ?', $floodUserID)->FetchArray();
     check((string) $signature['bio'] === '' && (string) $signature['signature'] === '', $driver . ' links: the signature follows the same rule');
     $securityDb->Query('UPDATE bit_ranks SET rank_flags = ? WHERE id = ?', $floodFlags, $floodRankID);
+
+    // Two-factor authentication: setup, second login step, rank requirement, staff reset.
+    $setupUrl = $baseUrl . 'twofactor/setup';
+    $post2fa = static fn(string $cookies, string $csrf, array $fields): array => curlRequest('POST', $setupUrl, $cookies, ['csrf_token' => $csrf] + $fields, false);
+    $isOn = static fn(): bool => App\Forum\Controllers\TwoFactorController::IsEnabled($securityDb, $floodUserID);
+    $location = static fn(array $res): string => preg_match('/^location:\s*(\S+)/mi', $res['headers'], $m) === 1 ? $m[1] : '';
+    $res = curlRequest('GET', $setupUrl, $floodJar);
+    preg_match('/secret=([A-Z2-7]+)/', $res['body'], $m);
+    $secret2fa = $m[1] ?? '';
+    check($res['status'] === 200 && $secret2fa !== '' && str_contains($res['body'], '<svg'), $driver . ' two-factor: the setup page shows the key and its QR code');
+    $now = intdiv(time(), App\Classes\Totp::STEP);
+    $setupCode = App\Classes\Totp::CodeAt($secret2fa, $now);
+    $post2fa($floodJar, 'wrong', ['action' => 'enable', 'password' => 'FloodPass1!', 'code' => $setupCode]);
+    $post2fa($floodJar, $floodCsrf, ['action' => 'enable', 'password' => 'WrongPass1!', 'code' => $setupCode]);
+    $post2fa($floodJar, $floodCsrf, ['action' => 'enable', 'password' => 'FloodPass1!', 'code' => '12345']);
+    check(!$isOn(), $driver . ' two-factor: setup needs the CSRF token, the password, and a valid code');
+    $post2fa($floodJar, $floodCsrf, ['action' => 'enable', 'password' => 'FloodPass1!', 'code' => $setupCode]);
+    $codesPage = curlRequest('GET', $setupUrl, $floodJar)['body'];
+    preg_match('#<pre class="two-factor-codes">(.*?)</pre>#s', $codesPage, $m);
+    $backup2fa = preg_split('/\s+/', $m[1] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+    check($isOn() && count($backup2fa) === 10 && !str_contains(curlRequest('GET', $setupUrl, $floodJar)['body'], $backup2fa[0] ?? 'none'), $driver . ' two-factor: backup codes are shown once');
+
+    $signIn2fa = static function (string $password = 'FloodPass1!') use ($baseUrl, $work): array {
+        $cookies = $work . DIRECTORY_SEPARATOR . 'two-factor-cookies.txt';
+        @unlink($cookies);
+        $page = curlRequest('GET', $baseUrl . 'login', $cookies);
+        $res = curlRequest('POST', $baseUrl . 'login/process', $cookies, ['username' => 'floodmember', 'password' => $password, 'csrf_token' => extractCsrf($page['body'])], false);
+        return [$cookies, $res];
+    };
+    [$cookies2fa, $res] = $signIn2fa();
+    $page = curlRequest('GET', $baseUrl . 'twofactor', $cookies2fa);
+    $csrf2fa = extractCsrf($page['body']);
+    $signedIn = static fn(): bool => curlRequest('GET', $baseUrl . 'settings', $cookies2fa, null, false)['status'] === 200;
+    check(str_ends_with($location($res), '/twofactor') && str_contains($page['body'], 'name="code"') && !$signedIn(), $driver . ' two-factor: the password alone does not sign in');
+    $sendCode = static fn(string $code, string $csrf): array => curlRequest('POST', $baseUrl . 'twofactor', $cookies2fa, ['csrf_token' => $csrf, 'code' => $code], false);
+    $sendCode($setupCode, $csrf2fa);
+    $sendCode($backup2fa[0], 'wrong');
+    check(!$signedIn(), $driver . ' two-factor: a used code or a wrong CSRF token does not sign in');
+    $sendCode($backup2fa[0], $csrf2fa);
+    check($signedIn(), $driver . ' two-factor: a backup code signs in');
+    [$cookies2fa, $res] = $signIn2fa();
+    $csrf2fa = extractCsrf(curlRequest('GET', $baseUrl . 'twofactor', $cookies2fa)['body']);
+    $sendCode($backup2fa[0], $csrf2fa);
+    $usedAgain = $signedIn();
+    $securityDb->Query('UPDATE bit_two_factor SET last_step = 0 WHERE user_id = ?', $floodUserID);
+    $sendCode(App\Classes\Totp::CodeAt($secret2fa, intdiv(time(), App\Classes\Totp::STEP)), $csrf2fa);
+    check(!$usedAgain && $signedIn(), $driver . ' two-factor: an app code signs in and used backup codes do not');
+
+    $usersUrl = $baseUrl . 'admin/users';
+    $reset2fa = static fn(int $id): array => curlRequest('POST', $usersUrl, $jar, ['csrf_token' => $apiCsrf, 'action' => 'reset_2fa', 'user_id' => $id], false);
+    $userList = curlRequest('GET', $usersUrl, $jar)['body'];
+    $reset2fa($adminID);
+    $res = $reset2fa($floodUserID);
+    check(str_contains($userList, 'reset-2fa-user-' . $floodUserID) && $res['status'] === 302 && !$isOn()
+        && (int) $securityDb->Query("SELECT COUNT(*) AS total FROM bit_audit_log WHERE action = 'user.reset_2fa'")->FetchArray()['total'] === 1, $driver . ' two-factor: staff can reset a member, but not themselves, and it is audited');
+
+    $rankRow = $securityDb->Query('SELECT * FROM bit_ranks WHERE id = ?', $floodRankID)->FetchArray();
+    $securityDb->Query('UPDATE bit_ranks SET rank_require_two_factor = 1 WHERE id = ?', $floodRankID);
+    $res = curlRequest('GET', $baseUrl, $floodJar, null, false);
+    $api = curlJson($baseUrl . 'api/avatars', $floodJar, [], $floodCsrf);
+    $setup = curlRequest('GET', $setupUrl, $floodJar, null, false);
+    check($res['status'] === 302 && str_ends_with($location($res), '/twofactor/setup') && $api['status'] === 403 && str_contains($api['body'], 'requires two-factor') && $setup['status'] === 200, $driver . ' two-factor: a rank that requires it sends members to the setup');
+    $guest2fa = $work . DIRECTORY_SEPARATOR . 'two-factor-guest.txt';
+    check(curlRequest('GET', $baseUrl, $guest2fa, null, false)['status'] === 200, $driver . ' two-factor: guests are not affected by the requirement');
+    $securityDb->Query('UPDATE bit_ranks SET rank_require_two_factor = ? WHERE id = ?', (int) $rankRow['rank_require_two_factor'], $floodRankID);
+    curlRequest('POST', $baseUrl . 'admin/ranks', $jar, [
+        'csrf_token' => $apiCsrf, 'action' => 'create', 'rank_name' => 'Two-factor rank', 'rank_format' => '{username}', 'rank_position' => '1', 'rank_require_two_factor' => '1',
+    ], false);
+    check((int) ($securityDb->Query("SELECT rank_require_two_factor FROM bit_ranks WHERE rank_name = 'Two-factor rank'")->FetchArray()['rank_require_two_factor'] ?? 0) === 1, $driver . ' two-factor: the rank editor saves the requirement');
 
     $securityDb->Query('DELETE FROM bit_reports WHERE reporter_id = ?', $floodUserID);
     foreach ($floodThreads as $floodThreadID)

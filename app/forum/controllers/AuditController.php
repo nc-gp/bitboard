@@ -43,6 +43,7 @@ class AuditController
         'rank.delete' => 'Rank deleted',
         'user.update' => 'User updated',
         'user.activate' => 'User activated',
+        'user.reset_2fa' => 'Two-factor authentication reset',
         'user.ban' => 'User banned',
         'user.unban' => 'User unbanned',
         'address.ban' => 'Address banned',

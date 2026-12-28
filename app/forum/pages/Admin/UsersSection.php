@@ -16,6 +16,7 @@ use App\Forum\Controllers\AddressBanController;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\BanController;
 use App\Forum\Controllers\RankController;
+use App\Forum\Controllers\TwoFactorController;
 use App\Forum\Widgets\PaginationWidget;
 use Throwable;
 
@@ -40,7 +41,7 @@ class UsersSection extends AdminSection
         $action = $this->PostedString('action');
         $userID = $this->PostedID('user_id');
 
-        if (!in_array($action, ['edit', 'activate', 'ban', 'unban'], true))
+        if (!in_array($action, ['edit', 'activate', 'reset_2fa', 'ban', 'unban'], true))
         {
             $this->AdminError(Translator::Get('admin.errors.invalid_user_action'));
             return;
@@ -85,6 +86,26 @@ class UsersSection extends AdminSection
                     $this->database,
                     'user.activate',
                     Translator::Get('audit_log.user_activated', ['name' => $user['username']]),
+                    'user',
+                    $userID
+                );
+
+                UrlManager::Redirect($this->AdminUrl('users'));
+            }
+
+            if ($action === 'reset_2fa')
+            {
+                // Your own second step is changed in account settings, with a code.
+                if ($userID === $currentUserID || !TwoFactorController::Disable($this->database, $userID))
+                {
+                    $this->AdminError(Translator::Get('admin.errors.' . ($userID === $currentUserID ? 'two_factor_self' : 'two_factor_off')));
+                    return;
+                }
+
+                AuditController::Log(
+                    $this->database,
+                    'user.reset_2fa',
+                    Translator::Get('audit_log.user_reset_2fa', ['name' => $user['username']]),
                     'user',
                     $userID
                 );
@@ -416,6 +437,20 @@ class UsersSection extends AdminSection
             {
                 $actions .= AdminUi::Button('activate-user-' . $userID, Translator::Get('admin.users.activate'));
                 $form = new Template('admin/main/users', 'activate_form');
+                $form->AddEscapedEntry('{user_id}', $userID);
+                $form->Replace();
+                $moderationForm .= $form->template;
+            }
+        }
+
+        if ((int) $user['two_factor_enabled'] === 1)
+        {
+            $badge .= AdminUi::Badge('admin-user-self', Translator::Get('admin.users.two_factor'));
+
+            if ($canManage && !$isSelf)
+            {
+                $actions .= AdminUi::Button('reset-2fa-user-' . $userID, Translator::Get('admin.users.reset_2fa'));
+                $form = new Template('admin/main/users', 'reset_2fa_form');
                 $form->AddEscapedEntry('{user_id}', $userID);
                 $form->Replace();
                 $moderationForm .= $form->template;

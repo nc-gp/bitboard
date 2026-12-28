@@ -9,6 +9,7 @@ use App\Classes\Timezone;
 use App\Classes\PageBase;
 use App\Classes\Request;
 use App\Classes\SessionManager;
+use App\Classes\SignIn;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
 use App\Forum\Controllers\AddressBanController;
@@ -74,6 +75,7 @@ class ActivatePage extends PageBase implements PageInterface
             UrlManager::Redirect($this->serverPath . 'login');
         }
 
+        SignIn::RequireSecondStep($this->database, $account);
         SessionManager::Login($account);
         SessionManager::AddInformation('account', Translator::Get('auth.activation_success'), true, '53, 255, 53');
         UrlManager::Redirect($this->serverPath);

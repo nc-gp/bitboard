@@ -32,7 +32,7 @@ schema changes need a migration that works on both MySQL/MariaDB and SQLite.
   configurable count per rank, an approval queue, and notifications for staff and the author.
 - [ ] **Word filter.** Admin-managed list of censored words and replacements, applied to titles,
   posts, signatures, and profile fields.
-- [ ] **Two-factor authentication.** TOTP codes with single-use backup codes, a staff reset, and an
+- [x] **Two-factor authentication.** TOTP codes with single-use backup codes, a staff reset, and an
   option to require it for selected ranks.
 
 ### Stage 2 — Large communities

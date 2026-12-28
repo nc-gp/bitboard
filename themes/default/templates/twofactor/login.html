@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="{locale}">
+{head}
+<body>
+    <div class="bit-container">
+        <main id="login">
+            <header>
+                <span class="status-icon" aria-hidden="true"><i class="ti ti-shield-lock"></i></span>
+                <h1>{t:two_factor.login_title}</h1>
+                <p class="status-message">{t:two_factor.login_intro}</p>
+            </header>
+
+            <form action="{server_url}twofactor" method="post">
+                <input type="hidden" name="csrf_token" value="{csrf_token}">
+                <input type="text" name="code" placeholder="{t:two_factor.code}" aria-label="{t:two_factor.code}"
+                    maxlength="32" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" autofocus required>
+                <button type="submit">{t:two_factor.login_submit}</button>
+            </form>
+            <p class="settings-hint center">{t:two_factor.login_help}</p>
+            <p class="center"><a href="{server_url}login">{t:common.back_to_login}</a></p>
+        </main>
+    </div>
+
+    {scripts}
+    {error}
+</body>
+</html>

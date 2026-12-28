@@ -41,6 +41,10 @@
 								<i class="ti ti-lock" aria-hidden="true"></i>
 								<span>{t:settings.password}</span>
 							</a>
+							<a href="#settings-two-factor">
+								<i class="ti ti-shield-lock" aria-hidden="true"></i>
+								<span>{t:two_factor.title}</span>
+							</a>
 							<a class="is-danger" href="#settings-danger">
 								<i class="ti ti-alert-triangle" aria-hidden="true"></i>
 								<span>{t:settings.delete_account}</span>
@@ -204,6 +208,8 @@
 								<button type="submit">{t:common.save_changes}</button>
 							</div>
 						</form>
+
+						{two_factor}
 
 						{connected_accounts}
 

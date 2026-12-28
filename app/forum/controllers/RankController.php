@@ -69,13 +69,14 @@ class RankController
         string $rankFormat,
         int $rankFlags,
         int $rankPosition,
-        int $approvalPosts = 0
+        int $approvalPosts = 0,
+        bool $requireTwoFactor = false
     ): void
     {
         $db->Query('UPDATE bit_ranks
-            SET rank_name = ?, rank_format = ?, rank_flags = ?, rank_position = ?, rank_approval_posts = ?
+            SET rank_name = ?, rank_format = ?, rank_flags = ?, rank_position = ?, rank_approval_posts = ?, rank_require_two_factor = ?
             WHERE id = ?',
-            $rankName, $rankFormat, $rankFlags, $rankPosition, $approvalPosts, $rankID);
+            $rankName, $rankFormat, $rankFlags, $rankPosition, $approvalPosts, (int) $requireTwoFactor, $rankID);
     }
 
     public static function Delete(Database $db, int $rankID): void
@@ -125,12 +126,13 @@ class RankController
      * @param int       rankFlags Flags associated with the rank (default is 0).
      * @param int       rankPosition Hierarchy position; higher values have more authority.
      * @param int       approvalPosts How many first posts of a member need staff approval; 0 turns it off.
+     * @param bool      requireTwoFactor Whether members must use two-factor authentication.
      *
      * @return void
      */
-    public static function Create(Database $db, string $rankName, string $rankFormat, int $rankFlags = 0, int $rankPosition = 0, int $approvalPosts = 0)
+    public static function Create(Database $db, string $rankName, string $rankFormat, int $rankFlags = 0, int $rankPosition = 0, int $approvalPosts = 0, bool $requireTwoFactor = false)
     {
-        $db->Query("INSERT INTO bit_ranks (rank_name,rank_format,rank_flags,rank_position,rank_approval_posts) VALUES (?,?,?,?,?)", [$rankName, $rankFormat, $rankFlags, $rankPosition, $approvalPosts]);
+        $db->Query("INSERT INTO bit_ranks (rank_name,rank_format,rank_flags,rank_position,rank_approval_posts,rank_require_two_factor) VALUES (?,?,?,?,?,?)", [$rankName, $rankFormat, $rankFlags, $rankPosition, $approvalPosts, (int) $requireTwoFactor]);
     }
 }
 

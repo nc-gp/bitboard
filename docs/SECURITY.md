@@ -82,6 +82,16 @@ registration, account settings, admin pages, and admin API flows.
   the bio, or the signature. Links within the forum stay allowed, and so do links that are already
   in the edited text or in the same thread, for quotes. Set `base_url` in `app/config.php`, so the
   forum's own address does not depend on the `Host` header.
+- **Two-factor authentication** (`app/forum/controllers/TwoFactorController.php`,
+  `app/Classes/SignIn.php`, `app/migrations/009_two_factor.php`): time-based codes (RFC 6238)
+  with ten single-use backup codes, set up at `/twofactor/setup`. The session is opened only
+  after the code, for password, provider, and activation logins alike. Every code works once, and
+  failed codes count towards the login limits. Turning it on or off and renewing backup codes need
+  the password and a code. A rank can require it; its members then reach only the setup page.
+  Staff can reset it for members they manage under Users, never for themselves. An administrator
+  locked out with no one left to help can be let in by deleting their `bit_two_factor` row.
+  Backup codes are stored as hashes, but the app keys must stay readable, so protect the database
+  and its backups. Sessions that are already open stay valid when it is turned on.
 - **POST-only logout** (`app/forum/pages/LogoutPage.php` and bundled themes/widgets):
   logout requires a POST request with a valid CSRF token. GET requests and invalid
   tokens leave the session intact.

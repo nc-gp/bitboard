@@ -35,6 +35,8 @@ final class Schema
         'bit_password_reset_attempts',
         'bit_flood_control',
         'bit_login_links',
+        'bit_two_factor',
+        'bit_two_factor_codes',
         'bit_threads',
         'bit_threads_likes',
         'bit_thread_edits',
@@ -406,6 +408,7 @@ final class Schema
                     'rank_flags' => ['type' => 'int', 'length' => 6],
                     'rank_position' => ['type' => 'int', 'length' => 6, 'default' => 0],
                     'rank_approval_posts' => ['type' => 'int', 'length' => 6, 'default' => 0],
+                    'rank_require_two_factor' => ['type' => 'int', 'length' => 1, 'default' => 0],
                 ],
                 'primary' => ['id'],
             ],
@@ -643,6 +646,34 @@ final class Schema
                 ],
                 'indexes' => [
                     ['name' => 'login_links_user', 'columns' => ['user_id']],
+                ],
+            ],
+
+            'bit_two_factor' => [
+                'columns' => [
+                    'user_id' => ['type' => 'int', 'length' => 6, 'unsigned' => true],
+                    'secret' => ['type' => 'varchar', 'length' => 64],
+                    'last_step' => ['type' => 'int', 'length' => 11, 'unsigned' => true, 'default' => 0],
+                    'enabled_at' => ['type' => 'timestamp', 'default' => 'CURRENT_TIMESTAMP'],
+                ],
+                'primary' => ['user_id'],
+                'foreign' => [
+                    ['name' => 'fk_two_factor_user', 'columns' => ['user_id'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'CASCADE'],
+                ],
+            ],
+
+            'bit_two_factor_codes' => [
+                'columns' => [
+                    'id' => ['type' => 'int', 'length' => 11, 'unsigned' => true, 'auto_increment' => true],
+                    'user_id' => ['type' => 'int', 'length' => 6, 'unsigned' => true],
+                    'code_hash' => ['type' => 'varchar', 'length' => 64],
+                ],
+                'primary' => ['id'],
+                'unique' => [
+                    ['name' => 'uniq_two_factor_codes', 'columns' => ['user_id', 'code_hash']],
+                ],
+                'foreign' => [
+                    ['name' => 'fk_two_factor_codes_user', 'columns' => ['user_id'], 'references' => 'bit_accounts', 'reference_columns' => ['id'], 'on_delete' => 'CASCADE'],
                 ],
             ],
 

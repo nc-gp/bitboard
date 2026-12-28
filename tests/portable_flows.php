@@ -11,7 +11,10 @@ use App\Classes\Permissions;
 use App\Classes\Schema;
 use App\Classes\Timezone;
 use App\Forum\Controllers\AccountController;
+use App\Classes\QrCode;
+use App\Classes\Totp;
 use App\Forum\Controllers\AddressBanController;
+use App\Forum\Controllers\TwoFactorController;
 use App\Forum\Controllers\AttachmentController;
 use App\Forum\Controllers\AuditController;
 use App\Forum\Controllers\BanController;
@@ -370,6 +373,33 @@ function runPortableFlowSuite(string $label, Database $db): void
     $expiredRow = BanController::GetByID($db, $expiredBanId);
     check(BanController::Status($expiredRow) === 'expired', $label . ': ban status computes expired');
     check(BanController::ExpiryLabel((string) ($expiredRow['expires_at'] ?? '')) !== '', $label . ': ban expiry label renders');
+
+    // Two-factor authentication: RFC 6238 vectors, clock drift, replays, and backup codes.
+    $rfcSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+    $vectors = [59 => '287082', 1111111109 => '081804', 1234567890 => '005924', 20000000000 => '353130'];
+    $rfcCodes = array_map(static fn(int $time): string => Totp::CodeAt($rfcSecret, intdiv($time, Totp::STEP)), array_keys($vectors));
+    check($rfcCodes === array_values($vectors), $label . ': one-time codes match the RFC 6238 vectors');
+    $drift = array_map(static fn(int $offset): bool => Totp::Match($rfcSecret, '081804', 0, 1111111109 + $offset) !== null, [-90, 0, 30, 90]);
+    check($drift === [false, true, true, false], $label . ': one-time codes allow one step of clock drift');
+
+    $secret = Totp::GenerateSecret();
+    $step = intdiv(time(), Totp::STEP);
+    $backupCodes = TwoFactorController::Enable($db, $userId, $secret, $step - 1);
+    check(TwoFactorController::IsEnabled($db, $userId) && count(array_unique($backupCodes)) === TwoFactorController::BACKUP_CODES, $label . ': two-factor authentication is stored with its backup codes');
+    check(!TwoFactorController::Verify($db, $userId, Totp::CodeAt($secret, $step - 1)), $label . ': the setup code cannot be used again');
+    $code = Totp::CodeAt($secret, $step);
+    check(TwoFactorController::Verify($db, $userId, $code) && !TwoFactorController::Verify($db, $userId, $code), $label . ': a one-time code works once');
+    check(TwoFactorController::Verify($db, $userId, ' ' . strtoupper($backupCodes[0])) && !TwoFactorController::Verify($db, $userId, $backupCodes[0])
+        && TwoFactorController::RemainingCodes($db, $userId) === TwoFactorController::BACKUP_CODES - 1, $label . ': a backup code works once');
+    $newCodes = TwoFactorController::RegenerateCodes($db, $userId);
+    check(!TwoFactorController::Verify($db, $userId, $backupCodes[1]) && TwoFactorController::Verify($db, $userId, $newCodes[0]), $label . ': new backup codes replace the old ones');
+    check(TwoFactorController::Disable($db, $userId) && !TwoFactorController::Disable($db, $userId)
+        && TwoFactorController::RemainingCodes($db, $userId) === 0 && !TwoFactorController::Verify($db, $userId, $newCodes[1]), $label . ': turning it off removes the backup codes');
+
+    // QR codes, compared with the output of an independent encoder.
+    $qrHash = static fn(string $text, int $mask): string => hash('sha256', implode('', array_map(static fn(array $row): string => implode('', array_map('intval', $row)), QrCode::Matrix($text, $mask))));
+    check($qrHash('otpauth://totp/BitBoard:member', 3) === '78cd9b8ed97c75511a2d203f7cbb87dd23d9dc45f70f607e22e06d2e33a1b250'
+        && $qrHash(str_repeat('BitBoard ', 30), 5) === 'dcae03a27ce7de3747992eeaff14447c1d8bd9c288c68b3e293e6a4d99e4586b', $label . ': QR codes match the reference encoder');
 
     // IP and email bans.
     $parsed = array_map(static fn(string $value): ?string => AddressBanController::Parse($value)['value'] ?? null, [

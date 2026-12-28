@@ -670,7 +670,7 @@ $mod->route('disconnect', $unlink, ['methods' => ['POST'], 'auth' => true, 'csrf
 | `$mod->providerLinks($userId)` | The member's links, keyed by provider ID. |
 | `$mod->linkProvider($provider, $externalId, $userId, $displayName)` | Link an identity to an account. |
 | `$mod->unlinkProvider($provider, $userId)` | Remove a link. |
-| `$mod->loginWithProvider($userId, $provider)` | Sign a linked member in. |
+| `$mod->loginWithProvider($userId, $provider)` | Sign a linked member in. Members with two-factor authentication are redirected to the code page instead, and the call does not return. |
 | `$mod->registerWithProvider($data, $provider, $externalId, $username, $email, $displayName, $avatarUrl = '')` | Create, verify, and link a new account; optionally imports an HTTPS avatar URL; returns its ID. |
 | `$mod->notice($page, $message, $success)` | One-time notice on `login`, `register`, or `account` (settings). |
 
@@ -691,6 +691,7 @@ Refusals throw `App\Classes\LoginProviderException` with a translated, user-safe
   random password; the member can set a password in account settings.
 - `loginWithProvider()` refuses system accounts and unverified email addresses. Bans apply on the
   next request, exactly like password sign-ins.
+- Members with two-factor authentication still enter their code; `user.login` fires after it.
 - Links are removed when an account is deleted.
 
 Stored-content filters, stoppable events, and automatic page-output injection are deliberately

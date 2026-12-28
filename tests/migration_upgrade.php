@@ -162,6 +162,15 @@ try
     $flags = $db->Query("SELECT rank_flags FROM bit_ranks WHERE rank_name LIKE 'Upgrade %' ORDER BY id")->FetchAll();
     check(array_map('intval', array_column($flags, 'rank_flags')) === [5 | App\Classes\Permissions::POSTING_LINKS, 0], 'upgrade: ranks with permissions may post links, empty ranks stay empty');
 
+    // An installation from before two-factor authentication gets it, required by no rank.
+    $db->Query('DROP TABLE bit_two_factor_codes');
+    $db->Query('DROP TABLE bit_two_factor');
+    $db->Query('ALTER TABLE bit_ranks DROP COLUMN rank_require_two_factor');
+    $db->Query('DELETE FROM bit_migrations WHERE version = 9');
+    check(array_column(Migrator::Run($db), 'version') === [9], 'upgrade: two-factor migration runs on an older database');
+    check($db->TableExists('bit_two_factor') && $db->TableExists('bit_two_factor_codes'), 'upgrade: two-factor tables are added');
+    check((int) $db->Query('SELECT COUNT(*) AS total FROM bit_ranks WHERE rank_require_two_factor <> 0')->FetchArray()['total'] === 0, 'upgrade: no rank requires two-factor authentication');
+
     check($db->Close() === true, 'upgrade: connection closes cleanly');
 }
 catch (Throwable $e)

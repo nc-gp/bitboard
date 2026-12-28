@@ -14,6 +14,7 @@ use App\Classes\Migrator;
 use App\Classes\Mods\ModManager;
 use App\Classes\Translator;
 use App\Classes\UrlManager;
+use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\BanController;
 
 class ApiMain
@@ -104,6 +105,9 @@ class ApiMain
             SessionManager::Set($account);
             $this->InitTranslator($db);
 
+            if (SessionManager::User()?->NeedsTwoFactorSetup())
+                ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('two_factor.intro_required')]);
+
             if(!$this->HasRequiredPermission())
                 ApiResponse::Generate(ApiCodes::FORBIDDEN, ['message' => Translator::Get('api.forbidden')]);
 
@@ -142,11 +146,7 @@ class ApiMain
         if ($userId <= 0)
             return null;
 
-        $account = $db->Query('SELECT a.*, r.rank_flags AS permissions
-            FROM bit_accounts AS a
-            LEFT JOIN bit_ranks AS r ON r.id = a.rank_id
-            WHERE a.id = ?
-            LIMIT 1', $userId)->FetchArray();
+        $account = AccountController::GetForSession($db, $userId);
 
         if (empty($account) || (int) ($account['is_system'] ?? 0) === 1)
         {

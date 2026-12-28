@@ -23,7 +23,7 @@ class AdminPath
         'moderate', 'move', 'notifications', 'offline', 'online', 'pending', 'post',
         'preview', 'profile', 'register', 'report', 'reports', 'reset', 'search',
         'settings', 'sitemap', 'sitemap.xml', 'subforum', 'subscribe',
-        'themes', 'thread', 'watch',
+        'themes', 'thread', 'twofactor', 'watch',
     ];
 
     /** @var array<int, string> */

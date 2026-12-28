@@ -107,6 +107,8 @@ function createAllControllerTables(Database $db): void
     RegistrationController::CreateTable($db);
     PasswordResetThrottle::CreateTable($db);
     Schema::CreateTable($db, 'bit_flood_control');
+    Schema::CreateTable($db, 'bit_two_factor');
+    Schema::CreateTable($db, 'bit_two_factor_codes');
     LoginProviders::CreateTable($db);
     ThreadController::CreateTable($db);
     PostController::CreateTable($db);

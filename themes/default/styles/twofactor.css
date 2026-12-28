@@ -1,0 +1,52 @@
+.two-factor-steps {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.two-factor-qr {
+    width: min(220px, 100%);
+    margin: 12px auto;
+}
+
+.two-factor-qr svg {
+    display: block;
+    width: 100%;
+    border-radius: var(--border-radius);
+}
+
+.two-factor-secret,
+.two-factor-codes {
+    display: block;
+    margin: 8px 0;
+    padding: 12px;
+    border-radius: var(--border-radius);
+    text-align: center;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.two-factor-codes {
+    columns: 2;
+    line-height: 1.8;
+}
+
+.two-factor-logout {
+    margin: 0;
+}
+
+#login p + form,
+#login .settings-hint + .center,
+.two-factor-steps li + li {
+    margin-top: 12px;
+}
+
+#login .two-factor-off {
+    border-color: #c92a2a;
+    background: #c92a2a;
+    color: #ffffff;
+}
+
+#login .two-factor-off:hover {
+    border-color: #a61e1e;
+    background: #a61e1e;
+}

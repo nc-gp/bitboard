@@ -803,6 +803,10 @@ a.admin-stat:hover {
     text-transform: none;
 }
 
+.admin-rank-two-factor {
+    margin: 10px 0 14px;
+}
+
 .admin-permission input {
     flex: 0 0 auto;
     margin: 2px 0 0;

@@ -123,6 +123,7 @@ class RanksSection extends AdminSection
             $flags = AdminAuthority::PostedPermissions();
             $rankPosition = $this->PostedID('rank_position');
             $approvalPosts = ctype_digit(Request::Post('rank_approval_posts', '0')) ? (int) Request::Post('rank_approval_posts', '0') : -1;
+            $requireTwoFactor = Request::HasPost('rank_require_two_factor');
 
             if ($builtIn)
             {
@@ -194,7 +195,7 @@ class RanksSection extends AdminSection
 
             if ($action === 'edit')
             {
-                RankController::Update($this->database, $rankID, $name, $format, $flags, $rankPosition, $approvalPosts);
+                RankController::Update($this->database, $rankID, $name, $format, $flags, $rankPosition, $approvalPosts, $requireTwoFactor);
                 AuditController::Log(
                     $this->database,
                     'rank.update',
@@ -205,7 +206,7 @@ class RanksSection extends AdminSection
             }
             else
             {
-                RankController::Create($this->database, $name, $format, $flags, $rankPosition, $approvalPosts);
+                RankController::Create($this->database, $name, $format, $flags, $rankPosition, $approvalPosts, $requireTwoFactor);
                 AuditController::Log(
                     $this->database,
                     'rank.create',
@@ -301,6 +302,7 @@ class RanksSection extends AdminSection
         $row->AddEscapedEntry('{max_position}', max(1, min(RankController::MAX_CUSTOM_POSITION, $actorPosition - 1)));
         $row->AddEscapedEntry('{approval_posts}', (int) $rank['rank_approval_posts']);
         $row->AddEscapedEntry('{max_approval_posts}', PendingPostController::MAX_APPROVAL_POSTS);
+        $row->AddEntry('{two_factor_checked}', (int) $rank['rank_require_two_factor'] === 1 ? ' checked' : '');
         $row->AddEntry('{disabled}', $canManage ? '' : ' disabled');
         $row->AddEntry('{name_readonly}', $builtIn ? ' readonly' : '');
         $row->AddEntry('{position_readonly}', $builtIn ? ' readonly' : '');

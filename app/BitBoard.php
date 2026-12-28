@@ -121,7 +121,7 @@ class BitBoard
         {
             $canBypassOffline = SessionManager::IsStaff()
                 || SessionManager::HasPermission(Permissions::VIEWING_FORUM_LOCKED);
-            $publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true);
+            $publicAuthRoute = in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'twofactor', 'locale'], true);
 
             if((count($segments) > 1 || empty($segments)) && !$canBypassOffline && !$publicAuthRoute && !$isModAssetRoute)
                 UrlManager::Redirect(UrlManager::GetPath() . 'offline');
@@ -154,6 +154,11 @@ class BitBoard
             if($isBanned && !$isModAssetRoute && $firstParameter !== 'banned' && $firstParameter !== 'logout')
                 UrlManager::Redirect(UrlManager::GetPath() . 'banned');
 
+            // Ranks can require two-factor authentication before anything else.
+            if (!$isBanned && !$isModAssetRoute && SessionManager::User()?->NeedsTwoFactorSetup()
+                && !in_array($firstParameter, ['twofactor', 'logout', 'locale'], true))
+                UrlManager::Redirect(UrlManager::GetPath() . 'twofactor/setup');
+
             // Remember where the member is browsing for the "who is viewing" lists.
             $viewingType = '';
             $viewingID = 0;
@@ -173,7 +178,7 @@ class BitBoard
 
         if($this->data->forum_force_login && !SessionManager::IsLogged())
         {
-            if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'locale'], true)
+            if(!in_array($firstParameter, ['login', 'register', 'activate', 'forgot', 'reset', 'twofactor', 'locale'], true)
                 && !$isModAssetRoute
                 && !ModManager::IsLoginRoute($segments))
                 UrlManager::Redirect(UrlManager::GetPath() . 'login');

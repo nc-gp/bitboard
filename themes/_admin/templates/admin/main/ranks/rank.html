@@ -38,6 +38,11 @@
             {t:admin.ranks.hint_approval}
         </p>
 
+        <label class="admin-permission admin-rank-two-factor" for="rank-{rank_id}-two-factor">
+            <input type="checkbox" id="rank-{rank_id}-two-factor" name="rank_require_two_factor" value="1"{two_factor_checked}{disabled}>
+            <span>{t:admin.ranks.require_two_factor}</span>
+        </label>
+
         {permissions}
     </form>
 

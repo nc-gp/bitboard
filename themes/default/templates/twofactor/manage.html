@@ -1,0 +1,11 @@
+<p class="center">{remaining}</p>
+<form action="{server_url}twofactor/setup" method="post">
+    <input type="hidden" name="csrf_token" value="{csrf_token}">
+    <input type="text" name="code" placeholder="{t:two_factor.code}" aria-label="{t:two_factor.code}"
+        maxlength="32" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required>
+    <input type="password" name="password" placeholder="{t:two_factor.password}" aria-label="{t:two_factor.password}"
+        autocomplete="current-password" required>
+    <button type="submit" name="action" value="codes">{t:two_factor.new_codes}</button>
+    <button type="submit" name="action" value="disable" class="two-factor-off">{disable_label}</button>
+    <p class="settings-hint">{disable_hint}</p>
+</form>

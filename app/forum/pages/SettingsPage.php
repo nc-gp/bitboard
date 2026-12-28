@@ -26,6 +26,7 @@ use App\Forum\Controllers\SettingsController;
 use App\Forum\Controllers\MailController;
 use App\Forum\Controllers\AccountController;
 use App\Forum\Controllers\AddressBanController;
+use App\Forum\Controllers\TwoFactorController;
 use App\Forum\Widgets\NotifyWidget;
 
 use App\Interfaces\PageInterface;
@@ -502,6 +503,25 @@ class SettingsPage extends PageBase implements PageInterface
         return $html;
     }
 
+    private function BuildTwoFactor(): string
+    {
+        $enabled = (int) SessionManager::UserValue('two_factor_enabled', 0) === 1;
+
+        $card = new Template('settings', 'two_factor');
+        $card->AddEntry('{icon}', $enabled ? 'ti-shield-check' : 'ti-shield-off');
+        $card->AddEscapedEntry('{status}', Translator::Get($enabled ? 'two_factor.on' : 'two_factor.off'));
+        $card->AddEscapedEntry('{detail}', $enabled
+            ? Translator::Get('two_factor.codes_left', [
+                'count' => TwoFactorController::RemainingCodes($this->database, SessionManager::UserId()),
+                'total' => TwoFactorController::BACKUP_CODES,
+            ])
+            : Translator::Get('two_factor.off_detail'));
+        $card->AddEscapedEntry('{action}', Translator::Get($enabled ? 'two_factor.manage' : 'two_factor.set_up'));
+        $card->Replace();
+
+        return $card->template;
+    }
+
     private function CheckedPreference(string $property): string
     {
         return ((int) SessionManager::UserValue($property, 1)) === 1 ? ' checked' : '';
@@ -525,6 +545,7 @@ class SettingsPage extends PageBase implements PageInterface
         $this->template->AddEntry('{avatar_upload_controls}', $this->BuildAvatarControls());
         $this->template->AddEntry('{avatar_remove}', $this->BuildAvatarRemove());
         $this->template->AddEntry('{connected_accounts}', LoginProviders::RenderSettings($this->database, SessionManager::UserId(), SessionManager::CsrfToken()));
+        $this->template->AddEntry('{two_factor}', $this->BuildTwoFactor());
         $this->template->AddEntry('{error}', $this->error);
 
         parent::RenderPage('settings');

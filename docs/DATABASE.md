@@ -25,6 +25,7 @@ app/migrations/005_registration_email_activation.php  email activation setting
 app/migrations/006_address_bans.php           IP and email ban table
 app/migrations/007_post_approval.php          first-post approval queue
 app/migrations/008_link_permission.php        link posting permission for existing ranks
+app/migrations/009_two_factor.php             two-factor authentication
 ```
 
 Controllers, pages, widgets, mods, and tools keep calling the same facade:
@@ -120,7 +121,7 @@ semantics as MySQLi:
 
 ## Schema
 
-`app/Classes/Schema.php` is the single source of table definitions for all 29
+`app/Classes/Schema.php` is the single source of table definitions for all 31
 core tables, including `bit_settings` and `bit_migrations`. Every
 `CreateTable()` method delegates to `Schema::CreateTable()`.
 
@@ -149,8 +150,10 @@ adds the flood control settings and the `bit_flood_control` table.
 ranks, and the link between a held post and its attachments.
 `008_link_permission.php` grants the link posting permission to existing ranks that
 have any permission, so nothing changes until an administrator removes it.
+`009_two_factor.php` adds the `bit_two_factor` and `bit_two_factor_codes` tables and
+the rank setting that requires two-factor authentication.
 
-- Future migrations continue sequentially from `009`.
+- Future migrations continue sequentially from `010`.
 - Each migration file returns `version`, `name`, and an `up` callable; versions
   must match filenames and stay sequential.
 - Migrations run on both drivers in order and are recorded only after the
